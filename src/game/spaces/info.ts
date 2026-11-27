@@ -22,7 +22,7 @@ export const SPACES: SpaceInfo[] = [
     verb: "채우다",
     copy: ["남산의 풍경 곁에서,", "몰입하고 쌓아가는 시간."],
     feature: "풍경이 있는 창가 자리",
-    available: false,
+    available: true,
   },
   {
     id: "cablecar",

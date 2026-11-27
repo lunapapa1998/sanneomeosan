@@ -43,6 +43,9 @@ export function InputBridge() {
       if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") {
         // 버튼에 초점이 있을 때의 Enter/Space는 그 버튼의 몫이다.
         if (e.code !== "KeyE" && e.target instanceof HTMLButtonElement) return;
+        // 앉거나 누운 동안에는 E로만 일어난다. 패널의 버튼이 사라진 직후 Enter/Space를 눌러
+        // 뜻하지 않게 일어나는 일을 막는다(타이머를 켜 둔 채 공부하는 화면을 지키기 위해).
+        if (e.code !== "KeyE" && game.seatedId) return;
         if (!e.repeat) game.interact();
         e.preventDefault();
         return;

@@ -1,0 +1,221 @@
+/*
+ * 남산도서관 전용 화면 요소. 모든 클래스는 library- 로 시작한다.
+ * 색과 버튼은 globals.css, 패널의 틀은 features.css 의 것을 그대로 쓴다.
+ */
+
+/* 글로 둘러보기(.page) 안에서도 패널 안 문단 간격이 흐트러지지 않게 한다. */
+.library-study .activity-panel-body p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.library-views {
+  gap: 0.35rem;
+}
+
+.library-views .choice {
+  min-height: 2.2rem;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.92rem;
+}
+
+.library-pane {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.library-pane[hidden] {
+  display: none;
+}
+
+.library-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.library-fieldset legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.library-clock {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.library-clock-label {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.library-notice {
+  font-size: 0.9rem;
+  color: var(--pine);
+}
+
+.library-notice:empty {
+  display: none;
+}
+
+.library-error {
+  font-size: 0.9rem;
+  color: #8f3a2c;
+}
+
+.library-foot {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.88rem;
+}
+
+/* ---------- 문장 남기기 ---------- */
+
+.library-form {
+  display: grid;
+  gap: 0.45rem;
+}
+
+/* 책 제목과 저자는 한 줄에 나란히 둬서 패널이 길어지지 않게 한다. */
+.library-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.5rem;
+}
+
+.library-study .field {
+  gap: 0.2rem;
+}
+
+.library-study .field input {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+}
+
+.library-study .field textarea {
+  min-height: 3.9rem;
+  padding: 0.45rem 0.8rem;
+  line-height: 1.55;
+  color: inherit;
+}
+
+.library-study .field textarea.library-memo {
+  min-height: 2.6rem;
+}
+
+.library-study .field [aria-invalid="true"] {
+  border-color: #8f3a2c;
+}
+
+.library-field {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.library-count {
+  justify-self: end;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- 내 기록 ---------- */
+
+.library-h {
+  margin: 0.15rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.library-h:focus-visible {
+  outline-offset: 2px;
+}
+
+.library-total {
+  font-size: 0.95rem;
+}
+
+.library-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-log {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.library-log > span {
+  color: var(--ink);
+  text-align: right;
+}
+
+.library-bookmark {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.55rem 0.75rem 0.5rem;
+  border-left: 3px solid var(--sun-deep);
+  border-radius: 0.2rem 0.7rem 0.7rem 0.2rem;
+  background: rgba(var(--ink-rgb), 0.05);
+}
+
+.library-bookmark blockquote {
+  margin: 0;
+  font-family: var(--display);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.library-source {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.library-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.8rem;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.library-more {
+  justify-self: start;
+  font-size: 0.9rem;
+}
+
+/* ---------- 좁은 화면 ---------- */
+
+/*
+ * 가로로 든 휴대전화: 앉아 있는 동안에는 조이스틱이 없고 "일어나기" 버튼은 오른쪽에 있으므로,
+ * 패널을 왼쪽 아래 구석까지 내려서 창밖 풍경을 덜 가린다.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hud .library-study.is-seat .activity-panel {
+    bottom: calc(0.75rem + var(--safe-bottom));
+    max-height: calc(100dvh - 6.4rem - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .hud .library-study.is-seat .activity-panel:not(.is-collapsed) {
+    width: min(19.5rem, calc(100vw - 2rem));
+  }
+}
