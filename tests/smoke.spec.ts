@@ -1,0 +1,158 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * 핵심 흐름 점검: 입장 → 걷기 → 상호작용 → 대체 경로.
+ * 점검 항목과 결과는 docs/QA.md 에 정리한다.
+ */
+
+const PROFILE_KEY = "sanneomeosan:v1:profile";
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  return errors;
+}
+
+async function enter(page: Page, query = "") {
+  await page.goto(`/?quality=low${query}`);
+  await page.getByRole("button", { name: "남산으로 떠나기" }).click();
+  await expect(page.getByText("남산둘레길", { exact: true }).first()).toBeVisible();
+  // 입장 직후 카메라가 캐릭터 뒤로 자리 잡을 시간을 준다.
+  await page.waitForTimeout(2200);
+}
+
+async function walk(page: Page, ms: number) {
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(ms);
+  await page.keyboard.up("KeyW");
+  await page.waitForTimeout(300);
+}
+
+test("입장 화면에서 가입 없이 남산둘레길로 들어간다 @all", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/?quality=low");
+  await expect(page.getByRole("heading", { name: "산넘어산" })).toBeVisible();
+  await expect(page.getByText("오늘, 남산 갈래?")).toBeVisible();
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.getByRole("button", { name: "남산으로 떠나기" }).click();
+  await expect(page.getByText("남산둘레길", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "산넘어산" })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("키보드로 걸으면 조작 안내가 사라진다", async ({ page }) => {
+  await enter(page);
+  await expect(page.getByText("W A S D 또는 방향키로 걷고")).toBeVisible();
+  await walk(page, 800);
+  await expect(page.getByText("W A S D 또는 방향키로 걷고")).toBeHidden();
+});
+
+test("한글 입력 상태와 무관하게 자판 위치로 걷는다(방향키)", async ({ page }) => {
+  await enter(page);
+  await page.keyboard.down("ArrowUp");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("ArrowUp");
+  await expect(page.getByText("W A S D 또는 방향키로 걷고")).toBeHidden();
+});
+
+test("안내판에 다가가 읽고, Esc로 덮는다", async ({ page }) => {
+  await enter(page);
+  await walk(page, 1500);
+  await expect(page.getByRole("button", { name: "안내판 읽기" })).toBeVisible();
+  await page.keyboard.press("KeyE");
+  const sheet = page.getByRole("dialog", { name: "남산둘레길" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("숲을 한 바퀴 도는 길입니다");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});
+
+test("벤치에 앉았다가 일어난다", async ({ page }) => {
+  await enter(page, "&spawn=view");
+  await walk(page, 2700);
+  await expect(page.getByRole("button", { name: "벤치에 앉기" })).toBeVisible();
+  await page.keyboard.press("KeyE");
+  await expect(page.getByRole("button", { name: "일어나기" })).toBeVisible();
+  await expect(page.getByText("안개 너머로 서울이 내려다보여요.")).toBeVisible();
+  await page.keyboard.press("KeyE");
+  await expect(page.getByRole("button", { name: "벤치에 앉기" })).toBeVisible();
+});
+
+test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다", async ({ page }) => {
+  await enter(page, "&spawn=cairn");
+  await expect(page.getByRole("button", { name: "돌 하나 올리기" })).toBeVisible();
+  await page.getByRole("button", { name: "돌 하나 올리기" }).click();
+  await expect(page.getByText("돌을 하나 올렸어요. 지금까지 1개.")).toBeVisible();
+  const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
+  expect(saved.cairnStones).toBe(1);
+
+  await page.reload();
+  await page.getByRole("button", { name: "남산으로 떠나기" }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "돌 하나 올리기" }).click();
+  await expect(page.getByText("돌을 하나 올렸어요. 지금까지 2개.")).toBeVisible();
+});
+
+test("옷 색과 이름이 저장된다", async ({ page }) => {
+  await page.goto("/?quality=low");
+  await page.getByText("하늘빛").click({ force: true });
+  await page.getByLabel("이름").fill("산책자");
+  await page.getByRole("button", { name: "남산으로 떠나기" }).click();
+  await expect(page.getByText("산책자 님의 오전 산책")).toBeVisible();
+  const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
+  expect(saved.outfit).toBe("sky");
+  expect(saved.nickname).toBe("산책자");
+});
+
+test("3D를 쓸 수 없으면 안내 화면이 뜨고 글로 둘러볼 수 있다 @all", async ({ page }) => {
+  await page.goto("/?webgl=off");
+  await expect(page.getByRole("heading", { name: "이 브라우저에서는 3D 남산을 그릴 수 없습니다" })).toBeVisible();
+  await page.getByRole("button", { name: "글로 둘러보기" }).click();
+  await expect(page.getByRole("heading", { name: "남산둘레길, 글로 걷기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "전망 쉼터" })).toBeVisible();
+});
+
+test("메뉴에서 조작법을 보고 소리를 끌 수 있다", async ({ page }) => {
+  await enter(page);
+  await page.getByRole("button", { name: "안내와 설정 열기" }).click();
+  await expect(page.getByRole("dialog", { name: "안내와 설정" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "안내와 설정" })).toBeHidden();
+  await page.getByRole("button", { name: "소리 끄기" }).click();
+  await expect(page.getByRole("button", { name: "소리 켜기" })).toBeVisible();
+});
+
+test("모바일: 조이스틱을 밀면 걷는다 @mobile", async ({ page }) => {
+  await enter(page);
+  const stick = page.locator(".joystick");
+  await expect(stick).toBeVisible();
+  await expect(page.getByText("왼쪽 아래 동그라미를 밀면 걷고")).toBeVisible();
+  const box = await stick.boundingBox();
+  if (!box) throw new Error("조이스틱 위치를 찾지 못했습니다");
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy - 40, { steps: 4 });
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  await expect(page.getByText("왼쪽 아래 동그라미를 밀면 걷고")).toBeHidden();
+});
+
+test("홈 화면 추가(PWA)를 위한 설정 파일이 제공된다", async ({ request }) => {
+  const res = await request.get("/manifest.webmanifest");
+  expect(res.ok()).toBe(true);
+  const manifest = await res.json();
+  expect(manifest.name).toBe("산넘어산");
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
+  for (const icon of manifest.icons) {
+    const img = await request.get(icon.src);
+    expect(img.ok(), icon.src).toBe(true);
+  }
+  expect((await request.get("/sw.js")).ok()).toBe(true);
+  expect((await request.get("/offline.html")).ok()).toBe(true);
+});

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#E9EDDF" />
+    <title>산넘어산 | 연결이 끊겼습니다</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+        background: #E9EDDF; color: #24382E;
+        font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+        line-height: 1.7;
+      }
+      main { max-width: 30rem; }
+      h1 { font-size: 1.5rem; line-height: 1.35; margin: 0 0 .75rem; }
+      p { margin: 0 0 1.25rem; }
+      button {
+        font: inherit; color: #24382E; background: #F4D58D; border: 0; border-radius: 999px;
+        padding: .7rem 1.4rem; cursor: pointer;
+      }
+      button:focus-visible { outline: 3px solid #24382E; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>인터넷 연결이 끊겼습니다</h1>
+      <p>산넘어산은 연결된 상태에서 남산을 불러옵니다. 연결을 확인한 뒤 다시 불러와 주세요.</p>
+      <button type="button" onclick="location.reload()">다시 불러오기</button>
+    </main>
+  </body>
+</html>

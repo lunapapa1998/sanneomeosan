@@ -1,0 +1,722 @@
+/*
+ * 산넘어산 화면 스타일
+ * 색은 3D 공간에서 가져온다: 숲 그늘, 소나무, 아침 안개, 흙길, 아침 해.
+ */
+:root {
+  --ink: #24382e;
+  --ink-soft: #4e6a58;
+  --pine: #3f6b4f;
+  --mist: #e9eddf;
+  --paper: #f7f5ea;
+  --sun: #f4d58d;
+  --sun-deep: #ebc56a;
+  --line: rgba(36, 56, 46, 0.18);
+  --mist-rgb: 233, 237, 223;
+  --ink-rgb: 36, 56, 46;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --display: var(--font-display), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --body: var(--font-body), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.7;
+  /* 한글은 낱말 중간에서 줄이 바뀌지 않게 한다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 3D 무대 ---------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--mist);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage canvas {
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+/* ---------- 버튼과 입력 ---------- */
+
+.button-primary,
+.button-quiet {
+  min-height: 3rem;
+  padding: 0.7rem 1.5rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.button-primary {
+  border: 0;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(var(--ink-rgb), 0.18);
+}
+
+.button-primary:hover {
+  background: var(--sun-deep);
+}
+
+.button-primary:disabled {
+  background: rgba(var(--ink-rgb), 0.12);
+  box-shadow: none;
+  cursor: default;
+}
+
+.button-quiet {
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+
+.button-quiet:hover {
+  background: rgba(var(--ink-rgb), 0.07);
+}
+
+.button-quiet:disabled {
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border: 1px solid rgba(var(--ink-rgb), 0.12);
+  border-radius: 50%;
+  background: rgba(247, 245, 234, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.round-button:hover {
+  background: var(--paper);
+}
+
+.round-button.is-plain {
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.round-button.is-plain:hover {
+  background: rgba(var(--ink-rgb), 0.08);
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.field > span,
+.outfit legend {
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.95rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(247, 245, 234, 0.92);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.field input::placeholder {
+  color: rgba(var(--ink-rgb), 0.5);
+}
+
+.outfit {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.outfit-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.45rem;
+}
+
+.outfit-swatch {
+  position: relative;
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  cursor: pointer;
+}
+
+.outfit-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.outfit-swatch > span:first-of-type {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--ink-rgb), 0.16);
+}
+
+.outfit-swatch input:checked + span {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5.5px var(--ink);
+}
+
+.outfit-swatch input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 7px;
+}
+
+/* ---------- 첫 화면 ---------- */
+
+.entry {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1.25rem, 3.5vw, 3rem);
+  padding: calc(clamp(1.25rem, 4vh, 2.75rem) + var(--safe-top)) calc(clamp(1.25rem, 4vw, 3.5rem) + var(--safe-right))
+    calc(clamp(1.25rem, 4vh, 2.75rem) + var(--safe-bottom)) calc(clamp(1.25rem, 4vw, 3.5rem) + var(--safe-left));
+  background: linear-gradient(
+    90deg,
+    rgba(var(--mist-rgb), 0.94) 0,
+    rgba(var(--mist-rgb), 0.78) 20rem,
+    rgba(var(--mist-rgb), 0) 44rem
+  );
+  pointer-events: none;
+}
+
+.entry > * {
+  pointer-events: auto;
+}
+
+/* 이정표처럼 세로로 세운 이름 */
+.entry-mark {
+  align-self: flex-start;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 13vh, 7.25rem);
+  line-height: 1;
+  letter-spacing: 0.07em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  color: var(--ink);
+}
+
+.entry-panel {
+  display: grid;
+  gap: 0.95rem;
+  width: min(21rem, 100%);
+}
+
+.entry-question {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 3.2vh + 0.6rem, 2.1rem);
+  line-height: 1.3;
+}
+
+.entry-note {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .entry {
+    flex-direction: column;
+    align-items: stretch;
+    background: linear-gradient(
+      0deg,
+      rgba(var(--mist-rgb), 0.97) 0,
+      rgba(var(--mist-rgb), 0.88) 19rem,
+      rgba(var(--mist-rgb), 0) 30rem
+    );
+  }
+
+  .entry-mark {
+    font-size: clamp(2.6rem, 8.5vh, 4.5rem);
+    text-shadow: 0 0 18px rgba(var(--mist-rgb), 0.9);
+  }
+
+  .entry-panel {
+    width: 100%;
+    margin-top: auto;
+  }
+}
+
+@media (max-height: 430px) {
+  .entry-panel {
+    gap: 0.6rem;
+  }
+
+  .entry-note {
+    display: none;
+  }
+}
+
+/* ---------- 걷는 동안의 화면 ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud-place {
+  position: absolute;
+  top: calc(1rem + var(--safe-top));
+  left: calc(1rem + var(--safe-left));
+  padding: 0.45rem 0.95rem 0.5rem;
+  border-radius: 0.95rem;
+  background: rgba(247, 245, 234, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.hud-place-name {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.hud-place-time {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.hud-tools {
+  position: absolute;
+  top: calc(1rem + var(--safe-top));
+  right: calc(1rem + var(--safe-right));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.joystick {
+  position: absolute;
+  left: calc(1.4rem + var(--safe-left));
+  bottom: calc(1.6rem + var(--safe-bottom));
+  display: none;
+  place-items: center;
+  width: 7.75rem;
+  height: 7.75rem;
+  border: 1.5px solid rgba(247, 245, 234, 0.75);
+  border-radius: 50%;
+  background: rgba(247, 245, 234, 0.3);
+  touch-action: none;
+}
+
+.joystick.is-held {
+  background: rgba(247, 245, 234, 0.42);
+}
+
+.joystick-knob {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: rgba(247, 245, 234, 0.92);
+  box-shadow: 0 2px 10px rgba(var(--ink-rgb), 0.2);
+  pointer-events: none;
+}
+
+.hud-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1.75rem + var(--safe-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(92vw, 32rem);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hud-bottom > * {
+  pointer-events: auto;
+}
+
+.hud-line {
+  margin: 0;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), 0.66);
+  color: var(--paper);
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.55rem 1.4rem 0.55rem 0.65rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 1.08rem;
+  line-height: 1.3;
+  box-shadow: 0 6px 18px rgba(var(--ink-rgb), 0.24);
+}
+
+.action-button:hover {
+  background: var(--sun-deep);
+}
+
+.action-button kbd {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+  background: rgba(var(--ink-rgb), 0.13);
+  font-family: var(--body);
+  font-size: 0.95rem;
+}
+
+.hud-live {
+  position: absolute;
+  top: calc(4.9rem + var(--safe-top));
+  left: 50%;
+  width: min(92vw, 26rem);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-block;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), 0.78);
+  color: var(--paper);
+  font-size: 0.98rem;
+  animation: toast-life 3.4s ease forwards;
+}
+
+@keyframes toast-life {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 터치 기기: 조이스틱은 왼쪽, 행동 버튼은 오른쪽 엄지 자리 */
+.hud.is-touch .joystick {
+  display: grid;
+}
+
+.hud.is-touch .hud-bottom {
+  left: auto;
+  right: calc(1.25rem + var(--safe-right));
+  justify-items: end;
+  width: min(62vw, 20rem);
+  transform: none;
+  text-align: right;
+}
+
+.hud.is-touch .action-button {
+  min-height: 3.75rem;
+  padding: 0.6rem 1.5rem;
+}
+
+.hud.is-touch .action-button kbd {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .joystick {
+    display: grid;
+  }
+
+  .hud-bottom {
+    left: auto;
+    right: calc(1.25rem + var(--safe-right));
+    justify-items: end;
+    width: min(62vw, 20rem);
+    transform: none;
+    text-align: right;
+  }
+
+  .action-button {
+    min-height: 3.75rem;
+    padding: 0.6rem 1.5rem;
+  }
+
+  .action-button kbd {
+    display: none;
+  }
+}
+
+/* ---------- 안내판과 메뉴 ---------- */
+
+.sheet {
+  position: absolute;
+  top: calc(4.7rem + var(--safe-top));
+  right: calc(1rem + var(--safe-right));
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 6rem - var(--safe-top));
+  padding: 1.05rem 1.3rem 1.35rem;
+  overflow: auto;
+  border-radius: 1.15rem;
+  background: rgba(247, 245, 234, 0.97);
+  box-shadow: 0 14px 40px rgba(var(--ink-rgb), 0.24);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sheet:focus-visible {
+  outline-offset: -3px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 -0.5rem 0.35rem 0;
+}
+
+.sheet h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+.sheet h3 {
+  margin: 1.35rem 0 0.4rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.sheet p {
+  margin: 0 0 0.7rem;
+  line-height: 1.75;
+}
+
+.sheet-foot {
+  margin-top: 1.4rem !important;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(1rem + var(--safe-top)) 1rem calc(1rem + var(--safe-bottom));
+  background: rgba(var(--ink-rgb), 0.3);
+}
+
+.sheet.is-menu {
+  position: static;
+  width: min(27rem, 100%);
+  max-height: calc(100dvh - 2rem - var(--safe-top) - var(--safe-bottom));
+}
+
+.keys {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.keys > div {
+  display: grid;
+  grid-template-columns: 6.6rem 1fr;
+  gap: 0.75rem;
+}
+
+.keys dt {
+  color: var(--ink-soft);
+}
+
+.keys dd {
+  margin: 0;
+}
+
+/* ---------- 글로 읽는 화면(대체 안내, 글로 둘러보기) ---------- */
+
+.page {
+  min-height: 100dvh;
+  background: var(--mist);
+}
+
+.page-inner {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: calc(clamp(1.75rem, 7vw, 4.5rem) + var(--safe-top)) 1.35rem calc(4rem + var(--safe-bottom));
+}
+
+.page-art {
+  display: block;
+  width: min(21rem, 100%);
+  height: auto;
+  margin: 0 0 1.75rem;
+  border-radius: 0.9rem;
+  background: #cfe0e4;
+}
+
+.page-brand {
+  margin: 0 0 0.5rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--pine);
+}
+
+.page h1 {
+  margin: 0 0 1rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+  line-height: 1.32;
+}
+
+.page h2 {
+  margin: 2.4rem 0 0.6rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+
+.page h3 {
+  margin: 0 0 0.2rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+.page p {
+  margin: 0 0 0.8rem;
+  line-height: 1.85;
+}
+
+.page-lead {
+  font-size: 1.08rem;
+}
+
+.page-steps,
+.page-list {
+  margin: 0 0 1.6rem;
+  padding-left: 1.3rem;
+  line-height: 1.85;
+}
+
+.page-list > li {
+  margin-bottom: 1.2rem;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
