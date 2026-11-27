@@ -266,4 +266,6 @@ export const live = {
   warp: null as { x: number; z: number; heading: number } | null,
   /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
   hideAvatar: false,
+  /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
+  holding: null as "book" | "camera" | null,
 };

@@ -90,7 +90,7 @@ docs/, prompts/             기록
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."]` | 한 장면만 찍기(`docs/screenshots/work/`) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
 
 ## 작업을 마쳤다고 말하기 전에
 

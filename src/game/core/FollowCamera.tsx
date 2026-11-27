@@ -25,6 +25,20 @@ const right = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
+ * 점검용: 주소에 ?peek=오른쪽,위,앞 을 붙이면 활동 중 카메라를 그 자리로 옮겨 캐릭터의 자세를 바깥에서 본다.
+ * 자세와 가구 크기를 눈으로 확인하려는 것이며 평소 화면에는 영향이 없다.
+ */
+let peek: [number, number, number] | null | undefined;
+function peekOffset() {
+  if (peek === undefined) {
+    const raw = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("peek");
+    const v = raw ? raw.split(",").map(Number) : [];
+    peek = v.length === 3 && v.every(Number.isFinite) ? [v[0], v[1], v[2]] : null;
+  }
+  return peek;
+}
+
+/**
  * 3인칭 추적 카메라 + 활동별 구도.
  * - 평소: 캐릭터 뒤를 따라간다. 드래그로 둘러볼 수 있고, 손을 떼고 걸으면 천천히 뒤로 돌아온다
  *   (조이스틱 하나만으로도 방향을 바꿀 수 있게 하기 위한 동작).
@@ -58,7 +72,8 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     const game = useGame.getState();
     const playing = game.phase === "playing";
     const held = !!game.seatedId;
-    const shot = live.shot?.shot ?? null;
+    const peeking = live.shot ? peekOffset() : null;
+    const shot = live.shot ? (peeking ? { offset: peeking, look: [0, 0.7, -0.5] as [number, number, number], fov: 50 } : live.shot.shot) : null;
     const now = state.clock.elapsedTime;
     const camera = state.camera as THREE.PerspectiveCamera;
 

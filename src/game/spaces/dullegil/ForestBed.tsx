@@ -21,18 +21,26 @@ const PLANK_A = new THREE.Color("#6F564B");
 const PLANK_B = new THREE.Color("#7C6155");
 const RAIL = "#4A3A33";
 
-/** 옆에서 본 침대의자의 곡선(z: 발 쪽이 +, y: 데크 위 높이). 발받침이 살짝 올라오고, 엉덩이에서 내려갔다가, 등받이가 일어선다. */
+/**
+ * 옆에서 본 침대의자의 곡선(z: 발 쪽이 +, y: 데크 위 높이). 발받침이 살짝 올라오고, 엉덩이에서 내려갔다가, 등받이가 길게 일어선다.
+ * 머리가 크고 다리가 짧은 "작은 여행자"의 몸에 맞춘 치수다: 등받이가 머리 끝까지 받치고, 너비는 머리보다 넓다.
+ * 눕는 자리(world.ts 의 침대 기준점)와 함께 맞춘 값이므로 한쪽만 바꾸지 않는다.
+ */
 const PROFILE: [number, number][] = [
-  [-0.9, 1.03],
-  [-0.65, 0.81],
-  [-0.4, 0.59],
-  [-0.15, 0.41],
-  [0.1, 0.37],
-  [0.4, 0.43],
-  [0.7, 0.45],
-  [0.95, 0.4],
+  [-1.3, 1.1],
+  [-1.0, 0.927],
+  [-0.7, 0.752],
+  [-0.42, 0.588],
+  [-0.18, 0.46],
+  [0.1, 0.42],
+  [0.42, 0.5],
+  [0.7, 0.5],
+  [0.95, 0.44],
 ];
-const SLATS = 24;
+const SLATS = 28;
+/** 슬랫 너비와 옆 프레임의 자리. */
+const WIDTH = 1.06;
+const FRAME_X = 0.46;
 
 interface Piece {
   pos: [number, number, number];
@@ -52,7 +60,7 @@ function loungerPieces(): { slats: Piece[]; metal: Piece[] } {
     const t = (i + 0.5) / SLATS;
     const p = curve.getPointAt(t);
     const d = curve.getTangentAt(t);
-    slats.push({ pos: [0, p.y, p.z], scale: [0.62, 0.028, 0.074], tilt: -Math.atan2(d.y, d.z), shade: (i * 0.618) % 1 });
+    slats.push({ pos: [0, p.y, p.z], scale: [WIDTH, 0.03, 0.07], tilt: -Math.atan2(d.y, d.z), shade: (i * 0.618) % 1 });
   }
   const metal: Piece[] = [];
   // 슬랫 아래를 따라가는 옆 프레임
@@ -60,7 +68,7 @@ function loungerPieces(): { slats: Piece[]; metal: Piece[] } {
     const [z0, y0] = PROFILE[i];
     const [z1, y1] = PROFILE[i + 1];
     const len = Math.hypot(z1 - z0, y1 - y0);
-    for (const x of [-0.27, 0.27]) {
+    for (const x of [-FRAME_X, FRAME_X]) {
       metal.push({
         pos: [x, (y0 + y1) / 2 - 0.035, (z0 + z1) / 2],
         scale: [0.035, 0.035, len + 0.02],
@@ -70,13 +78,13 @@ function loungerPieces(): { slats: Piece[]; metal: Piece[] } {
     }
   }
   // 다리와 낮은 가로대
-  for (const x of [-0.27, 0.27]) {
-    metal.push({ pos: [x, 0.2, 0.62], scale: [0.04, 0.42, 0.04], tilt: 0, shade: 0 });
-    metal.push({ pos: [x, 0.33, -0.52], scale: [0.04, 0.68, 0.04], tilt: 0, shade: 0 });
-    metal.push({ pos: [x, 0.11, 0.05], scale: [0.035, 0.035, 1.14], tilt: 0, shade: 0 });
+  for (const x of [-FRAME_X, FRAME_X]) {
+    metal.push({ pos: [x, 0.23, 0.7], scale: [0.045, 0.48, 0.045], tilt: 0, shade: 0 });
+    metal.push({ pos: [x, 0.42, -0.95], scale: [0.045, 0.86, 0.045], tilt: 0, shade: 0 });
+    metal.push({ pos: [x, 0.11, -0.125], scale: [0.04, 0.04, 1.69], tilt: 0, shade: 0 });
   }
-  metal.push({ pos: [0, 0.11, 0.62], scale: [0.54, 0.035, 0.035], tilt: 0, shade: 0 });
-  metal.push({ pos: [0, 0.11, -0.52], scale: [0.54, 0.035, 0.035], tilt: 0, shade: 0 });
+  metal.push({ pos: [0, 0.11, 0.7], scale: [FRAME_X * 2, 0.04, 0.04], tilt: 0, shade: 0 });
+  metal.push({ pos: [0, 0.11, -0.95], scale: [FRAME_X * 2, 0.04, 0.04], tilt: 0, shade: 0 });
   return { slats, metal };
 }
 

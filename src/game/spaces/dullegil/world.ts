@@ -103,8 +103,8 @@ export interface ForestBed {
 export const DECK_WIDTH = 13;
 export const DECK_DEPTH = 8;
 const DECK_RISE = 0.28;
-/** 침대의자에 누울 때 등이 세워진 각도. */
-export const LOUNGER_RECLINE = 0.585;
+/** 침대의자에 누울 때 몸이 세워진 각도. 머리가 등받이에 닿도록 등받이 기울기(약 0.53)보다 조금 더 세운다. */
+export const LOUNGER_RECLINE = 0.688;
 
 interface PathHit {
   /** 길 위 위치(0..N). */
@@ -703,8 +703,8 @@ export function createDullegilWorld(): DullegilWorld {
     for (let k = 0; k < 4; k++) colliders.push({ x: lerp(a.x, b.x, k / 4), z: lerp(a.z, b.z, k / 4), r: 0.22 });
   }
   for (const l of loungers) {
-    for (const along of [0.55, -0.35]) {
-      colliders.push({ x: l.x + Math.sin(l.heading) * along, z: l.z + Math.cos(l.heading) * along, r: 0.5 });
+    for (const along of [0.55, -0.2, -0.95]) {
+      colliders.push({ x: l.x + Math.sin(l.heading) * along, z: l.z + Math.cos(l.heading) * along, r: 0.6 });
     }
   }
   for (const l of lamps) colliders.push({ x: l.x, z: l.z, r: 0.22 });
@@ -724,17 +724,18 @@ export function createDullegilWorld(): DullegilWorld {
     exitLabel: T.exitSeat,
     x: l.x,
     z: l.z,
-    radius: 1.9,
+    radius: 2.2,
     pose: "lie",
     recline: LOUNGER_RECLINE,
+    // 엉덩이가 의자의 오목한 곳에, 머리가 등받이 위쪽에 닿는 자리(ForestBed 의 곡선과 함께 맞춘 값).
     anchor: {
-      x: l.x + Math.sin(l.heading) * 0.68,
-      y: deckFrame.top + 0.1,
-      z: l.z + Math.cos(l.heading) * 0.68,
+      x: l.x + Math.sin(l.heading) * 0.59,
+      y: deckFrame.top + 0.227,
+      z: l.z + Math.cos(l.heading) * 0.59,
       heading: l.heading,
     },
-    // 머리맡에서 하늘과 나무를 올려다본다. 화면을 밀어 둘러볼 수 있다.
-    shot: { offset: [0, 1.3, -1.22], look: [0, 6.4, 1.1], fov: 62, yawRange: 1.25, pitchRange: 0.38 },
+    // 머리맡 옆 뒤에서, 곡선 의자에 누운 여행자와 그 너머의 숲을 함께 본다. 화면을 밀면 나무 위 하늘까지 올려다볼 수 있다.
+    shot: { offset: [3.1, 1.9, -3.3], look: [-1.9, 1.3, 0.9], fov: 56, yawRange: 1.2, pitchRange: 0.75 },
   }));
 
   const interactables: Interactable[] = [

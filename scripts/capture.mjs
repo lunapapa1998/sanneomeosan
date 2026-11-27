@@ -72,6 +72,9 @@ const SHOTS = [
   ["12-dullegil-forest-bed-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "W:900"],
   ["13-dullegil-lying-pc", PC, "space=dullegil&spawn=bed&quality=high", "W:1700,E,wait:3200"],
   ["13-dullegil-lying-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "W:1700,E,wait:3200,click:접기"],
+  // 점검용 카메라(?peek)로 누운 자세와 의자 크기를 옆에서 본다.
+  ["14-dullegil-lying-side-pc", PC, "space=dullegil&spawn=bed&quality=high&peek=3.2,1.8,0.4", "W:1700,E,wait:3200,click:접기"],
+  ["22-library-reading-side-pc", PC, "space=library&spawn=window&quality=high&peek=2.2,1.5,0.8", "click:창가 자리에 앉기,wait:3000,click:접기"],
 
   ["20-library-pc", PC, "space=library&quality=high", ""],
   ["20-library-phone", PHONE, "space=library&quality=high", ""],

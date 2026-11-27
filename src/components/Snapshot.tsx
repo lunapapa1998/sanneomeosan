@@ -152,6 +152,11 @@ export function SnapshotDialog({ place }: { place: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) ref.current?.focus();
+    // 창을 열어 둔 동안 여행자가 카메라를 든다. "여행자와 함께 담기"에는 그 모습이 담긴다.
+    live.holding = open ? "camera" : null;
+    return () => {
+      live.holding = null;
+    };
   }, [open]);
   if (!open) return null;
 

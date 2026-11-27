@@ -26,7 +26,12 @@ export interface AvatarMotion {
   lie: number;
   /** 누울 때 등이 세워진 각도. 다리는 이만큼 접혀 수평으로 놓인다. */
   recline: number;
+  /** 지금 손에 든 행동 소품. 없으면 빈손. */
+  prop?: HandProp | null;
 }
+
+/** 손에 드는 행동 소품. 수집품이 아니라 누구나 처음부터 쓰는 것이다. */
+export type HandProp = "book" | "camera";
 
 /** 흰지팡이. 본체는 언제나 흰색이고 손잡이와 끝부분의 색만 고른다. */
 export interface CaneColors {
@@ -38,6 +43,8 @@ export interface CaneColors {
 export const AVATAR_HIP = 0.36;
 /** 침대의자는 엉덩이가 발에서 0.7 떨어진 몸에 맞춰 만들었다. 누울 때 그만큼 몸을 올려 엉덩이를 같은 자리에 둔다. */
 const LIE_SHIFT = 0.7 - AVATAR_HIP;
+/** 누웠을 때 다리가 수평보다 아래로 처지는 각도. */
+const LIE_LEG_DROOP = 0.17;
 
 const BODY = "#F6F1E6";
 const EYE = "#3B3D36";
@@ -49,6 +56,52 @@ const SIT_LEG = -1.42;
 function Matte({ color, glow = 0 }: { color: string; glow?: number }) {
   // glow: 하얀 몸이 그늘과 밤에도 탁한 회색으로 가라앉지 않도록 제 색을 조금 보탠다.
   return <meshLambertMaterial color={color} emissive={glow ? color : "#000000"} emissiveIntensity={glow} />;
+}
+
+/** 펼친 책: 초록 표지에 아이보리 색 속지. 속지가 여행자의 얼굴 쪽을 본다. */
+function Book() {
+  return (
+    <group position={[0, 0.69, 0.45]} rotation={[0.95, 0, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.5, 0.31, 0.024]} />
+        <Matte color="#345443" />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[0.118 * side, 0, -0.022]} rotation={[0, 0.16 * side, 0]}>
+          <boxGeometry args={[0.225, 0.28, 0.022]} />
+          <Matte color="#F4F0E7" glow={0.12} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** 작은 카메라: 둥근 몸체에 렌즈 하나. 렌즈가 바깥(풍경 쪽)을 본다. */
+function Camera() {
+  return (
+    <group position={[0, 0.76, 0.47]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.27, 0.17, 0.11]} />
+        <Matte color="#F4F0E7" glow={0.12} />
+      </mesh>
+      <mesh position={[0, -0.03, 0.001]}>
+        <boxGeometry args={[0.272, 0.06, 0.112]} />
+        <Matte color="#345443" />
+      </mesh>
+      <mesh position={[0.02, 0, 0.075]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.062, 0.068, 0.06, 20]} />
+        <Matte color="#26332C" />
+      </mesh>
+      <mesh position={[0.02, 0, 0.107]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 0.006, 20]} />
+        <Matte color="#91C3E7" glow={0.2} />
+      </mesh>
+      <mesh position={[-0.08, 0.097, 0]}>
+        <cylinderGeometry args={[0.024, 0.024, 0.024, 12]} />
+        <Matte color="#B7A7D8" />
+      </mesh>
+    </group>
+  );
 }
 
 /** 반팔 티셔츠의 몸통: 어깨는 둥글고 밑단은 살짝 퍼진다. */
@@ -208,6 +261,10 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
   const armR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
+  const book = useRef<THREE.Group>(null);
+  const camera = useRef<THREE.Group>(null);
+  /** 소품을 드는 정도(0 = 빈손, 1 = 두 손으로 듦)와 마지막으로 든 소품. */
+  const hold = useRef({ amount: 0, last: null as HandProp | null });
 
   useFrame(({ clock }) => {
     const m = motion.current;
@@ -220,23 +277,49 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
     const swing = sin * 0.7 * walk;
 
     if (root.current) root.current.position.y = LIE_SHIFT * lie;
-    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_LEG, sit), -m.recline, lie);
-    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_LEG, sit), -m.recline, lie);
+    // 누우면 다리를 앞으로 뻗어 발받침에 얹는다(수평에서 살짝 아래로). 팔은 힘을 빼고 몸 옆에 둔다.
+    const lieLeg = -m.recline + LIE_LEG_DROOP;
+    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_LEG, sit), lieLeg, lie);
+    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_LEG, sit), lieLeg, lie);
     if (armL.current) {
-      armL.current.rotation.x = lerp(-swing * 0.9, -0.5, sit);
-      armL.current.rotation.z = 0.26 + lie * 0.14;
+      armL.current.rotation.x = lerp(lerp(-swing * 0.9, -0.5, sit), -0.3, lie);
+      armL.current.rotation.z = 0.26 + lie * 0.1;
     }
     if (armR.current) {
       // 흰지팡이를 든 팔은 앞으로 내밀고, 걸을 때 지팡이 끝이 좌우로 길을 살핀다.
-      armR.current.rotation.x = lerp(cane ? -0.35 : swing * 0.9, -0.5, sit);
-      armR.current.rotation.z = -0.26 - lie * 0.14;
+      armR.current.rotation.x = lerp(lerp(cane ? -0.35 : swing * 0.9, -0.5, sit), -0.3, lie);
+      armR.current.rotation.z = -0.26 - lie * 0.1;
+    }
+    // 소품을 들면 두 팔을 앞으로 모아 올린다. 내려놓을 때는 작아지며 사라진다.
+    const h = hold.current;
+    const want = m.prop ?? null;
+    if (want) h.last = want;
+    h.amount = lerp(h.amount, want ? 1 : 0, 0.14);
+    if (h.amount > 0.01) {
+      for (const [arm, side] of [
+        [armL.current, 1],
+        [armR.current, -1],
+      ] as const) {
+        if (!arm) continue;
+        arm.rotation.x = lerp(arm.rotation.x, -1.02, h.amount);
+        arm.rotation.z = lerp(arm.rotation.z, -0.1 * side, h.amount);
+      }
+    }
+    for (const [item, id] of [
+      [book.current, "book"],
+      [camera.current, "camera"],
+    ] as const) {
+      if (!item) continue;
+      item.visible = h.last === id && h.amount > 0.03;
+      item.scale.setScalar(Math.max(h.amount, 0.001));
     }
     if (caneSwing.current) caneSwing.current.rotation.z = sin * 0.26 * walk;
     if (body.current) {
       // 통통 튀는 걸음: 발을 디딜 때마다 몸이 살짝 떠오르고 눌린다.
       const bounce = Math.abs(sin);
       body.current.position.y = bounce * 0.075 * walk;
-      body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * 1.7) * 0.008;
+      // 가만히 있을 때는 숨 쉬듯 아주 조금 움직이고, 누우면 그 숨이 느리고 깊어진다.
+      body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * lerp(1.7, 1.1, lie)) * lerp(0.008, 0.014, lie);
       body.current.rotation.x = lerp(0.06 * walk, -0.04, sit);
       body.current.rotation.z = Math.cos(m.phase) * 0.045 * walk;
     }
@@ -258,6 +341,12 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
           <Matte color={outfit} />
         </mesh>
         <BackLogo />
+        <group ref={book} visible={false}>
+          <Book />
+        </group>
+        <group ref={camera} visible={false}>
+          <Camera />
+        </group>
 
         {/* 머리 */}
         <group ref={head} position={[0, HEAD_Y, 0]}>

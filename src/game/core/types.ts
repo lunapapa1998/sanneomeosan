@@ -89,6 +89,8 @@ export interface ActivityInteractable extends InteractableBase {
   pose: "sit" | "lie" | "stand" | "hidden";
   /** 누울 때 등받이가 세워진 각도(라디안). 0이면 완전히 눕는다. */
   recline?: number;
+  /** 이 활동을 하는 동안 손에 드는 행동 소품. */
+  prop?: "book" | "camera";
   /** 움직이는 탈것이면 공간이 매 프레임 이 값을 직접 바꾼다. */
   anchor: Anchor;
   /** 기준점이 움직일 때 캐릭터가 늦지 않고 딱 붙어 따라가게 한다. */

@@ -448,6 +448,8 @@ export function createLibraryWorld(): LibraryWorld {
     id,
     kind: "activity",
     activity: SEAT_ACTIVITY,
+    // 창가에 앉으면 책을 펴 든다.
+    prop: "book",
     label: T.seat.label,
     // 앉아 있는 동안의 한 줄 안내(restingLine)는 두지 않는다. 오래 켜 두는 화면이라 풍경과 패널만 남긴다.
     exitLabel: T.seat.exitLabel,

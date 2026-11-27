@@ -141,6 +141,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     }
 
     b.y = lerp(b.y, groundY, damp(anchor ? 8 : 18, dt));
+    m.prop = live.holding ?? activity?.prop ?? null;
     m.sit = lerp(m.sit, pose === "sit" ? 1 : 0, damp(8, dt));
     m.lie = lerp(m.lie, pose === "lie" ? 1 : 0, damp(5, dt));
     m.moving = lerp(m.moving, clamp(speed / WALK_SPEED, 0, 1.4), damp(10, dt));
