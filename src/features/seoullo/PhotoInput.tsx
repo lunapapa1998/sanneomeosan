@@ -52,6 +52,16 @@ export function PhotoInput({ recordId, hasPhoto, altText, onPhoto, onAltText }: 
 
   useEffect(() => stop, []);
 
+  // 카메라가 켜지면 영상 요소에 연결한다. 요소가 화면에 그려진 뒤에 실행되는 자리라서,
+  // 기기가 느려 그리기가 늦어져도 연결을 놓치지 않는다(놓치면 "카메라 준비 중"에서 멈춘다).
+  useEffect(() => {
+    if (camera !== "live") return;
+    const el = video.current;
+    if (!el || !stream.current) return;
+    el.srcObject = stream.current;
+    void el.play().catch(() => undefined);
+  }, [camera]);
+
   const startCamera = async () => {
     setMessage("");
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -63,14 +73,8 @@ export function PhotoInput({ recordId, hasPhoto, altText, onPhoto, onAltText }: 
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       stream.current = media;
+      // 영상 요소는 아래의 효과에서 연결한다(화면에 그려진 뒤여야 하므로).
       setCamera("live");
-      // 영상 요소가 그려진 다음에 연결한다.
-      requestAnimationFrame(() => {
-        if (video.current) {
-          video.current.srcObject = media;
-          void video.current.play().catch(() => undefined);
-        }
-      });
     } catch (err) {
       const name = err instanceof DOMException ? err.name : "";
       setCamera(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");

@@ -220,6 +220,7 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
   if (!place) return <p>장소를 찾을 수 없습니다.</p>;
   const region = regionOfPlace(place.id);
   const unlocked = !!region && unlockedRegionIds(invitations).includes(region.id);
+  const hasBasics = [place.type, place.address, place.hours, place.link, place.accessibility, place.source, place.checkedAt].some((v) => !!v);
 
   return (
     <div className="flow">
@@ -251,15 +252,20 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
       )}
 
       <h3>기본 정보</h3>
-      <dl className="summary">
-        <Info label="유형" value={place.type} />
-        <Info label="주소" value={place.address} />
-        <Info label="운영 시간" value={place.hours} />
-        <Info label="공식 링크" value={place.link} link />
-        <Info label="접근성" value={place.accessibility} />
-        <Info label="정보 출처" value={place.source} />
-        <Info label="확인한 날" value={place.checkedAt} />
-      </dl>
+      {hasBasics ? (
+        <dl className="summary">
+          <Info label="유형" value={place.type} />
+          <Info label="주소" value={place.address} />
+          <Info label="운영 시간" value={place.hours} />
+          <Info label="공식 링크" value={place.link} link />
+          <Info label="접근성" value={place.accessibility} />
+          <Info label="정보 출처" value={place.source} />
+          <Info label="확인한 날" value={place.checkedAt} />
+        </dl>
+      ) : (
+        // 확인된 정보가 하나도 없을 때 같은 문장을 일곱 번 되풀이하지 않는다.
+        <p>주소, 운영 시간, 접근성 정보는 {PENDING}</p>
+      )}
       <p className="note">운영 정보는 바뀔 수 있습니다. 방문 전에 공식 안내를 확인해 주세요.</p>
 
       <Footprints place={place} />

@@ -31,7 +31,7 @@ export const SPACES: SpaceInfo[] = [
     verb: "만나다",
     copy: ["계절을 건너는 남산에서,", "새로운 서울을 만나는 시간."],
     feature: "서울의 사계절",
-    available: false,
+    available: true,
   },
   {
     id: "summit",

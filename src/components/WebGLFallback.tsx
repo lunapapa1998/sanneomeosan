@@ -22,7 +22,10 @@ export function WebGLFallback({ reason, onTextTour }: { reason: "unsupported" | 
           <circle cx="250" cy="36" r="20" fill="#F4D58D" />
           <path d="M0 108 L77 43 L130 85 L188 30 L294 114 L340 80 L340 130 L0 130Z" fill="#3F6B4F" />
           <path d="M0 118 L52 88 L111 119 L178 69 L246 118 L310 90 L340 107 L340 130 L0 130Z" fill="#6C9665" />
-          <path d="M188 30 V8 M184 18 H192 M181 22 H195" stroke="#24382E" strokeWidth="2.4" fill="none" />
+          {/* 타워: 가는 안테나, 전망대, 아래로 넓어지는 기둥. 가로 막대 두 줄은 십자가처럼 보여서 쓰지 않는다. */}
+          <path d="M188 17 V5" stroke="#24382E" strokeWidth="1.6" fill="none" />
+          <rect x="183" y="15" width="10" height="5" rx="2" fill="#24382E" />
+          <path d="M186.6 20 H189.4 L191 31 H185Z" fill="#24382E" />
         </svg>
         <p className="page-brand">산넘어산</p>
         <h1>{title}</h1>

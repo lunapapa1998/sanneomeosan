@@ -447,3 +447,40 @@
   border: 1.5px solid var(--line);
   background: var(--paper);
 }
+
+/* ---------- 입장: 휴대전화 세로에서 시작 버튼이 첫 화면에 보이도록 ---------- */
+
+/* 선언문이 들어가 내용이 길어졌다. 이름은 작게, 버튼은 스크롤해도 항상 보이게 한다. */
+.entry-panel .button-primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  .entry-mark {
+    font-size: clamp(2rem, 5.4vh, 3.1rem);
+  }
+
+  .entry-panel {
+    gap: 0.7rem;
+  }
+
+  .entry-declaration {
+    font-size: 0.92rem;
+    line-height: 1.62;
+  }
+}
+
+@media (max-width: 560px) and (orientation: portrait) {
+  /* 글이 길어진 만큼 배경을 가리는 안개도 더 높이 올린다(글자 대비 확보). */
+  .entry {
+    background: linear-gradient(
+      0deg,
+      rgba(var(--mist-rgb), 0.97) 0,
+      rgba(var(--mist-rgb), 0.92) 25rem,
+      rgba(var(--mist-rgb), 0.8) 31rem,
+      rgba(var(--mist-rgb), 0) 39rem
+    );
+  }
+}

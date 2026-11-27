@@ -75,6 +75,12 @@ const SHOTS = [
 
   ["30-cablecar-pc", PC, "space=cablecar&quality=high", ""],
   ["30-cablecar-phone", PHONE, "space=cablecar&quality=high", ""],
+  ["31-cablecar-ride-pc", PC, "space=cablecar&spawn=board&quality=high", "click:케이블카 타기,wait:22000"],
+  ["31-cablecar-ride-phone", PHONE, "space=cablecar&spawn=board&quality=high", "click:케이블카 타기,wait:22000"],
+  ["32-cablecar-spring-inside-pc", PC, "space=cablecar&spawn=board&season=spring&quality=high", "click:케이블카 타기,wait:3000,click:안에서 보기,wait:17000"],
+  ["33-cablecar-winter-phone", PHONE, "space=cablecar&spawn=board&season=winter&quality=high", "click:케이블카 타기,wait:20000"],
+  ["34-cablecar-summer-bench-pc", PC, "space=cablecar&spawn=bench&season=summer&quality=high", "click:벤치에 앉기,wait:3000"],
+  ["35-cablecar-arrived-pc", PC, "space=cablecar&spawn=board&ride=fast&quality=high", "click:케이블카 타기,wait:13500,click:내리기,wait:2600"],
 
   ["40-summit-pc", PC, "space=summit&quality=high", ""],
   ["40-summit-phone", PHONE, "space=summit&quality=high", ""],

@@ -503,7 +503,8 @@ button {
   left: auto;
   right: calc(1.25rem + var(--safe-right));
   justify-items: end;
-  width: min(62vw, 20rem);
+  /* 왼쪽 아래의 조이스틱(7.75rem)과 겹치지 않는 너비. */
+  width: min(calc(100vw - 7.75rem - 3.4rem - var(--safe-left) - var(--safe-right)), 20rem);
   transform: none;
   text-align: right;
 }
@@ -526,7 +527,8 @@ button {
     left: auto;
     right: calc(1.25rem + var(--safe-right));
     justify-items: end;
-    width: min(62vw, 20rem);
+    /* 왼쪽 아래의 조이스틱(7.75rem)과 겹치지 않는 너비. */
+    width: min(calc(100vw - 7.75rem - 3.4rem - var(--safe-left) - var(--safe-right)), 20rem);
     transform: none;
     text-align: right;
   }
