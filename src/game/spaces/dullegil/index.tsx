@@ -55,4 +55,5 @@ export const dullegil = defineSpace<DullegilWorld>({
   createWorld: createDullegilWorld,
   Scene: DullegilScene,
   environment: MORNING,
+  ambience: "forest",
 });

@@ -4,11 +4,13 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { outfitHex } from "@/lib/profile";
+import type { Companion } from "@/lib/journal";
 import { Avatar, AVATAR_HIP, type AvatarMotion } from "./Avatar";
+import { GuideDog } from "./GuideDog";
 import { isRunning, readMove } from "./input";
 import { clamp, damp, lerp, wrapAngle } from "./math";
 import { live, useGame } from "./store";
-import type { SeatInteractable, SpaceRuntime, XZ } from "./types";
+import type { ActivityInteractable, Anchor, SeatInteractable, SpaceRuntime, XZ } from "./types";
 
 const WALK_SPEED = 4.2;
 const RUN_SPEED = 6.8;
@@ -16,11 +18,16 @@ const BODY_RADIUS = 0.35;
 /** 허벅지 두께만큼은 좌판 위로 올라온다. */
 const SEAT_OFFSET = AVATAR_HIP - 0.1;
 
-/** 방문자의 캐릭터. 어떤 공간에서든 같은 방식으로 걷고, 앉고, 다가간다. */
-export function Player({ runtime }: { runtime: SpaceRuntime }) {
+type Pose = ActivityInteractable["pose"];
+
+/**
+ * 방문자의 캐릭터. 어떤 공간에서든 같은 방식으로 걷고, 앉고, 눕고, 다가간다.
+ * 공간은 "어디에 어떤 자세로"만 알려 주면 된다(types.ts의 Seat·Activity).
+ */
+export function Player({ runtime, companion }: { runtime: SpaceRuntime; companion?: Companion | null }) {
   const group = useRef<THREE.Group>(null);
-  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0 });
-  const body = useRef({ x: 0, y: 0, z: 0, heading: 0, vx: 0, vz: 0, seatedFor: 0 });
+  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0 });
+  const body = useRef({ x: 0, y: 0, z: 0, heading: 0, vx: 0, vz: 0, heldFor: 0, recline: 0 });
   const move = useRef({ x: 0, y: 0 });
   const spot = useRef<XZ>({ x: 0, z: 0 });
   const outfit = useGame((s) => s.profile.outfit);
@@ -39,7 +46,11 @@ export function Player({ runtime }: { runtime: SpaceRuntime }) {
     live.playerY = b.y;
     live.playerZ = b.z;
     live.heading = b.heading;
+    live.shot = null;
     useGame.getState().setInteractables(runtime.interactables);
+    return () => {
+      live.shot = null;
+    };
   }, [runtime]);
 
   useFrame((_, rawDt) => {
@@ -48,30 +59,33 @@ export function Player({ runtime }: { runtime: SpaceRuntime }) {
     const b = body.current;
     const m = motion.current;
     const playing = game.phase === "playing";
-    const seat = game.seatedId
-      ? (game.interactables.find((i) => i.id === game.seatedId && i.kind === "seat") as SeatInteractable | undefined)
-      : undefined;
+    const held = game.seatedId ? game.interactables.find((i) => i.id === game.seatedId) : undefined;
+    const seat = held?.kind === "seat" ? (held as SeatInteractable) : undefined;
+    const activity = held?.kind === "activity" ? (held as ActivityInteractable) : undefined;
+    const anchor: Anchor | undefined = seat?.seat ?? activity?.anchor;
+    const pose: Pose | undefined = seat ? "sit" : activity?.pose;
 
     readMove(move.current);
     let speed = 0;
     let groundY: number;
 
-    if (seat) {
-      b.seatedFor += dt;
-      const k = damp(7, dt);
-      b.x = lerp(b.x, seat.seat.x, k);
-      b.z = lerp(b.z, seat.seat.z, k);
-      b.heading += wrapAngle(seat.seat.heading - b.heading) * k;
+    if (anchor && pose) {
+      b.heldFor += dt;
+      const snap = activity?.rigid && b.heldFor > 0.7;
+      const k = snap ? 1 : damp(7, dt);
+      b.x = lerp(b.x, anchor.x, k);
+      b.z = lerp(b.z, anchor.z, k);
+      b.heading += wrapAngle(anchor.heading - b.heading) * k;
       b.vx = 0;
       b.vz = 0;
-      groundY = seat.seat.y - SEAT_OFFSET;
-      m.sit = lerp(m.sit, 1, damp(8, dt));
-      // 걸으려고 하면 자연스럽게 일어난다.
-      if (b.seatedFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) game.standUp();
+      groundY = pose === "sit" ? anchor.y - SEAT_OFFSET : anchor.y;
+      if (snap) b.y = groundY;
+      b.recline = activity?.recline ?? 0;
+      // 걸으려고 하면 자연스럽게 일어난다(잠긴 활동은 store가 걸러 낸다).
+      if (b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) game.standUp();
     } else {
-      b.seatedFor = 0;
-      m.sit = lerp(m.sit, 0, damp(9, dt));
-      const active = playing && !game.menuOpen;
+      b.heldFor = 0;
+      const active = playing && !game.menuOpen && !game.overlay;
       const ix = active ? move.current.x : 0;
       const iy = active ? move.current.y : 0;
       const amount = Math.hypot(ix, iy);
@@ -110,27 +124,33 @@ export function Player({ runtime }: { runtime: SpaceRuntime }) {
       groundY = runtime.heightAt(b.x, b.z);
     }
 
-    b.y = lerp(b.y, groundY, damp(seat ? 8 : 18, dt));
+    b.y = lerp(b.y, groundY, damp(anchor ? 8 : 18, dt));
+    m.sit = lerp(m.sit, pose === "sit" ? 1 : 0, damp(8, dt));
+    m.lie = lerp(m.lie, pose === "lie" ? 1 : 0, damp(5, dt));
     m.moving = lerp(m.moving, clamp(speed / WALK_SPEED, 0, 1.4), damp(10, dt));
     m.phase += speed * dt * 2.3;
 
     if (group.current) {
       group.current.position.set(b.x, b.y, b.z);
-      group.current.rotation.y = b.heading;
+      // 누울 때는 발을 축으로 뒤로 넘어가듯 눕는다. recline만큼 등받이가 세워져 있다.
+      group.current.rotation.set(-(Math.PI / 2 - b.recline) * m.lie, b.heading, 0, "YXZ");
+      group.current.visible = !(pose === "hidden" && b.heldFor > 0.45);
     }
     live.playerX = b.x;
     live.playerY = b.y;
     live.playerZ = b.z;
     live.heading = b.heading;
     live.moving = m.moving;
+    live.shot = activity?.shot ? activity : null;
 
     // 가까이 있는 대상 찾기
-    if (seat) {
-      game.setNearby(seat.id);
+    if (held) {
+      game.setNearby(held.id);
     } else if (playing) {
       let best: string | null = null;
       let bestD = Infinity;
       for (const it of game.interactables) {
+        if (it.enabled === false) continue;
         const d = Math.hypot(it.x - b.x, it.z - b.z);
         if (d < it.radius && d < bestD) {
           bestD = d;
@@ -142,8 +162,15 @@ export function Player({ runtime }: { runtime: SpaceRuntime }) {
   });
 
   return (
-    <group ref={group}>
-      <Avatar outfit={outfitHex(outfit)} motion={motion} />
-    </group>
+    <>
+      <group ref={group}>
+        <Avatar
+          outfit={outfitHex(outfit)}
+          motion={motion}
+          cane={companion?.type === "cane" ? { handle: companion.handle, tip: companion.tip } : null}
+        />
+      </group>
+      {companion?.type === "dog" && <GuideDog runtime={runtime} />}
+    </>
   );
 }

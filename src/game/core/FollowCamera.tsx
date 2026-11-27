@@ -15,10 +15,19 @@ const DEFAULT_DISTANCE = 8.6;
 const LOOK_LIFT = 2.6;
 const MIN_HORIZONTAL_FOV = THREE.MathUtils.degToRad(46);
 
+const followPos = new THREE.Vector3();
+const followLook = new THREE.Vector3();
+const shotPos = new THREE.Vector3();
+const shotLook = new THREE.Vector3();
+const dir = new THREE.Vector3();
+const right = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
 /**
- * 3인칭 추적 카메라.
- * 드래그로 둘러볼 수 있고, 손을 떼고 걸으면 천천히 캐릭터 뒤로 돌아온다.
- * 조이스틱 하나만으로도 방향을 바꿀 수 있게 하기 위한 동작이다.
+ * 3인칭 추적 카메라 + 활동별 구도.
+ * - 평소: 캐릭터 뒤를 따라간다. 드래그로 둘러볼 수 있고, 손을 떼고 걸으면 천천히 뒤로 돌아온다
+ *   (조이스틱 하나만으로도 방향을 바꿀 수 있게 하기 위한 동작).
+ * - 활동 중: 공간이 정한 구도(CameraShot)로 부드럽게 옮겨 간다. 허용된 범위 안에서 둘러볼 수 있다.
  */
 export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
   const size = useThree((s) => s.size);
@@ -34,8 +43,12 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     tz: 0,
     settle: 0,
     wasPlaying: false,
-    wasSeated: false,
+    wasHeld: false,
     calm: prefersReducedMotion(),
+    blend: 0,
+    shotYaw: 0,
+    shotPitch: 0,
+    shotFov: 0,
   });
 
   useFrame((state, rawDt) => {
@@ -43,7 +56,8 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     const c = cam.current;
     const game = useGame.getState();
     const playing = game.phase === "playing";
-    const seated = !!game.seatedId;
+    const held = !!game.seatedId;
+    const shot = live.shot?.shot ?? null;
     const now = state.clock.elapsedTime;
     const camera = state.camera as THREE.PerspectiveCamera;
 
@@ -56,18 +70,27 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
       c.yaw = live.heading + 0.7;
     }
     if (playing && !c.wasPlaying) c.settle = 1.8;
-    if (seated && !c.wasSeated) c.settle = 1.5;
+    if (held && !c.wasHeld) {
+      c.settle = 1.5;
+      c.shotYaw = 0;
+      c.shotPitch = 0;
+    }
     c.wasPlaying = playing;
-    c.wasSeated = seated;
+    c.wasHeld = held;
 
     if (playing) {
       if (input.lookDX !== 0 || input.lookDY !== 0) {
-        c.yaw -= input.lookDX * 0.0052;
-        c.userPitch = clamp(c.userPitch + input.lookDY * 0.004, -0.1, 0.95);
+        if (shot) {
+          c.shotYaw = clamp(c.shotYaw - input.lookDX * 0.004, -(shot.yawRange ?? 0), shot.yawRange ?? 0);
+          c.shotPitch = clamp(c.shotPitch - input.lookDY * 0.0035, -(shot.pitchRange ?? 0), shot.pitchRange ?? 0);
+        } else {
+          c.yaw -= input.lookDX * 0.0052;
+          c.userPitch = clamp(c.userPitch + input.lookDY * 0.004, -0.1, 0.95);
+          c.settle = 0;
+        }
         input.lastLookAt = now;
-        c.settle = 0;
       }
-      if (input.zoom !== 0) c.userDistance = clamp(c.userDistance + input.zoom, 5, 15);
+      if (input.zoom !== 0 && !shot) c.userDistance = clamp(c.userDistance + input.zoom, 5, 15);
     }
     input.lookDX = 0;
     input.lookDY = 0;
@@ -84,7 +107,7 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     } else if (c.settle > 0) {
       c.settle -= dt;
       c.yaw += wrapAngle(behind - c.yaw) * damp(3.2, dt);
-    } else if (!seated && live.moving > 0.15 && now - input.lastLookAt > 2.2) {
+    } else if (!held && live.moving > 0.15 && now - input.lastLookAt > 2.2) {
       c.yaw += Math.sin(wrapAngle(behind - c.yaw)) * 1.15 * dt * Math.min(1, live.moving);
     }
 
@@ -98,17 +121,48 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     const aspect = size.width / Math.max(1, size.height);
     const distance = c.distance * (aspect < 0.8 ? 1.15 : 1);
     const cp = Math.cos(c.pitch);
-    const x = c.tx + Math.sin(c.yaw) * cp * distance;
-    const z = c.tz + Math.cos(c.yaw) * cp * distance;
-    let y = c.ty + LOOK_LIFT + Math.sin(c.pitch) * distance;
-    const floor = runtime.heightAt(x, z) + 0.9;
-    if (y < floor) y = floor;
-    camera.position.set(x, y, z);
-    camera.lookAt(c.tx, c.ty + LOOK_LIFT, c.tz);
+    followPos.set(
+      c.tx + Math.sin(c.yaw) * cp * distance,
+      c.ty + LOOK_LIFT + Math.sin(c.pitch) * distance,
+      c.tz + Math.cos(c.yaw) * cp * distance,
+    );
+    const floor = runtime.heightAt(followPos.x, followPos.z) + 0.9;
+    if (followPos.y < floor) followPos.y = floor;
+    followLook.set(c.tx, c.ty + LOOK_LIFT, c.tz);
+
+    // 활동 구도: 기준점의 [오른쪽, 위, 앞] 좌표를 세계 좌표로 옮긴다.
+    c.blend = lerp(c.blend, shot ? 1 : 0, damp(shot ? 2.6 : 4, dt));
+    if (shot && live.shot) {
+      const a = live.shot.anchor;
+      const sin = Math.sin(a.heading);
+      const cos = Math.cos(a.heading);
+      const place = (v: [number, number, number], out: THREE.Vector3) =>
+        out.set(a.x + cos * v[0] + sin * v[2], a.y + v[1], a.z - sin * v[0] + cos * v[2]);
+      place(shot.offset, shotPos);
+      place(shot.look, shotLook);
+      // 둘러보기: 시선 방향을 좌우·위아래로 돌린다.
+      dir.subVectors(shotLook, shotPos);
+      const reach = dir.length() || 1;
+      dir.normalize();
+      dir.applyAxisAngle(UP, c.shotYaw);
+      right.crossVectors(dir, UP);
+      if (right.lengthSq() < 1e-4) right.set(cos, 0, -sin);
+      right.normalize();
+      dir.applyAxisAngle(right, c.shotPitch);
+      shotLook.copy(shotPos).addScaledVector(dir, reach);
+      c.shotFov = shot.fov ?? 0;
+    }
+    if (c.blend > 0.001) {
+      followPos.lerp(shotPos, c.blend);
+      followLook.lerp(shotLook, c.blend);
+    }
+    camera.position.copy(followPos);
+    camera.lookAt(followLook);
     live.cameraYaw = c.yaw;
 
     // 세로 화면에서도 좌우가 너무 좁아지지 않게 시야각을 넓힌다.
-    const fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(MIN_HORIZONTAL_FOV / 2) / aspect)), 52, 82);
+    let fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(MIN_HORIZONTAL_FOV / 2) / aspect)), 52, 82);
+    if (c.shotFov > 0 && c.blend > 0.001) fov = lerp(fov, Math.max(c.shotFov, aspect < 0.8 ? c.shotFov + 14 : c.shotFov), c.blend);
     if (Math.abs(camera.fov - fov) > 0.1) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

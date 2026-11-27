@@ -16,10 +16,12 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** 입장 화면을 지나 공간 선택에서 남산둘레길로 들어간다. */
 async function enter(page: Page, query = "") {
   await page.goto(`/?quality=low${query}`);
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await expect(page.getByText("남산둘레길", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: /남산둘레길/ }).click();
+  await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   // 입장 직후 카메라가 캐릭터 뒤로 자리 잡을 시간을 준다.
   await page.waitForTimeout(2200);
 }
@@ -37,8 +39,11 @@ test("입장 화면에서 가입 없이 남산둘레길로 들어간다 @all", a
   await expect(page.getByRole("heading", { name: "산넘어산" })).toBeVisible();
   await expect(page.getByText("오늘, 남산 갈래?")).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByText("마음껏 남산을 즐기세요.")).toBeVisible();
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await expect(page.getByText("남산둘레길", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "공간 선택" })).toBeVisible();
+  await page.getByRole("button", { name: /남산둘레길/ }).click();
+  await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   await expect(page.getByRole("heading", { name: "산넘어산" })).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -91,6 +96,7 @@ test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다"
 
   await page.reload();
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
+  await page.getByRole("button", { name: /남산둘레길/ }).click();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "돌 하나 올리기" }).click();
   await expect(page.getByText("돌을 하나 올렸어요. 지금까지 2개.")).toBeVisible();
@@ -101,7 +107,7 @@ test("옷 색과 이름이 저장된다", async ({ page }) => {
   await page.getByText("하늘빛").click({ force: true });
   await page.getByLabel("이름").fill("산책자");
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await expect(page.getByText("산책자 님의 오전 산책")).toBeVisible();
+  await expect(page.getByText("산책자 님, 어디부터 가도 좋습니다.")).toBeVisible();
   const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
   expect(saved.outfit).toBe("sky");
   expect(saved.nickname).toBe("산책자");
@@ -111,8 +117,8 @@ test("3D를 쓸 수 없으면 안내 화면이 뜨고 글로 둘러볼 수 있�
   await page.goto("/?webgl=off");
   await expect(page.getByRole("heading", { name: "이 브라우저에서는 3D 남산을 그릴 수 없습니다" })).toBeVisible();
   await page.getByRole("button", { name: "글로 둘러보기" }).click();
-  await expect(page.getByRole("heading", { name: "남산둘레길, 글로 걷기" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "전망 쉼터" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "온라인 남산, 글로 걷기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /남산둘레길/ })).toBeVisible();
 });
 
 test("메뉴에서 조작법을 보고 소리를 끌 수 있다", async ({ page }) => {

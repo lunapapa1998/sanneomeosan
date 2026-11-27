@@ -28,13 +28,14 @@ export function InteractionMarkers({ runtime }: { runtime: SpaceRuntime }) {
       if (!mesh) continue;
       const it = items[i];
       const d = Math.hypot(it.x - live.playerX, it.z - live.playerZ);
-      const visible = game.phase === "playing" && game.seatedId !== it.id && d < SHOW_WITHIN;
+      const visible =
+        game.phase === "playing" && !game.uiHidden && !game.seatedId && it.enabled !== false && d < SHOW_WITHIN;
       const target = visible ? clamp(1.25 - d / SHOW_WITHIN, 0.45, 1) : 0;
       const size = lerp(sizes.current[i] ?? 0, target, damp(6, dt));
       sizes.current[i] = size;
       mesh.visible = size > 0.02;
       mesh.scale.setScalar(size);
-      mesh.position.y = runtime.heightAt(it.x, it.z) + (it.kind === "sign" ? 2.75 : it.kind === "cairn" ? 1.5 : 1.75) + Math.sin(t * 1.6 + i) * 0.07;
+      mesh.position.y = runtime.heightAt(it.x, it.z) + (it.kind === "sign" ? 2.75 : it.kind === "cairn" ? 1.5 : it.kind === "activity" ? it.anchor.y - runtime.heightAt(it.x, it.z) + 1.5 : 1.75) + Math.sin(t * 1.6 + i) * 0.07;
       mesh.rotation.y = t * 0.8 + i;
     }
   });

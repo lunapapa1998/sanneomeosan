@@ -3,17 +3,20 @@
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useGame, type Quality } from "@/game/core/store";
-import { getSpaceInfo, getSpaceModule } from "@/game/spaces/registry";
+import { getSpaceInfo, getSpaceModule, isSpaceId } from "@/game/spaces/registry";
+import { EscapeFlow } from "@/features/escape/EscapeFlow";
+import { Journey } from "@/features/journey/Journey";
+import { SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
+import { useJournal } from "@/lib/journal";
 import { detectWebGL, isCoarsePointer, type WebGLStatus } from "@/lib/webgl";
 import { EntryScreen } from "./EntryScreen";
 import { Hud } from "./Hud";
+import { SpaceMenu } from "./SpaceMenu";
 import { TextTour } from "./TextTour";
 import { WebGLFallback } from "./WebGLFallback";
 
 // three.js는 브라우저에서만 동작하므로 서버 렌더링에서 제외한다.
 const GameCanvas = dynamic(() => import("@/game/core/GameCanvas"), { ssr: false });
-
-const SPACE_ID = "dullegil" as const;
 
 class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -34,6 +37,10 @@ interface ClientEnv {
   webgl: Exclude<WebGLStatus, "checking">;
   textView: boolean;
   quality: Quality | null;
+  /** 점검용: 주소에 ?space=이름 을 붙이면 입장 화면을 건너뛰고 그 공간에서 시작한다. */
+  space: string | null;
+  /** 점검용: ?open=escape|seoullo|journey 로 큰 화면을 바로 연다. */
+  open: string | null;
 }
 let cachedEnv: ClientEnv | null = null;
 function readClientEnv(): ClientEnv {
@@ -44,6 +51,8 @@ function readClientEnv(): ClientEnv {
       webgl: detectWebGL(),
       textView: params.get("view") === "text",
       quality: q === "high" || q === "low" ? q : null,
+      space: params.get("space"),
+      open: params.get("open"),
     };
   }
   return cachedEnv;
@@ -53,43 +62,73 @@ export default function AppShell() {
   // 서버에서는 알 수 없는 값(WebGL 지원 여부, 주소 옵션)을 브라우저에서만 읽는다.
   const env = useSyncExternalStore<ClientEnv | null>(noopSubscribe, readClientEnv, () => null);
   const phase = useGame((s) => s.phase);
+  const spaceId = useGame((s) => s.spaceId);
+  const overlay = useGame((s) => s.overlay);
   const [textOverride, setTextOverride] = useState<boolean | null>(null);
   const [failure, setFailure] = useState<"lost" | "error" | null>(null);
 
   useEffect(() => {
     const game = useGame.getState();
     game.hydrate();
-    const fixed = readClientEnv().quality;
-    if (fixed) game.setQuality(fixed);
+    useJournal.getState().hydrate();
+    const client = readClientEnv();
+    if (client.quality) game.setQuality(client.quality);
     // 터치가 기본인 기기에서는 처음부터 터치용 안내와 조이스틱을 보여 준다.
     if (isCoarsePointer()) game.setTouch(true);
+    if (isSpaceId(client.space)) game.enterSpace(client.space);
+    if (client.open === "escape" || client.open === "seoullo" || client.open === "journey") game.openOverlay(client.open);
   }, []);
 
   if (!env) return <div className="stage" aria-busy="true" />;
 
-  const space = getSpaceModule(SPACE_ID);
-  const info = getSpaceInfo(SPACE_ID);
+  const can3D = env.webgl === "ok" && !failure;
   const textView = textOverride ?? env.textView;
-  const canRender3D = env.webgl === "ok" && !failure && !!space;
+  const space = getSpaceModule(spaceId);
+  const info = getSpaceInfo(spaceId);
 
-  if (textView) {
+  // 남산탈출기·서울路·나의 서울路는 3D가 없어도 똑같이 쓸 수 있다.
+  const bigScreen =
+    overlay === "escape" ? (
+      <EscapeFlow can3D={can3D} />
+    ) : overlay === "seoullo" ? (
+      <SeoulloFlow />
+    ) : overlay === "journey" ? (
+      <Journey />
+    ) : null;
+
+  if (textView || !can3D) {
     return (
-      <TextTour
-        onBack={canRender3D ? () => setTextOverride(false) : undefined}
-        backLabel={phase === "playing" ? undefined : "3D 남산으로 가기"}
-      />
+      <>
+        {bigScreen ??
+          (textView ? (
+            <TextTour
+              onBack={can3D ? () => setTextOverride(false) : undefined}
+              backLabel={phase === "playing" ? undefined : "3D 남산으로 가기"}
+            />
+          ) : (
+            <WebGLFallback reason={failure ?? "unsupported"} onTextTour={() => setTextOverride(true)} />
+          ))}
+      </>
     );
-  }
-  if (!canRender3D || !space) {
-    return <WebGLFallback reason={failure ?? "unsupported"} onTextTour={() => setTextOverride(true)} />;
   }
 
   return (
     <div className="stage">
       <CanvasBoundary onError={() => setFailure("error")}>
-        <GameCanvas space={space} lockQuality={env.quality !== null} onContextLost={() => setFailure("lost")} />
+        <GameCanvas
+          key={spaceId}
+          space={space}
+          spaceId={spaceId}
+          lockQuality={env.quality !== null}
+          onContextLost={() => setFailure("lost")}
+        />
       </CanvasBoundary>
-      {phase === "entry" ? <EntryScreen ready /> : <Hud space={info} onTextTour={() => setTextOverride(true)} />}
+      {phase === "entry" && !overlay && <EntryScreen />}
+      {phase === "playing" && !bigScreen && (
+        <Hud space={info} SpaceOverlay={space.Overlay} onTextTour={() => setTextOverride(true)} />
+      )}
+      {overlay === "spaces" && <SpaceMenu can3D={can3D} />}
+      {bigScreen}
     </div>
   );
 }

@@ -17,6 +17,8 @@ export interface Profile {
   nickname: string;
   outfit: OutfitId;
   soundOn: boolean;
+  /** 소리 크기 0..1. */
+  volume: number;
   /** 돌탑에 올린 돌의 수. */
   cairnStones: number;
   /** 입장한 횟수. */
@@ -27,6 +29,7 @@ export const DEFAULT_PROFILE: Profile = {
   nickname: "",
   outfit: "sage",
   soundOn: true,
+  volume: 0.8,
   cairnStones: 0,
   visits: 0,
 };
@@ -48,6 +51,7 @@ function sanitize(raw: unknown): Profile {
     p.outfit = r.outfit as OutfitId;
   }
   if (typeof r.soundOn === "boolean") p.soundOn = r.soundOn;
+  if (typeof r.volume === "number" && Number.isFinite(r.volume)) p.volume = Math.max(0, Math.min(1, r.volume));
   if (typeof r.cairnStones === "number" && Number.isFinite(r.cairnStones)) {
     p.cairnStones = Math.max(0, Math.min(CAIRN_MAX, Math.floor(r.cairnStones)));
   }

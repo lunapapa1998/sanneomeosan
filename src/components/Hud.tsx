@@ -1,14 +1,26 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ambience } from "@/game/core/ambience";
+import { useEffect, useRef, type ComponentType } from "react";
 import { useGame } from "@/game/core/store";
 import type { SpaceInfo } from "@/game/core/types";
+import { VolumeControl } from "./ActivityPanel";
 import { Joystick } from "./Joystick";
 import { OutfitPicker } from "./OutfitPicker";
 
-function Icon({ name }: { name: "sound-on" | "sound-off" | "menu" | "close" }) {
-  const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+type IconName = "sound-on" | "sound-off" | "menu" | "close" | "map";
+
+export function Icon({ name }: { name: IconName }) {
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
   if (name === "sound-on") {
     return (
       <svg {...common}>
@@ -32,6 +44,13 @@ function Icon({ name }: { name: "sound-on" | "sound-off" | "menu" | "close" }) {
       </svg>
     );
   }
+  if (name === "map") {
+    return (
+      <svg {...common}>
+        <path d="M3 18.5 9 5l4 8 2.5-4 5.5 9.5z" />
+      </svg>
+    );
+  }
   return (
     <svg {...common}>
       <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
@@ -51,7 +70,14 @@ function useFocusOnOpen(open: boolean) {
   return ref;
 }
 
-export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () => void }) {
+interface Props {
+  space: SpaceInfo;
+  /** 공간이 제공하는 전용 화면(타이머 등). */
+  SpaceOverlay?: ComponentType;
+  onTextTour: () => void;
+}
+
+export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
   const nearbyId = useGame((s) => s.nearbyId);
   const seatedId = useGame((s) => s.seatedId);
   const interactables = useGame((s) => s.interactables);
@@ -61,26 +87,34 @@ export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () =>
   const touch = useGame((s) => s.touch);
   const toast = useGame((s) => s.toast);
   const profile = useGame((s) => s.profile);
+  const uiHidden = useGame((s) => s.uiHidden);
   const interact = useGame((s) => s.interact);
   const closeSign = useGame((s) => s.closeSign);
   const setMenuOpen = useGame((s) => s.setMenuOpen);
   const updateProfile = useGame((s) => s.updateProfile);
+  const setSound = useGame((s) => s.setSound);
+  const setUiHidden = useGame((s) => s.setUiHidden);
+  const openOverlay = useGame((s) => s.openOverlay);
 
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
 
   const target = interactables.find((i) => i.id === (seatedId ?? nearbyId));
-  const seated = target && target.kind === "seat" && seatedId === target.id ? target : null;
+  const held = target && seatedId === target.id && (target.kind === "seat" || target.kind === "activity") ? target : null;
   let actionLabel: string | null = null;
-  if (seated) actionLabel = seated.exitLabel;
+  if (held) actionLabel = held.kind === "activity" && held.locked ? null : held.exitLabel;
   else if (target?.kind === "sign") actionLabel = sign ? "안내판 덮기" : target.label;
   else if (target) actionLabel = target.label;
 
-  const toggleSound = () => {
-    const soundOn = !profile.soundOn;
-    updateProfile({ soundOn });
-    ambience.setEnabled(soundOn);
-  };
+  if (uiHidden) {
+    return (
+      <div className={`hud${touch ? " is-touch" : ""}`}>
+        <button type="button" className="show-ui" onClick={() => setUiHidden(false)}>
+          화면 UI 다시 보기
+        </button>
+      </div>
+    );
+  }
 
   const hint = touch
     ? "왼쪽 아래 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다."
@@ -90,13 +124,20 @@ export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () =>
     <div className={`hud${touch ? " is-touch" : ""}`}>
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
-        <p className="hud-place-time">
-          {profile.nickname ? `${profile.nickname} 님의 ${space.timeOfDay} 산책` : `${space.timeOfDay}의 숲길`}
-        </p>
+        <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
       </header>
 
       <div className="hud-tools">
-        <button type="button" className="round-button" onClick={toggleSound} aria-pressed={profile.soundOn} aria-label={profile.soundOn ? "소리 끄기" : "소리 켜기"}>
+        <button type="button" className="round-button" onClick={() => openOverlay("spaces")} aria-haspopup="dialog" aria-label="공간 선택 열기">
+          <Icon name="map" />
+        </button>
+        <button
+          type="button"
+          className="round-button"
+          onClick={() => setSound(!profile.soundOn)}
+          aria-pressed={profile.soundOn}
+          aria-label={profile.soundOn ? "소리 끄기" : "소리 켜기"}
+        >
           <Icon name={profile.soundOn ? "sound-on" : "sound-off"} />
         </button>
         <button type="button" className="round-button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="안내와 설정 열기">
@@ -104,11 +145,13 @@ export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () =>
         </button>
       </div>
 
-      <Joystick />
+      {!held && <Joystick />}
+
+      {SpaceOverlay && <SpaceOverlay />}
 
       <div className="hud-bottom">
-        {seated && <p className="hud-line">{seated.restingLine}</p>}
-        {!seated && !hasMoved && !actionLabel && <p className="hud-line hud-hint">{hint}</p>}
+        {held?.restingLine && <p className="hud-line">{held.restingLine}</p>}
+        {!held && !hasMoved && !actionLabel && <p className="hud-line hud-hint">{hint}</p>}
         {actionLabel && (
           <button type="button" className="action-button" onClick={interact}>
             <kbd aria-hidden="true">E</kbd>
@@ -165,7 +208,7 @@ export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () =>
                 <dd>화면 끌기 / 마우스 휠로 멀리·가까이</dd>
               </div>
               <div>
-                <dt>앉기·읽기</dt>
+                <dt>앉기·눕기·읽기</dt>
                 <dd>가까이 가서 E 또는 화면 아래 버튼</dd>
               </div>
               <div>
@@ -174,23 +217,37 @@ export function Hud({ space, onTextTour }: { space: SpaceInfo; onTextTour: () =>
               </div>
             </dl>
 
+            <h3>소리</h3>
+            <VolumeControl id="menu-volume" />
+            <p className="sheet-note">새소리와 바람 소리는 이 기기에서 바로 만들어 내는 소리입니다. 실제 남산에서 녹음한 소리가 아닙니다.</p>
+
             <h3>여행자</h3>
             <OutfitPicker name="menu-outfit" value={profile.outfit} onChange={(outfit) => updateProfile({ outfit })} />
 
             <h3>다르게 둘러보기</h3>
-            <p>3D 화면을 쓰기 어렵다면 같은 길을 글로 둘러볼 수 있습니다.</p>
-            <button
-              type="button"
-              className="button-quiet"
-              onClick={() => {
-                setMenuOpen(false);
-                onTextTour();
-              }}
-            >
-              글로 둘러보기
-            </button>
-
-            <p className="sheet-foot">새소리와 바람 소리는 이 기기에서 바로 만들어 내는 임시 소리입니다.</p>
+            <p>3D 화면을 쓰기 어렵다면 같은 공간을 글과 버튼으로 둘러볼 수 있습니다.</p>
+            <div className="sheet-actions">
+              <button
+                type="button"
+                className="button-quiet"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onTextTour();
+                }}
+              >
+                글로 둘러보기
+              </button>
+              <button
+                type="button"
+                className="button-quiet"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setUiHidden(true);
+                }}
+              >
+                화면 UI 숨기기
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -51,7 +51,71 @@ export interface CairnInteractable extends InteractableBase {
   doneLabel: string;
 }
 
-export type Interactable = SeatInteractable | SignInteractable | CairnInteractable;
+/** 기준점. 캐릭터가 자리 잡는 곳이며, 카메라 구도도 이 점을 기준으로 잡는다. heading의 정면이 +z. */
+export interface Anchor {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+}
+
+/**
+ * 활동 중의 카메라 구도("활동에 따른 카메라 전환").
+ * 위치와 시선은 기준점 기준의 [오른쪽, 위, 앞] 좌표다.
+ */
+export interface CameraShot {
+  offset: [number, number, number];
+  look: [number, number, number];
+  fov?: number;
+  /** 화면을 밀어 둘러볼 수 있는 범위(라디안, 좌우 각각). 없으면 고정 구도. */
+  yawRange?: number;
+  /** 위아래로 둘러볼 수 있는 범위(라디안, 위아래 각각). */
+  pitchRange?: number;
+}
+
+/**
+ * 공간이 정의하는 활동(눕기, 창가에 앉기, 케이블카 타기, 야경 보기 등).
+ * 다가가서 시작하면 캐릭터가 기준점에 자리 잡고, 카메라가 구도를 바꾸고,
+ * 그 공간의 Overlay가 `activity` 이름을 보고 필요한 화면(타이머 등)을 띄운다.
+ */
+export interface ActivityInteractable extends InteractableBase {
+  kind: "activity";
+  /** 공간이 붙인 활동 이름. 예: "forest-bed" */
+  activity: string;
+  exitLabel: string;
+  /** 활동 중 화면 아래에 보이는 한 줄(없어도 된다). */
+  restingLine?: string;
+  /** 캐릭터 자세. hidden은 캐릭터를 그리지 않는다(1인칭 구도일 때). */
+  pose: "sit" | "lie" | "stand" | "hidden";
+  /** 누울 때 등받이가 세워진 각도(라디안). 0이면 완전히 눕는다. */
+  recline?: number;
+  /** 움직이는 탈것이면 공간이 매 프레임 이 값을 직접 바꾼다. */
+  anchor: Anchor;
+  /** 기준점이 움직일 때 캐릭터가 늦지 않고 딱 붙어 따라가게 한다. */
+  rigid?: boolean;
+  shot?: CameraShot;
+  /** true면 걸으려 해도 저절로 일어나지 않는다(탑승 중 등). 끝내려면 leaveActivity()를 부른다. */
+  locked?: boolean;
+}
+
+/** 다가가서 누르면 공간이 등록한 함수(SpaceModule.actions)를 부르는 대상. */
+export interface ActionInteractable extends InteractableBase {
+  kind: "action";
+  action: string;
+}
+
+export type Interactable = (
+  | SeatInteractable
+  | SignInteractable
+  | CairnInteractable
+  | ActivityInteractable
+  | ActionInteractable
+) & {
+  /** false로 바꾸면 잠시 반응하지 않는다(예: 케이블카가 승강장에 없을 때). 기본은 켜짐. */
+  enabled?: boolean;
+};
+
+export type AmbienceScene = "forest" | "library" | "dusk" | "night" | "street" | "silent";
 
 /** 공간이 공통 시스템에 제공하는 실행 정보. */
 export interface SpaceRuntime {
@@ -86,17 +150,33 @@ export interface EnvironmentPreset {
 
 export interface SpaceModule<W extends { runtime: SpaceRuntime } = { runtime: SpaceRuntime }> {
   createWorld(): W;
+  /** 3D 풍경. Canvas 안에 그려진다. */
   Scene: ComponentType<{ world: W }>;
+  /** 기본 하늘과 빛. 계절처럼 바뀌어야 하면 useGame.getState().setEnvironment()로 덮어쓴다. */
   environment: EnvironmentPreset;
+  ambience: AmbienceScene;
+  /** 이 공간에서만 쓰는 화면 UI(타이머, 입력 폼 등). HUD 위에 그려지는 일반 React 컴포넌트. */
+  Overlay?: ComponentType;
+  /** "action" 상호작용이 부르는 함수들. */
+  actions?: Record<string, () => void>;
+  /** 공간을 떠날 때 정리할 것(타이머 멈추기 등). */
+  onLeave?: () => void;
+  /** 글로 둘러보기에 들어가는 이 공간의 내용. 3D 없이도 핵심 기능을 쓸 수 있게 한다. */
+  Tour?: ComponentType;
 }
 
 export interface SpaceInfo {
   id: SpaceId;
   name: string;
   timeOfDay: string;
-  description: string;
+  /** 다섯 가지 핵심 경험의 동사. 비우다, 채우다, 만나다, 남기다, 넓히다. */
+  verb: string;
+  /** 공간 카피(두 줄). */
+  copy: [string, string];
+  /** 대표 콘텐츠 이름. */
+  feature: string;
   /** 아직 만들지 않은 공간은 false. */
   available: boolean;
-  /** 방문자에게 드러내지 않는 공간. */
+  /** 공간 선택 메뉴의 공개 공간 목록에 넣지 않는 공간. */
   hidden?: boolean;
 }

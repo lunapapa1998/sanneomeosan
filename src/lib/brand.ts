@@ -1,0 +1,84 @@
+import type { WalkType } from "./journal";
+
+/**
+ * 확정된 브랜드 언어. 기획자가 정한 문장이므로 임의로 고치지 않는다.
+ * 화면과 문서는 이 파일의 문장을 그대로 가져다 쓴다.
+ */
+export const BRAND = {
+  service: "산넘어산",
+  mainCopy: "오늘, 남산 갈래?",
+  /** 공개 세계관 */
+  world: "온라인 남산",
+  /** 숨겨진 세계관 */
+  escape: "남산탈출기",
+  /** 현실 참여 시스템 */
+  seoullo: "서울路",
+  /** 사회적 캠페인 */
+  campaign: "서울의 남산화",
+  /** 개인 여행 기록 */
+  journey: "나의 서울路",
+  campaignCopy: "서울의 모든 길이 남산이 될 때까지.",
+  declaration: [
+    "마음껏 남산을 즐기세요.",
+    "그리고 남산 너머의 서울이 궁금하다면,",
+    "그곳의 풍경도 함께 만나보세요.",
+    "우리가 누리는 서울을",
+    "더 많은 사람도 누릴 수 있도록!",
+  ],
+  /** 남산탈출기 도입부. 순서대로 보여 준다. */
+  escapeLines: ["누군가에게 남산은", "오르고 싶은 산이지만,", "누군가에게는 남산 밖의", "모든 길이 산입니다."],
+  escapeTurn: "우리가 넘어야 할 산은 남산이 아니었습니다.",
+  seoulloLines: ["서울을 발견하는 시선.", "서울을 바꾸는 걸음.", "서울을 누리는 초대장."],
+  sight: "서울路의 시선",
+  walk: "서울路의 걸음",
+  invitation: "서울路의 초대장",
+  /** 참여 전 공식 카피 */
+  beforeCopy: "새로운 서울을 만나고 싶다면, 서울의 새로운 길을 만들어주세요.",
+  /** 참여 완료 및 초대장 발급 카피 */
+  afterCopy: "당신이 넓힌 길만큼, 당신의 서울도 넓어집니다.",
+} as const;
+
+export interface WalkInfo {
+  id: WalkType;
+  number: string;
+  name: string;
+  description: string;
+  /** 공식 채널에 신고할 만한 상황인지. 함께 걷는 길(잘 조성된 길)은 신고 대상이 아니다. */
+  reportable: boolean;
+}
+
+/** 서울路의 걸음 네 가지. */
+export const WALKS: WalkInfo[] = [
+  {
+    id: "blocked",
+    number: "걸음 01",
+    name: "끊어진 길",
+    description: "점자블록 위 킥보드, 자전거 등 이동을 방해하는 장애물 발견",
+    reportable: true,
+  },
+  {
+    id: "broken",
+    number: "걸음 02",
+    name: "이어지지 않는 길",
+    description: "파손된 보도블록 및 점자블록 발견",
+    reportable: true,
+  },
+  {
+    id: "narrow",
+    number: "걸음 03",
+    name: "좁아진 길",
+    description: "보행로 위 적치물 및 통행 방해 요소 발견",
+    reportable: true,
+  },
+  {
+    id: "together",
+    number: "걸음 04",
+    name: "함께 걷는 길",
+    description: "잘 조성된 보행환경 및 접근성 시설 발견",
+    reportable: false,
+  },
+];
+
+export function walkInfo(id: WalkType | null | undefined): WalkInfo | undefined {
+  return WALKS.find((w) => w.id === id);
+}

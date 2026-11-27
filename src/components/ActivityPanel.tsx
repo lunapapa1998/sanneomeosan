@@ -1,0 +1,70 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useGame } from "@/game/core/store";
+
+/**
+ * 활동 중에 쓰는 작은 화면(타이머, 기록 등)의 공통 틀.
+ * 풍경을 가리지 않도록 화면 한쪽에 작게 뜨고, 접어 둘 수 있다.
+ * 공간의 Overlay 컴포넌트가 이 틀 안에 자기 내용을 넣는다.
+ */
+export function ActivityPanel({
+  title,
+  children,
+  collapsedLabel,
+  wide,
+}: {
+  title: string;
+  children: ReactNode;
+  /** 접었을 때 보이는 한 줄(예: 남은 시간). 없으면 제목을 쓴다. */
+  collapsedLabel?: string;
+  wide?: boolean;
+}) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className={`activity-panel${wide ? " is-wide" : ""}${open ? "" : " is-collapsed"}`} aria-label={title}>
+      <div className="activity-panel-head">
+        <h2>{open ? title : (collapsedLabel ?? title)}</h2>
+        <button type="button" className="link-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? "접기" : "펼치기"}
+        </button>
+      </div>
+      {open && <div className="activity-panel-body">{children}</div>}
+    </section>
+  );
+}
+
+/** 풍경만 보이도록 화면 UI를 숨기는 버튼. 다시 보려면 화면 구석의 버튼이나 Esc. */
+export function HideUiButton() {
+  const setUiHidden = useGame((s) => s.setUiHidden);
+  return (
+    <button type="button" className="link-button" onClick={() => setUiHidden(true)}>
+      화면 UI 숨기기
+    </button>
+  );
+}
+
+/** 소리 크기 조절. 여러 화면에서 함께 쓴다. */
+export function VolumeControl({ id }: { id: string }) {
+  const volume = useGame((s) => s.profile.volume);
+  const soundOn = useGame((s) => s.profile.soundOn);
+  const setVolume = useGame((s) => s.setVolume);
+  const setSound = useGame((s) => s.setSound);
+  return (
+    <div className="volume">
+      <label htmlFor={id}>소리 크기</label>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={soundOn ? Math.round(volume * 100) : 0}
+        onChange={(e) => setVolume(Number(e.target.value) / 100)}
+      />
+      <button type="button" className="link-button" onClick={() => setSound(!soundOn)} aria-pressed={!soundOn}>
+        {soundOn ? "소리 끄기" : "소리 켜기"}
+      </button>
+    </div>
+  );
+}
