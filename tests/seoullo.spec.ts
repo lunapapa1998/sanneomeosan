@@ -160,10 +160,11 @@ test("해금한 지역은 다시 열어도 유지되고, 두 지역을 모두 �
   await page.getByRole("button", { name: "서울路의 초대장 받기" }).click();
   await page.getByRole("button", { name: "서울路 처음으로" }).first().click();
 
-  await page.getByRole("button", { name: /에디터 기획전.*열림/ }).click();
+  await page.getByRole("button", { name: /EDITOR'S JOURNEY 001.*열림/ }).click();
   await expect(page.getByText("10:00")).toBeVisible();
   await expect(page.getByText("기획 및 큐레이션: 선넘어선")).toBeVisible();
-  await expect(page.getByText(/에디터가 추천하는 일정입니다/)).toBeVisible();
+  await expect(page.getByText(/추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다/)).toBeVisible();
+  await expect(page.getByText("우리, 이렇게 하루를 보내볼까?")).toBeVisible();
   await page.getByRole("button", { name: /바위위/ }).click();
   await expect(page.getByRole("heading", { name: "바위위" })).toBeVisible();
 });
@@ -175,12 +176,12 @@ test("발행 전 지역은 COMING SOON이며 참여로 열 수 없다", async ({
   await expect(page.getByRole("button", { name: /시선 시작하기/ })).toHaveCount(0);
 });
 
-test("초대장이 없으면 장소의 기본 정보만 보이고 에디터의 이야기는 잠겨 있다", async ({ page }) => {
+test("초대장이 없으면 장소의 방문 정보만 보이고 에디터의 이야기는 잠겨 있다", async ({ page }) => {
   await page.goto("/?open=seoullo");
   await page.getByRole("button", { name: /후암동/ }).first().click();
   await page.getByRole("button", { name: /바위위/ }).click();
   await expect(page.getByText("서울路의 초대장이 있으면 열립니다.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "기본 정보" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "방문 정보" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "추천 경험" })).toHaveCount(0);
 });
 

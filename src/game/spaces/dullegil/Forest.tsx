@@ -24,8 +24,9 @@ const CONIFER_LIGHT = new THREE.Color("#4F7C58");
 const TRUNK_PINE = new THREE.Color("#96624B");
 const TRUNK_LEAF = new THREE.Color("#7A6450");
 // 계절을 느끼게 하는 나무: 붉은 단풍나무와 연분홍 벚나무. 숲의 침대 둘레에만 심는다.
-const MAPLE_A = new THREE.Color("#C8553D");
-const MAPLE_B = new THREE.Color("#E08A4A");
+// 남산둘레길은 늦봄의 오전이다. 예전의 단풍색을 새잎의 연두로 바꿔 벚꽃과 한 계절로 맞췄다(사계절은 케이블카가 맡는다).
+const MAPLE_A = new THREE.Color("#9CC46F");
+const MAPLE_B = new THREE.Color("#B9D584");
 const CHERRY_A = new THREE.Color("#F1C9D2");
 const CHERRY_B = new THREE.Color("#E8AEBF");
 const TRUNK_DARK = new THREE.Color("#5E4A44");

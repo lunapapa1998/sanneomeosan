@@ -1,0 +1,900 @@
+/*
+ * 서울路: 매거진, 초대장 티켓, 나의 서울路, 건네기.
+ * 기획자가 확정한 브랜드 색만 쓴다. 산넘어산 #345443, 선넘어선 #B7A7D8, 서울路 #91C3E7, 아이보리 #F4F0E7, 흰색.
+ * 독립 잡지처럼: 사진과 여백이 주인공이고, 선은 가늘게, 그림자와 둥근 카드는 쓰지 않는다.
+ * 제목은 명조(Noto Serif KR), 본문은 고딕(Noto Sans KR). 두 글꼴 모두 한자 路가 들어 있다.
+ */
+.page.is-cover,
+.page.is-share {
+  --san: #345443;
+  --seon: #b7a7d8;
+  --ro: #91c3e7;
+  --ivory: #f4f0e7;
+  --white: #ffffff;
+  /* 지역의 색. 지역 화면과 티켓이 덮어쓴다. */
+  --tone: var(--san);
+  --tone-ink: var(--ivory);
+  --mist: var(--ivory);
+  --ink: #22382d;
+  --ink-rgb: 34, 56, 45;
+  --ink-soft: #586b5f;
+  --pine: var(--san);
+  --line: rgba(52, 84, 67, 0.22);
+  --display: var(--font-serif-kr), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --body: var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --edge: 1.35rem;
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--body);
+}
+
+.page.is-share {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+}
+
+/* ---------- 버튼 ---------- */
+.page.is-cover .button-primary,
+.page.is-share .button-primary {
+  background: var(--san);
+  color: var(--ivory);
+  box-shadow: none;
+}
+
+.page.is-cover .button-primary:hover,
+.page.is-share .button-primary:hover {
+  background: #2a4536;
+}
+
+.page.is-cover .button-primary:disabled {
+  background: rgba(52, 84, 67, 0.16);
+  color: rgba(34, 56, 45, 0.55);
+}
+
+a.button-primary,
+a.button-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+a.button-quiet {
+  color: var(--ink);
+}
+
+/* 서울路 건네기: 서울路의 색. */
+.button-share {
+  min-height: 3rem;
+  padding: 0.7rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: #91c3e7;
+  color: #22382d;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.button-share:hover {
+  background: #7db7e0;
+}
+
+.button-share.is-small {
+  min-height: 2.5rem;
+  padding: 0.45rem 1.15rem;
+  font-size: 0.95rem;
+}
+
+.share {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+/* ---------- 서울路 첫 화면의 매거진 차례 ---------- */
+.page.is-cover .region-list {
+  display: block;
+  margin: 1.2rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.page.is-cover .region-card {
+  gap: 0.1rem;
+  padding: 1.15rem 0 1.2rem 1.15rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-left: 0.6rem solid var(--tone, rgba(52, 84, 67, 0.18));
+  border-radius: 0;
+  background: none;
+}
+
+.page.is-cover .region-card:hover .region-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.page.is-cover .region-card.is-soon {
+  --tone: rgba(52, 84, 67, 0.16);
+  color: var(--ink-soft);
+}
+
+.page.is-cover .region-card.is-exhibition {
+  --tone: var(--seon);
+  margin-top: 0;
+}
+
+.page.is-cover .region-volume {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+}
+
+.page.is-cover .region-name {
+  font-size: 1.7rem;
+  line-height: 1.3;
+}
+
+/* ---------- 매거진 공통 ---------- */
+.mag-label {
+  margin: 3rem 0 0.5rem;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.page .mag h3.mag-label {
+  font-family: var(--body);
+  font-size: 0.82rem;
+  margin: 3rem 0 0.5rem;
+}
+
+.page .mag .mag-kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.page .mag .standfirst {
+  margin: 0.9rem 0 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.mag-section,
+.mag .footprints {
+  margin-top: 3.2rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--san);
+}
+
+.page .mag-section h2,
+.page .mag-section h3,
+.page .mag .footprints h3 {
+  margin: 0 0 0.8rem;
+  font-size: 1.2rem;
+}
+
+.pending {
+  color: var(--ink-soft);
+}
+
+/* 초대장이 있어야 열리는 자리의 안내. */
+.mag-gate {
+  margin-top: 1.4rem;
+  padding: 1.2rem 1.25rem 1.35rem;
+  border-left: 0.3rem solid var(--tone);
+  background: var(--white);
+}
+
+.page .mag-gate .mag-gate-title {
+  margin-bottom: 0.4rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+/* ---------- 사진과, 사진이 오기 전의 자리 ---------- */
+.mag-photo,
+.mag-plate {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--tone) var(--tone-mix, 38%), var(--ivory));
+}
+
+.mag-plate {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  padding: 1rem 1.1rem;
+  color: var(--san);
+}
+
+.mag-plate-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 12vw, 3.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.mag-plate-note {
+  position: absolute;
+  top: 0.9rem;
+  right: 1.1rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.is-hero {
+  aspect-ratio: 4 / 5;
+  width: calc(100% + var(--edge) * 2);
+  margin: 0 calc(var(--edge) * -1);
+}
+
+.is-stop {
+  aspect-ratio: 3 / 2;
+}
+
+.is-thumb {
+  aspect-ratio: 4 / 5;
+}
+
+.mag-plate.is-thumb {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.mag-plate.is-thumb .mag-plate-name {
+  font-size: 2.3rem;
+}
+
+.mag-plate.is-stop .mag-plate-name {
+  font-size: clamp(1.8rem, 9vw, 2.6rem);
+}
+
+/* ---------- 지역(한 호의 표지와 차례) ---------- */
+.issue {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min(78vw, 22rem);
+  margin: 0 calc(var(--edge) * -1);
+  padding: 1.4rem var(--edge) 1.7rem;
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+
+.page .mag .issue-vol {
+  margin: 0 0 auto;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+}
+
+.page .mag .issue-name {
+  margin: 0;
+  font-size: clamp(3.3rem, 18vw, 5.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.page .mag .issue-title {
+  margin: 0.8rem 0 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.15rem;
+}
+
+.issue.is-soon {
+  min-height: 0;
+  margin: 0 0 1.6rem;
+  padding: 1.4rem 0 1.5rem;
+  border-top: 1px solid var(--san);
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+}
+
+.page .mag .issue.is-soon .issue-vol {
+  margin-bottom: 0.6rem;
+}
+
+.page .mag .issue.is-soon .issue-name {
+  font-size: clamp(2.6rem, 13vw, 4rem);
+}
+
+.issue .tag {
+  vertical-align: middle;
+  font-family: var(--body);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.toc {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.toc > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.toc-item {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr;
+  gap: 1.15rem;
+  align-items: center;
+  width: 100%;
+  padding: 1.15rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.toc-text {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.toc-num {
+  font-family: var(--display);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.toc-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.toc-item:hover .toc-name,
+.journal-stop:hover .journal-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.toc-summary {
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+/* ---------- 장소 ---------- */
+.place-head {
+  margin-top: 1.6rem;
+}
+
+/* 사진이 오기 전의 표지: 지역 색의 면 위에 제목을 올린다. */
+.place-head.is-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min(92vw, 24rem);
+  margin: 0 calc(var(--edge) * -1);
+  padding: 3.2rem var(--edge) 1.8rem;
+  background: color-mix(in srgb, var(--tone) var(--tone-mix, 38%), var(--ivory));
+}
+
+.page .mag .place-head-note {
+  position: absolute;
+  top: 1.1rem;
+  right: var(--edge);
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--san);
+}
+
+.place-head.is-cover .mag-kicker {
+  color: var(--san);
+}
+
+.is-hero + .place-head {
+  margin-top: 1.8rem;
+}
+
+.page .mag .place-title {
+  margin: 0;
+  font-size: clamp(2.5rem, 12vw, 3.8rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 5.8rem 1fr;
+  gap: 0.8rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts dt {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.page .mag .facts + .note {
+  margin-top: 0.9rem;
+}
+
+/* 서울路 건네기 */
+.handover {
+  margin: 3.2rem calc(var(--edge) * -1) 0;
+  padding: 1.7rem var(--edge) 1.9rem;
+  background: color-mix(in srgb, var(--ro) 32%, var(--ivory));
+}
+
+.page .handover h3 {
+  margin: 0 0 0.7rem;
+  font-family: var(--body);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--san);
+}
+
+.page .handover .handover-line {
+  margin: 0 0 1.2rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.3rem;
+  line-height: 1.6;
+}
+
+.handover-line strong {
+  display: block;
+  font-weight: 700;
+  font-size: 1.6rem;
+}
+
+/* ---------- 에디터 기획전: 시간순 여행 저널 ---------- */
+.page .journey-label {
+  margin: 0 0 0.6rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.9rem;
+  letter-spacing: 0.16em;
+  color: var(--san);
+}
+
+/* 제작팀 선넘어선의 색으로 긋는 짧은 선. */
+.journey-label::before {
+  content: "";
+  display: block;
+  width: 2.6rem;
+  height: 0.3rem;
+  margin-bottom: 1rem;
+  background: var(--seon);
+}
+
+.page .mag .journey-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 11vw, 3.8rem);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.journal {
+  display: grid;
+  gap: 3rem;
+  margin: 2.8rem 0 0;
+  padding: 0 0 0.4rem 1.6rem;
+  list-style: none;
+  border-left: 1px solid var(--san);
+}
+
+.journal > li {
+  position: relative;
+}
+
+.journal > li::before {
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  left: calc(-1.6rem - 0.45rem);
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid var(--san);
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 0.25rem var(--ivory);
+}
+
+.page .mag .journal-time {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .mag .journal-theme {
+  margin: 0.2rem 0 1rem;
+  color: var(--ink-soft);
+}
+
+.journal-stop {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.journal-stop .is-stop {
+  margin-bottom: 0.8rem;
+}
+
+.journal-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.55rem;
+  line-height: 1.3;
+}
+
+.journal-summary {
+  line-height: 1.7;
+}
+
+.journal-more {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.page .mag .journey-closing {
+  margin: 3.6rem 0 1.3rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 7.8vw, 2.5rem);
+  line-height: 1.4;
+}
+
+.mag .share + .note {
+  margin-top: 2rem;
+}
+
+/* ---------- 초대장 티켓 (확정 B안: 컬러 컬렉션) ---------- */
+.ticket {
+  --notch: 0.75rem;
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: var(--white);
+  color: var(--san);
+  box-shadow: 0 0 0 1px rgba(52, 84, 67, 0.18);
+}
+
+.ticket-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 11.5rem;
+  padding: 1.3rem 1.4rem 1.5rem;
+  background: var(--tone);
+}
+
+.ticket-mark {
+  width: 4.4rem;
+  height: auto;
+  margin-bottom: auto;
+}
+
+.page .ticket .ticket-word {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 8.2vw, 2.25rem);
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.page .ticket .ticket-title {
+  margin: 0.35rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--tone-ink);
+}
+
+.ticket-stub {
+  position: relative;
+  padding: 1.2rem 1.4rem 1.3rem;
+  border-top: 2px dashed rgba(52, 84, 67, 0.45);
+}
+
+/* 절취선 양 끝의 반달 모양. 뒤의 바탕색으로 덮어 파인 것처럼 보이게 한다. */
+.ticket-stub::before,
+.ticket-stub::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--notch) * -1 - 1px);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: inset 0 0 0 1px rgba(52, 84, 67, 0.18);
+}
+
+.ticket-stub::before {
+  left: calc(var(--notch) * -1);
+}
+
+.ticket-stub::after {
+  right: calc(var(--notch) * -1);
+}
+
+.page .ticket .ticket-vol {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
+}
+
+.page .ticket .ticket-name {
+  margin: 0.1rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2.1rem;
+  line-height: 1.2;
+}
+
+.page .ticket .ticket-preview {
+  margin: 0.8rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.ticket-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.ticket-facts dt {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.ticket-facts dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.ticket-list {
+  display: grid;
+  gap: 2.4rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+/* 두 지역의 티켓을 모두 가졌을 때 열리는 기획전으로 가는 문. */
+.journey-entry {
+  margin-top: 2.6rem;
+  padding: 1.6rem 1.4rem 1.7rem;
+  background: color-mix(in srgb, var(--seon) 36%, var(--ivory));
+}
+
+.page .journey-entry .journey-entry-title {
+  margin: 0 0 0.3rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.8rem;
+  line-height: 1.3;
+}
+
+.journey-entry .journey-label::before {
+  background: var(--san);
+}
+
+/* ---------- 건네받은 링크의 화면 ---------- */
+.page .share-received {
+  margin: 1.8rem 0 1rem;
+  font-size: clamp(1.95rem, 8.6vw, 2.9rem);
+  line-height: 1.3;
+}
+
+.page .share-line {
+  margin-bottom: 2rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.2rem;
+  line-height: 1.7;
+}
+
+.share-line strong {
+  display: block;
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+
+.share-places,
+.share-times {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.share-places > li,
+.share-times > li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.share-times > li {
+  grid-template-columns: 5.6rem 1fr;
+  align-items: baseline;
+}
+
+.share-times .journal-time {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.page .share-copy {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+/* ---------- 넓은 화면 ---------- */
+@media (min-width: 34rem) {
+  .ticket {
+    grid-template-columns: 1.3fr 1fr;
+  }
+
+  .ticket-main {
+    min-height: 15.5rem;
+  }
+
+  .ticket-stub {
+    border-top: 0;
+    border-left: 2px dashed rgba(52, 84, 67, 0.45);
+  }
+
+  .ticket-stub::before,
+  .ticket-stub::after {
+    left: calc(var(--notch) * -1 - 1px);
+    right: auto;
+  }
+
+  .ticket-stub::before {
+    top: calc(var(--notch) * -1);
+  }
+
+  .ticket-stub::after {
+    top: auto;
+    bottom: calc(var(--notch) * -1);
+  }
+
+  .ticket-facts {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  .issue,
+  .handover {
+    margin-inline: 0;
+  }
+
+  .issue {
+    min-height: 19rem;
+    padding-inline: 1.8rem;
+  }
+
+  .handover {
+    padding-inline: 1.8rem;
+  }
+
+  .is-hero {
+    aspect-ratio: 3 / 2;
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .place-head.is-cover {
+    min-height: 21rem;
+    margin-inline: 0;
+    padding-inline: 1.8rem;
+  }
+
+  .page .mag .place-head-note {
+    right: 1.8rem;
+  }
+
+  .toc-item {
+    grid-template-columns: 7rem 1fr;
+    gap: 1.6rem;
+  }
+
+  .journal > li {
+    display: grid;
+    grid-template-columns: 7.2rem 1fr;
+    column-gap: 1.2rem;
+  }
+
+  .journal-stop {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .page .mag .journal-time {
+    font-size: 2rem;
+  }
+}
+
+/* ---------- 나의 서울路의 기록 목록: 둥근 카드 대신 가는 선 ---------- */
+.page.is-cover .foot-list {
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+
+.page.is-cover .foot-list > li {
+  padding: 1.1rem 0 1.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.page.is-share .campaign {
+  margin-top: 3.4rem;
+}
+
+.page.is-share .flow-actions {
+  margin-top: 1.4rem;
+}
+
+.page.is-cover .flow-actions + .campaign {
+  margin-top: 3rem;
+}

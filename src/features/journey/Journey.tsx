@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useGame } from "@/game/core/store";
-import { getPlace } from "@/features/regions/content";
+import { EXHIBITIONS, getPlace, getRegion, isExhibitionOpen } from "@/features/regions/content";
 import { InvitationCard } from "@/features/seoullo/InviteView";
+import { unlockedRegionIds } from "@/features/seoullo/policy";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
-import { BRAND, walkInfo } from "@/lib/brand";
+import { ShareButton } from "@/features/seoullo/ShareButton";
+import { BRAND, shareRegionTitle, walkInfo } from "@/lib/brand";
 import { describeLocation } from "@/lib/geo";
 import { useJournal } from "@/lib/journal";
 import { deletePhoto, deletePhotos } from "@/lib/photoStore";
@@ -58,16 +60,37 @@ export function Journey() {
             </button>
           </>
         ) : (
-          <ul className="invitation-list">
-            {j.invitations.map((inv) => (
-              <li key={inv.id}>
-                <InvitationCard invitation={inv} />
-                <button type="button" className="link-button" onClick={() => openOverlay("seoullo", `region:${inv.regionId}`)}>
-                  매거진 열기
-                </button>
-              </li>
+          <>
+            <ul className="ticket-list">
+              {j.invitations.map((inv) => {
+                const region = getRegion(inv.regionId);
+                return (
+                  <li key={inv.id}>
+                    <InvitationCard invitation={inv} />
+                    <div className="ticket-actions">
+                      <button type="button" className="button-primary is-small" aria-label={`${region?.name ?? ""} 입장하기`} onClick={() => openOverlay("seoullo", `region:${inv.regionId}`)}>
+                        입장하기
+                      </button>
+                      {region && <ShareButton path={`/share/${region.id}`} title={shareRegionTitle(region.name)} text={BRAND.shareRegionLine} className="button-share is-small" />}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {EXHIBITIONS.filter((e) => isExhibitionOpen(e, unlockedRegionIds(j.invitations))).map((e) => (
+              <div className="journey-entry" key={e.id}>
+                <p className="journey-label">{e.label}</p>
+                <p className="journey-entry-title">{e.title}</p>
+                <p>{e.lead}</p>
+                <div className="ticket-actions">
+                  <button type="button" className="button-primary is-small" aria-label={`${e.title} 기획전 입장하기`} onClick={() => openOverlay("seoullo", `exhibition:${e.id}`)}>
+                    입장하기
+                  </button>
+                  <ShareButton path="/share/journey" title={e.closing} text={`${e.label} ${e.title}. ${e.lead}`} className="button-share is-small" />
+                </div>
+              </div>
             ))}
-          </ul>
+          </>
         )}
       </section>
 

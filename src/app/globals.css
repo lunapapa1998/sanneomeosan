@@ -17,8 +17,8 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  --display: var(--font-display), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
-  --body: var(--font-body), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --display: var(--font-display), var(--font-serif-kr), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --body: var(--font-body), var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 
 *,

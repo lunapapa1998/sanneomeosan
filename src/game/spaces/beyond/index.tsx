@@ -208,8 +208,9 @@ function Scene() {
   const { trunkMat, leafMat } = useMemo(() => {
     const trunk = new THREE.MeshLambertMaterial({ color: "#7A6450", flatShading: true });
     const leaf = new THREE.MeshLambertMaterial({ color: "#7FAE6E", flatShading: true });
-    enhanceFoliage(trunk, { fadeNear: 2, fadeFar: 4 });
-    enhanceFoliage(leaf, { fadeNear: 2, fadeFar: 3.6 });
+    // 카메라에 닿을 만큼 가까울 때만 비쳐 보이게 한다. 범위가 넓으면 화면 가장자리의 가로수가 점무늬로 보인다.
+    enhanceFoliage(trunk, { fadeNear: 0.5, fadeFar: 1.3 });
+    enhanceFoliage(leaf, { fadeNear: 0.7, fadeFar: 1.6 });
     return { trunkMat: trunk, leafMat: leaf };
   }, []);
 

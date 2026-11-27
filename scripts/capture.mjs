@@ -18,6 +18,9 @@ const only = process.argv.slice(2);
 
 const PC = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+// 긴 편집 화면을 한 장에 담기 위한 세로로 긴 화면.
+const PHONE_TALL = { ...PHONE, viewport: { width: 390, height: 1900 } };
+const PC_TALL = { ...PC, viewport: { width: 1440, height: 1900 } };
 const KEY = { W: "KeyW", A: "KeyA", S: "KeyS", D: "KeyD", E: "KeyE", Esc: "Escape" };
 const JOURNAL = "sanneomeosan:v1:journal";
 const CITY_HALL = { latitude: 37.5663, longitude: 126.9779, accuracy: 20 };
@@ -103,11 +106,20 @@ const SHOTS = [
     `${RECORD_STEPS},click:다음: 위치 확인,click:현재 위치 확인하기,wait:900,click:다음: 서울路의 걸음,wait:400`,
     { geo: CITY_HALL },
   ],
-  ["64-invitation-phone", PHONE, "open=journey", "", { seed: BOTH_UNLOCKED }],
-  ["65-magazine-region-phone", PHONE, "open=seoullo", "click:VOL. 01,wait:400", { seed: BOTH_UNLOCKED }],
-  ["66-magazine-place-phone", PHONE, "open=seoullo", "click:VOL. 01,click:바위위,wait:400", { seed: BOTH_UNLOCKED }],
-  ["67-exhibition-phone", PHONE, "open=seoullo", "click:에디터 기획전,wait:400", { seed: BOTH_UNLOCKED }],
+  ["64-collection-phone", PHONE_TALL, "open=journey", "", { seed: BOTH_UNLOCKED }],
+  ["64-collection-pc", PC_TALL, "open=journey", "", { seed: BOTH_UNLOCKED }],
+  ["65-magazine-region-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,wait:500", { seed: BOTH_UNLOCKED }],
+  ["65-magazine-region-pc", PC_TALL, "open=seoullo", "click:VOL. 02,wait:500", { seed: BOTH_UNLOCKED }],
+  ["66-magazine-place-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:바위위,wait:500", { seed: BOTH_UNLOCKED }],
+  ["66-magazine-place-pc", PC_TALL, "open=seoullo", "click:VOL. 02,click:화이트스톤 갤러리,wait:500", { seed: BOTH_UNLOCKED }],
+  ["66-magazine-place-locked-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:꿈앤펀,wait:500"],
+  ["67-journey-phone", PHONE_TALL, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: BOTH_UNLOCKED }],
+  ["67-journey-pc", PC_TALL, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: BOTH_UNLOCKED }],
   ["68-coming-soon-phone", PHONE, "open=seoullo", "click:VOL. 03,wait:400"],
+  ["69-seoullo-home-magazine-phone", PHONE_TALL, "open=seoullo", "", { seed: BOTH_UNLOCKED }],
+  ["70-share-huam-phone", PHONE_TALL, "/share/huam", ""],
+  ["70-share-namsan-pc", PC_TALL, "/share/namsan", ""],
+  ["71-share-journey-phone", PHONE_TALL, "/share/journey", ""],
 
   ["90-webgl-fallback-pc", PC, "webgl=off", ""],
   ["91-text-tour-phone", PHONE, "view=text", ""],
@@ -165,7 +177,8 @@ for (const [name, device, query, steps, extra = {}] of SHOTS) {
   page.on("pageerror", (err) => problems.push(err.message));
   const is3D = query.includes("space=") || query.includes("quality=");
   try {
-    await page.goto(`${base}/?${query}`, { waitUntil: "networkidle" });
+    // "/"로 시작하면 주소 그대로(건네받은 링크의 화면), 아니면 첫 화면의 옵션으로 연다.
+    await page.goto(query.startsWith("/") ? `${base}${query}` : `${base}/?${query}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(is3D ? 3500 : 700);
     await act(page, device, steps);
     await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: "jpeg", quality: 84 });

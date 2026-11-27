@@ -39,7 +39,20 @@ export const BRAND = {
   beforeCopy: "새로운 서울을 만나고 싶다면, 서울의 새로운 길을 만들어주세요.",
   /** 참여 완료 및 초대장 발급 카피 */
   afterCopy: "당신이 넓힌 길만큼, 당신의 서울도 넓어집니다.",
+  /** 제작팀 */
+  team: "선넘어선",
+  /** 지역 초대장과 기획전을 다른 사람에게 건네는 공유 기능 */
+  share: "서울路 건네기",
+  /** 지역 초대장을 건넬 때의 둘째 줄. 첫 줄은 shareRegionTitle() */
+  shareRegionLine: "내가 발견한 서울의 한 조각을 너에게.",
+  /** 건네받은 사람이 보는 첫 문장 */
+  received: "누군가 당신에게 서울을 건넸습니다.",
 } as const;
+
+/** 지역 초대장을 건넬 때의 첫 줄. 확정 문구 "우리, 후암동 갈래?"의 지역 이름만 바꿔 쓴다. */
+export function shareRegionTitle(regionName: string): string {
+  return `우리, ${regionName} 갈래?`;
+}
 
 export interface WalkInfo {
   id: WalkType;

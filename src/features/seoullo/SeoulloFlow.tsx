@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
 import { EXHIBITIONS, getRegion, isExhibitionOpen, REGIONS, regionOfPlace } from "@/features/regions/content";
 import { ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
@@ -181,7 +181,12 @@ export function SeoulloFlow() {
             const open = unlocked.includes(r.id);
             return (
               <li key={r.id}>
-                <button type="button" className={`region-card${published ? "" : " is-soon"}`} onClick={() => setView({ name: "region", id: r.id })}>
+                <button
+                  type="button"
+                  className={`region-card${published ? "" : " is-soon"}`}
+                  style={r.color ? ({ "--tone": r.color } as CSSProperties) : undefined}
+                  onClick={() => setView({ name: "region", id: r.id })}
+                >
                   <span className="region-volume">{r.volume}</span>
                   <span className="region-name">{r.name}</span>
                   <span className="region-title">{r.title}</span>
@@ -196,8 +201,9 @@ export function SeoulloFlow() {
           const names = e.requiresRegionIds.map((id) => getRegion(id)?.name).join("과 ");
           return (
             <button key={e.id} type="button" className="region-card is-exhibition" onClick={() => setView({ name: "exhibition", id: e.id })}>
-              <span className="region-volume">에디터 기획전</span>
+              <span className="region-volume">{e.label}</span>
               <span className="region-name">{e.title}</span>
+              <span className="region-title">에디터 기획전. {e.lead}</span>
               <span className="region-state">{open ? "열림" : `${names}의 초대장을 모두 받으면 열립니다`}</span>
             </button>
           );

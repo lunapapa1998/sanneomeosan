@@ -204,7 +204,7 @@ function FallingLeaves({ bed }: { bed: ForestBedData }) {
   useEffect(() => {
     const m = mesh.current;
     if (!m) return;
-    const tones = ["#8DB877", "#C9D48B", "#E08A4A", "#F1C9D2", "#A3C282"].map((c) => new THREE.Color(c));
+    const tones = ["#8DB877", "#C9D48B", "#F6DDE3", "#F1C9D2", "#A3C282"].map((c) => new THREE.Color(c));
     for (let i = 0; i < LEAF_COUNT; i++) m.setColorAt(i, tones[i % tones.length]);
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, []);

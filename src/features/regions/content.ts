@@ -18,6 +18,8 @@ export interface Region {
   title: string;
   status: PublishStatus;
   placeIds: string[];
+  /** 지역의 티켓과 표지에 쓰는 확정 브랜드 색. 발행 전 지역은 없다. */
+  color: string | null;
 }
 
 export interface Place {
@@ -47,13 +49,18 @@ export interface ExhibitionStop {
   time: string;
   theme: string;
   placeId: string;
-  copy: string;
   image: string | null;
 }
 
 export interface Exhibition {
   id: string;
+  /** 기획전의 이름표. 예: EDITOR'S JOURNEY 001 */
+  label: string;
   title: string;
+  /** 제목 아래의 한 줄. */
+  lead: string;
+  /** 여정의 마지막 문구. 공유할 때의 제목으로도 쓴다. */
+  closing: string;
   credit: string;
   requiresRegionIds: string[];
   status: PublishStatus;
@@ -92,4 +99,15 @@ export function getExhibition(id: string | null | undefined): Exhibition | undef
 /** 기획전은 필요한 지역의 초대장을 모두 가졌을 때 자동으로 열린다. 별도의 참여 미션은 없다. */
 export function isExhibitionOpen(exhibition: Exhibition, unlockedRegionIds: string[]): boolean {
   return exhibition.status === "published" && exhibition.requiresRegionIds.every((id) => unlockedRegionIds.includes(id));
+}
+
+/** 확정 브랜드 색(산넘어산 진녹색). 지역 색이 없을 때의 기본값이다. */
+export const BRAND_GREEN = "#345443";
+
+/** 지역의 색과, 그 색 위에 올릴 작은 글씨의 색. 하늘색 위에는 진녹색, 진녹색 위에는 아이보리. */
+export function toneOf(region: Region | undefined): { tone: string; ink: string; mix: string } {
+  const tone = region?.color ?? BRAND_GREEN;
+  const green = tone.toUpperCase() === BRAND_GREEN;
+  // mix: 사진이 오기 전의 색 면에 지역 색을 섞는 정도. 진녹색은 조금만 섞어야 탁해지지 않는다.
+  return { tone, ink: green ? "#F4F0E7" : BRAND_GREEN, mix: green ? "20%" : "40%" };
 }
