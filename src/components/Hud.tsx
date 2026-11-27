@@ -5,9 +5,10 @@ import { useGame } from "@/game/core/store";
 import type { SpaceInfo } from "@/game/core/types";
 import { VolumeControl } from "./ActivityPanel";
 import { Joystick } from "./Joystick";
-import { OutfitPicker } from "./OutfitPicker";
+import { QUICK_ACTIONS } from "@/game/spaces/quick";
+import { BRAND } from "@/lib/brand";
 
-type IconName = "sound-on" | "sound-off" | "menu" | "close" | "map";
+type IconName = "sound-on" | "sound-off" | "menu" | "close" | "map" | "camera";
 
 export function Icon({ name }: { name: IconName }) {
   const common = {
@@ -44,6 +45,14 @@ export function Icon({ name }: { name: IconName }) {
       </svg>
     );
   }
+  if (name === "camera") {
+    return (
+      <svg {...common}>
+        <path d="M4 8.5h3.2l1.5-2.2h6.6l1.5 2.2H20v10H4z" />
+        <circle cx="12" cy="13.2" r="3.2" />
+      </svg>
+    );
+  }
   if (name === "map") {
     return (
       <svg {...common}>
@@ -75,9 +84,15 @@ interface Props {
   /** 공간이 제공하는 전용 화면(타이머 등). */
   SpaceOverlay?: ComponentType;
   onTextTour: () => void;
+  /** 순간 담기를 시작한다(3D 화면이 있을 때만). */
+  onSnapshot?: () => void;
 }
 
-export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
+/**
+ * 걷는 동안의 화면. 3D 공간이 주인공이고, UI는 네 귀퉁이와 아래 가운데에만 둔다.
+ * 왼쪽 위: 지금 있는 곳 / 오른쪽 위: 소리 / 아래 가운데: 이 공간에서 할 수 있는 일과 공통 메뉴.
+ */
+export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const nearbyId = useGame((s) => s.nearbyId);
   const seatedId = useGame((s) => s.seatedId);
   const interactables = useGame((s) => s.interactables);
@@ -89,20 +104,20 @@ export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
   const profile = useGame((s) => s.profile);
   const uiHidden = useGame((s) => s.uiHidden);
   const interact = useGame((s) => s.interact);
+  const visit = useGame((s) => s.visit);
   const closeSign = useGame((s) => s.closeSign);
   const setMenuOpen = useGame((s) => s.setMenuOpen);
-  const updateProfile = useGame((s) => s.updateProfile);
   const setSound = useGame((s) => s.setSound);
   const setUiHidden = useGame((s) => s.setUiHidden);
   const openOverlay = useGame((s) => s.openOverlay);
-
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
 
   const target = interactables.find((i) => i.id === (seatedId ?? nearbyId));
   const held = target && seatedId === target.id && (target.kind === "seat" || target.kind === "activity") ? target : null;
+  const locked = held?.kind === "activity" && held.locked;
   let actionLabel: string | null = null;
-  if (held) actionLabel = held.kind === "activity" && held.locked ? null : held.exitLabel;
+  if (held) actionLabel = locked ? null : held.exitLabel;
   else if (target?.kind === "sign") actionLabel = sign ? "안내판 덮기" : target.label;
   else if (target) actionLabel = target.label;
 
@@ -116,21 +131,21 @@ export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
     );
   }
 
-  const hint = touch
-    ? "왼쪽 아래 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다."
-    : "W A S D 또는 방향키로 걷고, 화면을 끌어 둘러봅니다.";
+  const hint = touch ? "왼쪽 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다." : "W A S D 또는 방향키로 걷고, 화면을 끌어 둘러봅니다.";
+  const quick = QUICK_ACTIONS[space.id] ?? [];
+  const open = (overlay: "traveler" | "journey" | "seoullo") => {
+    setMenuOpen(false);
+    openOverlay(overlay);
+  };
 
   return (
-    <div className={`hud${touch ? " is-touch" : ""}`}>
+    <div className={`hud has-bar${touch ? " is-touch" : ""}`}>
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
         <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
       </header>
 
       <div className="hud-tools">
-        <button type="button" className="round-button" onClick={() => openOverlay("spaces")} aria-haspopup="dialog" aria-label="공간 선택 열기">
-          <Icon name="map" />
-        </button>
         <button
           type="button"
           className="round-button"
@@ -139,9 +154,6 @@ export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
           aria-label={profile.soundOn ? "소리 끄기" : "소리 켜기"}
         >
           <Icon name={profile.soundOn ? "sound-on" : "sound-off"} />
-        </button>
-        <button type="button" className="round-button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="안내와 설정 열기">
-          <Icon name="menu" />
         </button>
       </div>
 
@@ -159,6 +171,31 @@ export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
           </button>
         )}
       </div>
+
+      {/* 아래 가운데: 이 공간의 행동 메뉴와 공통 메뉴 */}
+      <nav className="hud-bar" aria-label="행동 메뉴">
+        {!locked &&
+          quick.map((q) => (
+            <button key={q.label} type="button" className="bar-button is-space" onClick={() => visit(q.ids)}>
+              {q.label}
+            </button>
+          ))}
+        {quick.length > 0 && !locked && <span className="bar-gap" aria-hidden="true" />}
+        {onSnapshot && (
+          <button type="button" className="bar-button" onClick={onSnapshot}>
+            <Icon name="camera" />
+            <span>순간 담기</span>
+          </button>
+        )}
+        <button type="button" className="bar-button" onClick={() => openOverlay("spaces")} aria-haspopup="dialog">
+          <Icon name="map" />
+          <span>장소 이동</span>
+        </button>
+        <button type="button" className="bar-button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog">
+          <Icon name="menu" />
+          <span>더보기</span>
+        </button>
+      </nav>
 
       <div className="hud-live" role="status" aria-live="polite">
         {toast && (
@@ -185,69 +222,99 @@ export function Hud({ space, SpaceOverlay, onTextTour }: Props) {
 
       {menuOpen && (
         <div className="scrim" onClick={() => setMenuOpen(false)}>
-          <div ref={menuRef} className="sheet is-menu" role="dialog" aria-modal="true" aria-label="안내와 설정" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+          <div ref={menuRef} className="sheet is-menu" role="dialog" aria-modal="true" aria-label="더보기" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <div className="sheet-head">
-              <h2>안내와 설정</h2>
+              <h2>더보기</h2>
               <button type="button" className="round-button is-plain" onClick={() => setMenuOpen(false)} aria-label="닫기">
                 <Icon name="close" />
               </button>
             </div>
 
-            <h3>걷는 법</h3>
-            <dl className="keys">
-              <div>
-                <dt>걷기</dt>
-                <dd>W A S D, 방향키 / 터치: 왼쪽 아래 조이스틱</dd>
-              </div>
-              <div>
-                <dt>빨리 걷기</dt>
-                <dd>Shift를 누른 채 걷기</dd>
-              </div>
-              <div>
-                <dt>둘러보기</dt>
-                <dd>화면 끌기 / 마우스 휠로 멀리·가까이</dd>
-              </div>
-              <div>
-                <dt>앉기·눕기·읽기</dt>
-                <dd>가까이 가서 E 또는 화면 아래 버튼</dd>
-              </div>
-              <div>
-                <dt>닫기·일어나기</dt>
-                <dd>Esc</dd>
-              </div>
-            </dl>
-
-            <h3>소리</h3>
-            <VolumeControl id="menu-volume" />
-            <p className="sheet-note">새소리와 바람 소리는 이 기기에서 바로 만들어 내는 소리입니다. 실제 남산에서 녹음한 소리가 아닙니다.</p>
-
-            <h3>여행자</h3>
-            <OutfitPicker name="menu-outfit" value={profile.outfit} onChange={(outfit) => updateProfile({ outfit })} />
-
-            <h3>다르게 둘러보기</h3>
-            <p>3D 화면을 쓰기 어렵다면 같은 공간을 글과 버튼으로 둘러볼 수 있습니다.</p>
-            <div className="sheet-actions">
-              <button
-                type="button"
-                className="button-quiet"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onTextTour();
-                }}
-              >
-                글로 둘러보기
+            <div className="more-list">
+              <button type="button" className="more-item" onClick={() => open("traveler")}>
+                <span className="more-name">{BRAND.traveler}</span>
+                <span className="more-note">옷과 머리 장식, 이름</span>
               </button>
-              <button
-                type="button"
-                className="button-quiet"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setUiHidden(true);
-                }}
-              >
-                화면 UI 숨기기
+              <button type="button" className="more-item" onClick={() => open("journey")}>
+                <span className="more-name">{BRAND.journey}</span>
+                <span className="more-note">받은 초대장과 남긴 기록</span>
+              </button>
+              <button type="button" className="more-item" onClick={() => open("seoullo")}>
+                <span className="more-name">{BRAND.seoullo} 매거진</span>
+                <span className="more-note">남산 너머의 서울</span>
               </button>
             </div>
+
+            <details className="more-fold">
+              <summary>함께 여행하는 사람들</summary>
+              <p>지금은 함께 걷는 기능이 연결되어 있지 않습니다. 연결되면 같은 공간에 실제로 접속해 있는 여행자만 보여 드립니다. 꾸며 낸 숫자는 보여 드리지 않습니다.</p>
+            </details>
+
+            <details className="more-fold">
+              <summary>환경 설정</summary>
+              <h3>소리</h3>
+              <VolumeControl id="menu-volume" />
+              <p className="sheet-note">새소리와 바람 소리는 이 기기에서 바로 만들어 내는 소리입니다. 실제 남산에서 녹음한 소리가 아닙니다.</p>
+              <h3>걷는 법</h3>
+              <dl className="keys">
+                <div>
+                  <dt>걷기</dt>
+                  <dd>W A S D, 방향키 / 터치: 왼쪽 조이스틱</dd>
+                </div>
+                <div>
+                  <dt>빨리 걷기</dt>
+                  <dd>Shift를 누른 채 걷기</dd>
+                </div>
+                <div>
+                  <dt>둘러보기</dt>
+                  <dd>화면 끌기 / 마우스 휠로 멀리·가까이</dd>
+                </div>
+                <div>
+                  <dt>앉기·눕기·읽기</dt>
+                  <dd>가까이 가서 E, 또는 화면 아래 행동 메뉴</dd>
+                </div>
+                <div>
+                  <dt>닫기·일어나기</dt>
+                  <dd>Esc</dd>
+                </div>
+              </dl>
+              <h3>다르게 둘러보기</h3>
+              <p>3D 화면을 쓰기 어렵다면 같은 공간을 글과 버튼으로 둘러볼 수 있습니다.</p>
+              <div className="sheet-actions">
+                <button
+                  type="button"
+                  className="button-quiet"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onTextTour();
+                  }}
+                >
+                  글로 둘러보기
+                </button>
+                <button
+                  type="button"
+                  className="button-quiet"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setUiHidden(true);
+                  }}
+                >
+                  화면 UI 숨기기
+                </button>
+              </div>
+            </details>
+
+            <details className="more-fold">
+              <summary>{BRAND.service} 이야기</summary>
+              <p className="more-concept">{BRAND.concept}</p>
+              <p>{BRAND.tagline}</p>
+              <p>
+                {BRAND.declaration.map((line) => (
+                  <span key={line}>{line} </span>
+                ))}
+              </p>
+              <p>{BRAND.campaignCopy}</p>
+            </details>
           </div>
         </div>
       )}

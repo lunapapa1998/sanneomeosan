@@ -103,7 +103,7 @@ export function SharePage({ id }: { id: ShareId }) {
                   </li>
                 ))}
               </ol>
-              <p className="note">표시된 시간은 에디터가 추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다. 네 장면이 어디인지는 기획전 안에서 열립니다.</p>
+              <p className="note">{journey.scheduleNote} 네 장면이 어디인지는 기획전 안에서 열립니다.</p>
             </section>
           </>
         )}

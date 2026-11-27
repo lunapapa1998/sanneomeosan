@@ -6,6 +6,7 @@ import { useGame, type Quality } from "@/game/core/store";
 import { getSpaceInfo, getSpaceModule, isSpaceId } from "@/game/spaces/registry";
 import { EscapeFlow } from "@/features/escape/EscapeFlow";
 import { Journey } from "@/features/journey/Journey";
+import { TravelerPanel } from "@/features/traveler/TravelerPanel";
 import { resumeTarget, SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
 import { useJournal } from "@/lib/journal";
 import { detectWebGL, isCoarsePointer, type WebGLStatus } from "@/lib/webgl";
@@ -76,7 +77,7 @@ export default function AppShell() {
     // 터치가 기본인 기기에서는 처음부터 터치용 안내와 조이스틱을 보여 준다.
     if (isCoarsePointer()) game.setTouch(true);
     if (isSpaceId(client.space)) game.enterSpace(client.space);
-    if (client.open === "escape" || client.open === "seoullo" || client.open === "journey") game.openOverlay(client.open);
+    if (client.open === "escape" || client.open === "seoullo" || client.open === "journey" || client.open === "traveler") game.openOverlay(client.open);
     // 외부 신고 채널에 다녀온 뒤 다시 열렸다면, 쓰던 참여 기록 화면으로 바로 돌아간다.
     const resume = resumeTarget();
     if (resume) game.openOverlay("seoullo", resume);
@@ -97,6 +98,8 @@ export default function AppShell() {
       <SeoulloFlow />
     ) : overlay === "journey" ? (
       <Journey />
+    ) : overlay === "traveler" ? (
+      <TravelerPanel />
     ) : null;
 
   if (textView || !can3D) {
@@ -126,7 +129,7 @@ export default function AppShell() {
           onContextLost={() => setFailure("lost")}
         />
       </CanvasBoundary>
-      {phase === "entry" && !overlay && <EntryScreen />}
+      {phase === "entry" && !overlay && <EntryScreen can3D={can3D} />}
       {phase === "playing" && !bigScreen && (
         <Hud space={info} SpaceOverlay={space.Overlay} onTextTour={() => setTextOverride(true)} />
       )}

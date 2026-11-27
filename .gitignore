@@ -48,3 +48,7 @@ next-env.d.ts
 
 # 검수용 임시 화면 캡처
 /docs/screenshots/work/
+
+# 기획자가 준 참고 자료(권한 확인 전의 사진 포함). 저장소와 배포에 넣지 않는다.
+/sanneomeosan_5th_FINAL_assets/
+/public/review/

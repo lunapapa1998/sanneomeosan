@@ -3,12 +3,10 @@ import { hold, openSpace, watchErrors } from "./helpers";
 
 /** 남산케이블카(만나다): 탑승, 자동 이동, 도착과 하차, 사계절. */
 
-test("공간 선택에서 남산케이블카로 들어갈 수 있다", async ({ page }) => {
+test("첫 화면에서 남산케이블카를 골라 들어갈 수 있다", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("radio", { name: /남산케이블카/ }).check({ force: true });
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  const card = page.locator(".space-card", { hasText: "남산케이블카" });
-  await expect(card).toContainText("들어가기");
-  await card.click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산케이블카");
   await expect(page.getByRole("group", { name: "계절 고르기" })).toBeVisible();
 });
@@ -57,13 +55,15 @@ test("계절을 고르면 표시가 바뀌고, 공간을 떠났다 돌아와도 
   await expect(seasons.getByRole("button", { name: "가을" })).toHaveAttribute("aria-pressed", "false");
 
   // 다른 공간에 다녀와도 고른 계절이 남아 있고 화면이 멈추지 않는다.
-  await page.getByRole("button", { name: "공간 선택 열기" }).click();
-  await page.locator(".space-card", { hasText: "남산둘레길" }).click();
+  await page.getByRole("button", { name: "장소 이동" }).click();
+  await page.getByRole("radio", { name: /남산둘레길/ }).check({ force: true });
+  await page.getByRole("button", { name: "이곳으로 이동하기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   await expect(page.getByRole("group", { name: "계절 고르기" })).toHaveCount(0);
   await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "공간 선택 열기" }).click();
-  await page.locator(".space-card", { hasText: "남산케이블카" }).click();
+  await page.getByRole("button", { name: "장소 이동" }).click();
+  await page.getByRole("radio", { name: /남산케이블카/ }).check({ force: true });
+  await page.getByRole("button", { name: "이곳으로 이동하기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산케이블카");
   await expect(page.getByRole("group", { name: "계절 고르기" }).getByRole("button", { name: "겨울" })).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(800);

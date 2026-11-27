@@ -18,7 +18,7 @@ const COLORS = [
 ];
 
 /** 문장이 하나씩 나타나는 간격(밀리초). 마지막 두 개는 전환 문장과 제목. */
-const BEATS = [0, 2400, 4800, 7200, 10400, 13600];
+const BEATS = [0, 2600, 5000, 7400, 9800, 13000, 16200];
 
 function ColorPick({ label, name, value, onChange }: { label: string; name: string; value: string; onChange: (hex: string) => void }) {
   return (
@@ -62,7 +62,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     return () => window.clearTimeout(timer);
   }, [stage, shown]);
 
-  const lines = BRAND.escapeLines;
+  const lines = [BRAND.escapeFirst, ...BRAND.escapeLines];
   const all = shown >= BEATS.length;
 
   if (stage === "intro") {

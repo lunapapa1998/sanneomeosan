@@ -23,6 +23,7 @@ const PHONE_TALL = { ...PHONE, viewport: { width: 390, height: 1900 } };
 const PC_TALL = { ...PC, viewport: { width: 1440, height: 1900 } };
 const KEY = { W: "KeyW", A: "KeyA", S: "KeyS", D: "KeyD", E: "KeyE", Esc: "Escape" };
 const JOURNAL = "sanneomeosan:v1:journal";
+const PROFILE = "sanneomeosan:v1:profile";
 const CITY_HALL = { latitude: 37.5663, longitude: 126.9779, accuracy: 20 };
 
 const record = (id, district) => ({
@@ -51,6 +52,7 @@ const BOTH_UNLOCKED = {
   escapeSeen: true,
 };
 const CANE = { companion: { type: "cane", handle: "#3F6B4F", tip: "#C8553D" }, escapeSeen: true };
+const HUAM_ONLY = { records: [{ ...record("rec-cap-1", "중구"), invitationId: "inv-cap-0001" }], invitations: [invitation("inv-cap-0001", "huam", "rec-cap-1", "중구")] };
 const DOG = { companion: { type: "dog", handle: "#3F6B4F", tip: "#C8553D" }, escapeSeen: true };
 
 const RECORD_STEPS =
@@ -121,6 +123,11 @@ const SHOTS = [
   ["70-share-namsan-pc", PC_TALL, "/share/namsan", ""],
   ["71-share-journey-phone", PHONE_TALL, "/share/journey", ""],
 
+  ["80-traveler-white-phone", PHONE, "open=traveler", "wait:1500"],
+  ["81-traveler-sky-baguette-phone", PHONE, "open=traveler", "wait:1500", { seed: HUAM_ONLY, profile: { outfit: "sky", hat: "baguette" } }],
+  ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:돌려 보기=3.1,wait:1500", { seed: BOTH_UNLOCKED, profile: { outfit: "lavender", hat: "tower" } }],
+  ["83-traveler-forest-side-phone", PHONE, "open=traveler", "fill:돌려 보기=1.57,click:걸어 보기,wait:1500", { seed: BOTH_UNLOCKED, profile: { outfit: "forest", hat: null } }],
+
   ["90-webgl-fallback-pc", PC, "webgl=off", ""],
   ["91-text-tour-phone", PHONE, "view=text", ""],
 ];
@@ -168,6 +175,9 @@ for (const [name, device, query, steps, extra = {}] of SHOTS) {
   const page = await context.newPage();
   if (extra.seed) {
     await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [JOURNAL, JSON.stringify(extra.seed)]);
+  }
+  if (extra.profile) {
+    await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [PROFILE, JSON.stringify({ nickname: "느긋한 여행자", ...extra.profile })]);
   }
   const problems = [];
   page.on("console", (msg) => {

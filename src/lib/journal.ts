@@ -141,6 +141,8 @@ export interface JournalData {
   companion: Companion | null;
   /** 남산탈출기 도입부를 본 적이 있는지. */
   escapeSeen: boolean;
+  /** 가고 싶다고 고른 남산 너머의 지역. 참여를 마치면 이 지역의 초대장으로 이어진다. */
+  destination: string | null;
   /** 가상 튜토리얼에서 발견한 것들. 실제 참여로 치지 않는다. */
   tutorialFound: string[];
   records: SeoulloRecord[];
@@ -155,6 +157,7 @@ const EMPTY: JournalData = {
   locks: [],
   companion: null,
   escapeSeen: false,
+  destination: null,
   tutorialFound: [],
   records: [],
   invitations: [],
@@ -189,6 +192,7 @@ function sanitize(raw: unknown): JournalData {
     locks: list<LoveLock>(r.locks),
     companion: companion && (companion.type === "cane" || companion.type === "dog") ? companion : null,
     escapeSeen: r.escapeSeen === true,
+    destination: typeof r.destination === "string" ? r.destination : null,
     tutorialFound: Array.isArray(r.tutorialFound) ? r.tutorialFound.filter((v): v is string => typeof v === "string") : [],
     records: list<SeoulloRecord>(r.records),
     invitations: list<Invitation>(r.invitations),
@@ -236,6 +240,7 @@ interface JournalState extends JournalData {
 
   setCompanion: (companion: Companion) => void;
   markEscapeSeen: () => void;
+  setDestination: (regionId: string | null) => void;
   markTutorialFound: (id: string) => void;
 
   /** 새 기록을 시작하거나, 쓰던 기록이 있으면 그것을 돌려준다. */
@@ -260,6 +265,7 @@ function pick(state: JournalState): JournalData {
     locks: state.locks,
     companion: state.companion,
     escapeSeen: state.escapeSeen,
+    destination: state.destination,
     tutorialFound: state.tutorialFound,
     records: state.records,
     invitations: state.invitations,
@@ -329,6 +335,7 @@ export const useJournal = create<JournalState>((set, get) => {
     removeLock: (id) => commit({ locks: get().locks.filter((l) => l.id !== id) }),
 
     setCompanion: (companion) => commit({ companion }),
+    setDestination: (destination) => commit({ destination }),
     markEscapeSeen: () => {
       if (!get().escapeSeen) commit({ escapeSeen: true });
     },

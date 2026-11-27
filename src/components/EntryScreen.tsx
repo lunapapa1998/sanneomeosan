@@ -3,20 +3,49 @@
 import { useState, type FormEvent } from "react";
 import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
+import { getRegion } from "@/features/regions/content";
 import { BRAND } from "@/lib/brand";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
+import { useJournal } from "@/lib/journal";
 import { NICKNAME_MAX } from "@/lib/profile";
-import { OutfitPicker } from "./OutfitPicker";
+import { randomNickname, regionIdsOf } from "@/lib/traveler";
+import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 
 /**
- * 첫 화면. 살아 있는 남산 위에 이름표 하나만 세운다.
- * 사회적 메시지는 앞세우지 않고, 브랜드 선언문으로 "남산 너머"를 넌지시 알린다.
+ * 장소를 골라 떠난다. 첫 화면과 장소 이동이 함께 쓴다.
+ * 공간이면 그 공간으로, 열린 지역이면 그 지역의 매거진으로, 잠긴 지역이면 남산탈출기로 간다.
  */
-export function EntryScreen() {
+export function useDepart() {
+  const enterSpace = useGame((s) => s.enterSpace);
+  const openOverlay = useGame((s) => s.openOverlay);
+  const setDestination = useJournal((s) => s.setDestination);
+  const invitations = useJournal((s) => s.invitations);
+  const unlocked = regionIdsOf(invitations);
+  const depart = (choice: PlaceChoice) => {
+    if (choice.kind === "space") enterSpace(choice.id);
+    else if (unlocked.includes(choice.id)) openOverlay("seoullo", `region:${choice.id}`);
+    else {
+      // 고른 지역을 기억해 두었다가, 참여를 마치면 그 지역의 초대장으로 잇는다.
+      setDestination(choice.id);
+      openOverlay("escape");
+    }
+  };
+  const label = (choice: PlaceChoice) =>
+    choice.kind === "space" ? "남산으로 떠나기" : unlocked.includes(choice.id) ? `${getRegion(choice.id)?.name} 매거진으로 가기` : "남산 너머로 떠나기";
+  return { depart, label, unlocked };
+}
+
+/**
+ * 첫 화면. 살아 있는 3D 남산 위에 입장 창을 띄운다.
+ * 가입도, 옷 고르기도 없다. 머물 곳을 고르고 이름만 확인하면 바로 떠난다.
+ */
+export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
   const profile = useGame((s) => s.profile);
   const profileLoaded = useGame((s) => s.profileLoaded);
-  const updateProfile = useGame((s) => s.updateProfile);
   const enter = useGame((s) => s.enter);
+  const { depart, label, unlocked } = useDepart();
   const [draft, setDraft] = useState<string | null>(null);
+  const [choice, setChoice] = useState<PlaceChoice>({ kind: "space", id: "dullegil" });
   const nickname = draft ?? profile.nickname;
 
   const onSubmit = (e: FormEvent) => {
@@ -24,39 +53,60 @@ export function EntryScreen() {
     // 소리는 사용자의 동작 안에서만 시작할 수 있다.
     ambience.setVolume(profile.volume);
     ambience.setEnabled(profile.soundOn);
-    enter(nickname, profile.outfit);
+    enter(nickname);
+    depart(choice);
   };
 
   return (
-    <div className="entry">
-      <h1 className="entry-mark">{BRAND.service}</h1>
-      <form className="entry-panel" onSubmit={onSubmit}>
-        <p className="entry-question">{BRAND.mainCopy}</p>
-        <p className="entry-declaration">
-          {BRAND.declaration.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
+    <div className="entry2">
+      <form className="entry2-panel" onSubmit={onSubmit}>
+        <header className="entry2-head">
+          {BRAND_ASSETS.serviceLogo ? (
+            // 확정 로고 원본을 그대로 보여 준다.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="entry2-logo" src={BRAND_ASSETS.serviceLogo} alt={BRAND.service} />
+          ) : (
+            <p className="entry2-brand">{BRAND.service}</p>
+          )}
+          <h1 className="entry2-title">{BRAND.tagline}</h1>
+          <p className="entry2-sub">{BRAND.entryTitle}</p>
+          <p className="entry2-body">{BRAND.entryBody}</p>
+        </header>
+
+        <PlacePicker name="entry-place" value={choice} onChange={setChoice} unlocked={unlocked} can3D={can3D} />
+
         {profileLoaded && (
-          <>
-            <OutfitPicker name="entry-outfit" value={profile.outfit} onChange={(outfit) => updateProfile({ outfit })} />
+          <div className="entry2-name">
             <label className="field">
-              <span>이름</span>
-              <input
-                type="text"
-                value={nickname}
-                maxLength={NICKNAME_MAX}
-                placeholder="비워 두어도 괜찮아요"
-                autoComplete="off"
-                onChange={(e) => setDraft(e.target.value)}
-              />
+              <span>여행자의 이름</span>
+              <input type="text" value={nickname} maxLength={NICKNAME_MAX} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
             </label>
-          </>
+            <button type="button" className="link-button" onClick={() => setDraft(randomNickname())}>
+              다른 이름 받기
+            </button>
+          </div>
         )}
-        <button type="submit" className="button-primary">
-          남산으로 떠나기
+
+        <button type="submit" className="button-go">
+          {label(choice)}
         </button>
-        <p className="entry-note">가입 없이 바로 걷습니다. 고른 색과 이름은 이 기기에만 저장돼요.</p>
+        <p className="entry2-note">가입 없이 바로 떠납니다. 이름과 기록은 이 기기에만 저장돼요.</p>
+
+        <details className="entry2-story">
+          <summary>{BRAND.service} 이야기</summary>
+          <p className="entry2-concept">{BRAND.concept}</p>
+          <p>
+            {BRAND.declaration.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+          <p>
+            {BRAND.storyLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+            <span>{BRAND.campaignCopy}</span>
+          </p>
+        </details>
       </form>
     </div>
   );

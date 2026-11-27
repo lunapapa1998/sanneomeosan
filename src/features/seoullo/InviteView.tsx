@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { getRegion } from "@/features/regions/content";
+import { useGame } from "@/game/core/store";
 import { BRAND, shareRegionTitle, walkInfo } from "@/lib/brand";
+import { HATS, OUTFITS, REWARD_REGION_IDS, regionIdsOf } from "@/lib/traveler";
 import { newId, useJournal, type Invitation } from "@/lib/journal";
 import { checkEligibility, regionsToUnlock } from "./policy";
 import { ShareButton } from "./ShareButton";
@@ -48,7 +50,11 @@ export function InviteView({ recordId, onOpenRegion, onHome }: { recordId: strin
   const invitations = useJournal((s) => s.invitations);
   const addInvitation = useJournal((s) => s.addInvitation);
   const demo = useJournal((s) => s.mode === "demo");
-  const [choice, setChoice] = useState<string | null>(null);
+  const destination = useJournal((s) => s.destination);
+  const setDestination = useJournal((s) => s.setDestination);
+  const openOverlay = useGame((s) => s.openOverlay);
+  // 떠나기 전에 고른 지역이 있으면 그 지역을 먼저 골라 둔다.
+  const [choice, setChoice] = useState<string | null>(destination);
 
   const issued = record?.invitationId ? invitations.find((i) => i.id === record.invitationId) : undefined;
   if (issued) {
@@ -56,6 +62,16 @@ export function InviteView({ recordId, onOpenRegion, onHome }: { recordId: strin
       <div className="flow">
         <h2>{BRAND.afterCopy}</h2>
         <InvitationCard invitation={issued} />
+        <div className="result is-ok">
+          <p className="result-title">{BRAND.collectionCopy}</p>
+          <p>
+            {[OUTFITS.find((o) => o.regionId === issued.regionId)?.name + " 티셔츠", HATS.find((h) => h.regionId === issued.regionId)?.name + " 머리 장식"].join("와 ")}이 열렸습니다.
+            {REWARD_REGION_IDS.every((id) => regionIdsOf(invitations).includes(id)) ? " 두 지역을 모두 열어 라벤더 티셔츠와 에디터 특별 기획도 함께 열렸습니다." : ""}
+          </p>
+          <button type="button" className="button-quiet is-small" onClick={() => openOverlay("traveler")}>
+            {BRAND.traveler}에서 입어 보기
+          </button>
+        </div>
         <p className="note">
           이 초대장은 산넘어산의 참여 기록입니다. 행정기관의 인증서나 길이 고쳐졌다는 증명이 아닙니다. 초대장은 이 기기에만 저장되므로, 브라우저
           데이터를 지우거나 기기를 바꾸면 사라질 수 있습니다.
@@ -117,7 +133,8 @@ export function InviteView({ recordId, onOpenRegion, onHome }: { recordId: strin
   }
 
   const issue = () => {
-    if (!choice || !record.walk) return;
+    if (!choice || !record.walk || !options.some((o) => o.id === choice)) return;
+    if (destination) setDestination(null);
     addInvitation({
       id: newId("inv"),
       regionId: choice,
@@ -144,7 +161,7 @@ export function InviteView({ recordId, onOpenRegion, onHome }: { recordId: strin
         ))}
       </div>
       <div className="flow-actions">
-        <button type="button" className="button-primary" disabled={!choice} onClick={issue}>
+        <button type="button" className="button-primary" disabled={!choice || !options.some((o) => o.id === choice)} onClick={issue}>
           {BRAND.invitation} 받기
         </button>
         <button type="button" className="button-quiet" onClick={onHome}>

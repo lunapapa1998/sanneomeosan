@@ -585,113 +585,128 @@ a.button-quiet {
 }
 
 /* ---------- 초대장 티켓 (확정 B안: 컬러 컬렉션) ---------- */
+.ticket-wrap {
+  display: grid;
+  gap: 0.8rem;
+}
+
 .ticket {
-  --notch: 0.75rem;
+  --notch: 0.8rem;
+  --rim: 2.5px;
   position: relative;
   display: grid;
-  overflow: hidden;
-  border-radius: 0.9rem;
-  background: var(--white);
+  grid-template-columns: 57% 1fr;
+  align-items: center;
+  aspect-ratio: 2.28 / 1;
+  border: var(--rim) solid var(--san);
+  border-radius: 1.15rem;
+  background: var(--ivory);
   color: var(--san);
-  box-shadow: 0 0 0 1px rgba(52, 84, 67, 0.18);
+}
+
+/* 양옆의 반달 홈: 바탕색 동그라미의 안쪽 절반만 보이게 한다. */
+.ticket::before,
+.ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border: var(--rim) solid var(--san);
+  border-radius: 50%;
+  background: var(--ivory);
+  transform: translateY(-50%);
+}
+
+.ticket::before {
+  left: calc(var(--notch) * -1 - var(--rim));
+  clip-path: inset(-4px -4px -4px 50%);
+}
+
+.ticket::after {
+  right: calc(var(--notch) * -1 - var(--rim));
+  clip-path: inset(-4px 50% -4px -4px);
 }
 
 .ticket-main {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 11.5rem;
-  padding: 1.3rem 1.4rem 1.5rem;
-  background: var(--tone);
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 4% 0 9%;
 }
 
 .ticket-mark {
-  width: 4.4rem;
+  display: block;
+  width: 100%;
+  max-width: 13.5rem;
   height: auto;
-  margin-bottom: auto;
 }
 
 .page .ticket .ticket-word {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: clamp(1.75rem, 8.2vw, 2.25rem);
-  line-height: 1.25;
-  color: #ffffff;
-}
-
-.page .ticket .ticket-title {
-  margin: 0.35rem 0 0;
-  font-size: 0.98rem;
-  line-height: 1.5;
-  color: var(--tone-ink);
+  font-family: var(--font-round), var(--body);
+  font-size: 1.3rem;
+  color: var(--san);
 }
 
 .ticket-stub {
-  position: relative;
-  padding: 1.2rem 1.4rem 1.3rem;
-  border-top: 2px dashed rgba(52, 84, 67, 0.45);
-}
-
-/* 절취선 양 끝의 반달 모양. 뒤의 바탕색으로 덮어 파인 것처럼 보이게 한다. */
-.ticket-stub::before,
-.ticket-stub::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--notch) * -1 - 1px);
-  width: calc(var(--notch) * 2);
-  height: calc(var(--notch) * 2);
-  border-radius: 50%;
-  background: var(--ivory);
-  box-shadow: inset 0 0 0 1px rgba(52, 84, 67, 0.18);
-}
-
-.ticket-stub::before {
-  left: calc(var(--notch) * -1);
-}
-
-.ticket-stub::after {
-  right: calc(var(--notch) * -1);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 76%;
+  padding: 0 9% 0 4%;
+  border-left: 2px dashed var(--san);
+  text-align: center;
 }
 
 .page .ticket .ticket-vol {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: 0.92rem;
-  letter-spacing: 0.12em;
+  width: 72%;
+  margin: 0 0 0.45rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1.5px solid var(--san);
+  font-family: var(--font-round), var(--body);
+  font-size: clamp(0.95rem, 4vw, 1.2rem);
+  line-height: 1.2;
+  letter-spacing: 0.02em;
 }
 
 .page .ticket .ticket-name {
-  margin: 0.1rem 0 0;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 2.1rem;
+  margin: 0;
+  font-family: var(--font-round), var(--body);
+  font-size: clamp(1.5rem, 7.4vw, 2.2rem);
   line-height: 1.2;
 }
 
-.page .ticket .ticket-preview {
-  margin: 0.8rem 0 0;
+.page .ticket-wrap .ticket-preview {
+  margin: 0;
   font-size: 0.86rem;
   color: var(--ink-soft);
 }
 
 .ticket-facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.7rem 1rem;
-  margin: 1rem 0 0;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+  margin: 0;
+  padding: 0 0.3rem;
 }
 
 .ticket-facts dt {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--ink-soft);
 }
 
 .ticket-facts dd {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.86rem;
   color: var(--ink);
+}
+
+@media (max-width: 26rem) {
+  .ticket-facts {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .ticket-list {
@@ -786,41 +801,6 @@ a.button-quiet {
 }
 
 /* ---------- 넓은 화면 ---------- */
-@media (min-width: 34rem) {
-  .ticket {
-    grid-template-columns: 1.3fr 1fr;
-  }
-
-  .ticket-main {
-    min-height: 15.5rem;
-  }
-
-  .ticket-stub {
-    border-top: 0;
-    border-left: 2px dashed rgba(52, 84, 67, 0.45);
-  }
-
-  .ticket-stub::before,
-  .ticket-stub::after {
-    left: calc(var(--notch) * -1 - 1px);
-    right: auto;
-  }
-
-  .ticket-stub::before {
-    top: calc(var(--notch) * -1);
-  }
-
-  .ticket-stub::after {
-    top: auto;
-    bottom: calc(var(--notch) * -1);
-  }
-
-  .ticket-facts {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-}
-
 @media (min-width: 40rem) {
   .issue,
   .handover {
@@ -897,4 +877,105 @@ a.button-quiet {
 
 .page.is-cover .flow-actions + .campaign {
   margin-top: 3rem;
+}
+
+/* ---------- V4 원문 적용 ---------- */
+.page .mag .issue-intro {
+  margin: 1.6rem 0 0;
+  font-size: 1.02rem;
+  line-height: 1.95;
+}
+
+.mag-figure {
+  position: relative;
+  display: block;
+}
+
+.mag-figure .mag-photo {
+  width: 100%;
+  height: 100%;
+}
+
+/* 상세 화면은 원본의 세로 구도를 자르지 않는다. 목록과 여정에서만 칸에 맞춰 자른다. */
+.mag-figure.is-hero {
+  aspect-ratio: auto;
+}
+
+.mag-figure.is-hero .mag-photo {
+  height: auto;
+}
+
+.mag-figure.is-thumb .mag-photo,
+.mag-figure.is-stop .mag-photo {
+  object-position: 80% 30%;
+}
+
+.mag-review {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  padding: 0.15rem 0.55rem;
+  background: rgba(34, 56, 45, 0.82);
+  color: #ffffff;
+  font-size: 0.72rem;
+}
+
+.mag-figure.is-thumb .mag-review {
+  display: none;
+}
+
+.editor-note {
+  margin-top: 1.6rem;
+  padding: 1.1rem 1.2rem 0.5rem;
+  border-left: 0.3rem solid var(--seon);
+  background: color-mix(in srgb, var(--seon) 16%, var(--ivory));
+}
+
+.page .mag .editor-note-label {
+  margin-bottom: 0.4rem;
+  font-family: var(--display);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  color: var(--san);
+}
+
+.sources {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  line-height: 1.9;
+}
+
+.sources a {
+  color: var(--ink-soft);
+}
+
+.tag.is-plain {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  font-size: 0.78rem;
+}
+
+.page .mag .mag-editorial {
+  margin-top: 2.4rem;
+}
+
+/* ---------- 브랜드 로고(승인된 보드에서 그대로 가져온 것) ---------- */
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 3.4rem;
+}
+
+.page h1 .brand-logo {
+  height: 4.6rem;
+  margin-left: -0.3rem;
+}
+
+.credit .brand-logo {
+  display: inline-block;
+  height: 2.2rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
 }

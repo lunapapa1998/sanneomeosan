@@ -1,12 +1,6 @@
 import { create } from "zustand";
-import {
-  CAIRN_MAX,
-  DEFAULT_PROFILE,
-  loadProfile,
-  saveProfile,
-  type OutfitId,
-  type Profile,
-} from "@/lib/profile";
+import {CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from "@/lib/profile";
+import { randomNickname } from "@/lib/traveler";
 import { ambience } from "./ambience";
 import type { ActivityInteractable, EnvironmentPreset, Interactable, SignInteractable, SpaceId } from "./types";
 
@@ -16,7 +10,7 @@ export type Quality = "high" | "low";
  * 3D 무대 위에 뜨는 큰 화면.
  * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울路 / journey 나의 서울路
  */
-export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey";
+export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler";
 
 interface GameState {
   phase: Phase;
@@ -57,7 +51,10 @@ interface GameState {
   /** 소리 크기 0..1. 0이면 끈 것으로 본다. */
   setVolume: (volume: number) => void;
   /** 입장 화면을 지나 공간 선택으로. */
-  enter: (nickname: string, outfit: OutfitId) => void;
+  /** 이름을 저장하고 떠난다. 공간을 주면 그곳으로 바로 들어간다. */
+  enter: (nickname: string, spaceId?: SpaceId | null) => void;
+  /** 화면 아래 행동 메뉴: 그 자리로 옮겨 가서 바로 앉거나 시작한다. */
+  visit: (ids: string[]) => void;
   /** 공간으로 들어간다. 같은 공간이면 메뉴만 닫는다. */
   enterSpace: (id: SpaceId) => void;
   openOverlay: (overlay: Exclude<Overlay, null>, arg?: string | null) => void;
@@ -110,7 +107,10 @@ export const useGame = create<GameState>((set, get) => ({
 
   hydrate: () => {
     if (get().profileLoaded) return;
-    set({ profile: loadProfile(), profileLoaded: true });
+    const profile = loadProfile();
+    // 처음 온 여행자에게는 이름을 하나 지어 준다. 떠나기 전에 고칠 수 있다.
+    if (!profile.nickname) profile.nickname = randomNickname();
+    set({ profile, profileLoaded: true });
   },
 
   updateProfile: (patch) => {
@@ -131,11 +131,32 @@ export const useGame = create<GameState>((set, get) => ({
     ambience.setEnabled(v > 0);
   },
 
-  enter: (nickname, outfit) => {
+  enter: (nickname, spaceId = null) => {
     const prev = get().profile;
-    const profile = { ...prev, nickname: nickname.trim(), outfit, visits: prev.visits + 1 };
+    const profile = { ...prev, nickname: nickname.trim(), visits: prev.visits + 1 };
     saveProfile(profile);
-    set({ profile, overlay: "spaces", overlayArg: null });
+    set({ profile });
+    if (spaceId) get().enterSpace(spaceId);
+  },
+
+  visit: (ids) => {
+    const s = get();
+    if (s.phase !== "playing" || s.overlay) return;
+    // 타고 있는 케이블카처럼 잠긴 활동 중에는 옮겨 가지 않는다.
+    const held = s.interactables.find((i) => i.id === s.seatedId);
+    if (held?.kind === "activity" && held.locked) return;
+    const candidates = s.interactables.filter((i) => ids.includes(i.id) && i.enabled !== false);
+    if (candidates.length === 0) {
+      s.showToast("지금은 갈 수 없어요. 잠시 뒤에 다시 눌러 주세요.");
+      return;
+    }
+    // 여러 곳이면 지금 서 있는 곳에서 가장 가까운 자리로 간다.
+    const target = candidates.reduce((best, i) => (Math.hypot(i.x - live.playerX, i.z - live.playerZ) < Math.hypot(best.x - live.playerX, best.z - live.playerZ) ? i : best));
+    const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : null;
+    live.warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
+    if (target.kind === "seat") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
+    else if (target.kind === "activity") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
+    else set({ ...CLEARED, nearbyId: target.id });
   },
 
   enterSpace: (id) => {
@@ -149,10 +170,8 @@ export const useGame = create<GameState>((set, get) => ({
 
   openOverlay: (overlay, arg = null) => set({ overlay, overlayArg: arg, menuOpen: false, uiHidden: false }),
   closeOverlay: () => {
-    // 아직 공간에 들어가기 전이면 공간 선택으로 돌아간다.
-    const s = get();
-    if (s.phase === "entry" && s.overlay !== "spaces") set({ overlay: "spaces", overlayArg: null });
-    else set({ overlay: null, overlayArg: null });
+    // 아직 공간에 들어가기 전이면 장소를 고르는 첫 화면으로 돌아간다.
+    set({ overlay: null, overlayArg: null });
   },
 
   setInteractables: (list) => set({ ...CLEARED, interactables: list }),
@@ -243,4 +262,8 @@ export const live = {
   cameraYaw: 0,
   /** 활동 중 카메라 구도. 없으면 일반 추적 카메라. */
   shot: null as ActivityInteractable | null,
+  /** 행동 메뉴로 자리를 옮길 때: 다음 프레임에 캐릭터를 이곳에 세운다. */
+  warp: null as { x: number; z: number; heading: number } | null,
+  /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
+  hideAvatar: false,
 };

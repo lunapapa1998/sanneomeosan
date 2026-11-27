@@ -20,6 +20,10 @@ export interface Region {
   placeIds: string[];
   /** 지역의 티켓과 표지에 쓰는 확정 브랜드 색. 발행 전 지역은 없다. */
   color: string | null;
+  /** 지역 소개 글(에디터의 시선). */
+  intro?: string;
+  /** 장소 고르기에서 보이는 이름. 없으면 name. */
+  pickerName?: string;
 }
 
 export interface Place {
@@ -43,12 +47,23 @@ export interface Place {
   source: string | null;
   /** 정보 확인 날짜. */
   checkedAt: string | null;
+  /** 본문 끝의 LOCAL EDITOR'S NOTE. 따로 떼어 보여 준다. */
+  editorNote?: string | null;
+  hoursNote?: string | null;
+  phone?: string | null;
+  /** unverified 이면 직접 확인하지 않은 정보다. "이용 불가"라는 뜻이 아니다. */
+  accessibilityStatus?: string | null;
+  sources?: { label: string; url: string }[];
+  /** approved 가 아니면 공개 화면에 사진을 싣지 않는다. */
+  imageStatus?: string | null;
 }
 
 export interface ExhibitionStop {
   time: string;
   theme: string;
   placeId: string;
+  /** 여정에서 이 장소를 소개하는 한 줄(원문). */
+  line?: string;
   image: string | null;
 }
 
@@ -61,18 +76,44 @@ export interface Exhibition {
   lead: string;
   /** 여정의 마지막 문구. 공유할 때의 제목으로도 쓴다. */
   closing: string;
+  /** 여정을 여는 글. */
+  intro?: string;
+  /** 추천 시간에 대한 안내(원문). */
+  scheduleNote?: string;
   credit: string;
   requiresRegionIds: string[];
   status: PublishStatus;
   stops: ExhibitionStop[];
 }
 
-const data = raw as unknown as { updatedAt: string; regions: Region[]; places: Place[]; exhibitions: Exhibition[] };
+export interface FootprintCopy {
+  heading: string;
+  prompt: string;
+  placeholder: string;
+  storageNote: string;
+  accessibilityNote: string;
+}
+
+const data = raw as unknown as { updatedAt: string; editorialNote?: string; footprints?: FootprintCopy; regions: Region[]; places: Place[]; exhibitions: Exhibition[] };
 
 export const REGIONS: Region[] = data.regions;
 export const PLACES: Place[] = data.places;
 export const EXHIBITIONS: Exhibition[] = data.exhibitions;
 export const CONTENT_UPDATED_AT = data.updatedAt;
+/** 매거진 전체에 붙는 편집 안내(원문). */
+export const EDITORIAL_NOTE = data.editorialNote ?? "";
+export const FOOTPRINT_COPY = data.footprints ?? null;
+
+/**
+ * 사진을 보여도 되는지. 이용 허락이 확인된 사진만 공개한다.
+ * 내부 디자인 검토를 할 때만 로컬 환경 변수(NEXT_PUBLIC_REVIEW_PHOTOS=1)로 허락 전 사진을 띄워 본다.
+ */
+export const REVIEW_PHOTOS = process.env.NEXT_PUBLIC_REVIEW_PHOTOS === "1";
+export function photoOf(place: Place): { src: string; review: boolean } | null {
+  if (!place.image) return null;
+  if (place.imageStatus === "approved" || !place.imageStatus) return { src: place.image, review: false };
+  return REVIEW_PHOTOS ? { src: place.image, review: true } : null;
+}
 
 export const PUBLISHED_REGIONS = REGIONS.filter((r) => r.status === "published");
 

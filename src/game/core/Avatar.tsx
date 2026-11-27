@@ -1,13 +1,17 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
+import type { EyeStage, HatId } from "@/lib/traveler";
 import { lerp } from "./math";
 
 /**
- * 산넘어산의 여행자. 눈이 없는 미니멀 아바타.
- * 모든 방문객이 같은 얼굴을 쓰고, 옷 색만 고른다.
+ * 작은 여행자(LITTLE TRAVELER). 산넘어산의 모든 방문객이 쓰는 하나의 모델이다.
+ * 하얗고 둥근 머리와 몸, 짧고 통통한 팔다리, 반팔 티셔츠. 코·입·머리카락은 없다.
+ * 모델은 하나뿐이고 티셔츠 색, 눈 모양, 머리 장식만 바뀐다(다른 여행자를 그릴 때도 같은 모델을 쓴다).
+ * 눈 모양은 서울에 대한 호기심을 뜻하며 시각 능력과는 무관하다.
  * 앞쪽은 +z 방향.
  */
 
@@ -31,173 +35,273 @@ export interface CaneColors {
 }
 
 /** 엉덩이 높이. 앉을 때 좌판에 맞추는 기준. */
-export const AVATAR_HIP = 0.7;
+export const AVATAR_HIP = 0.36;
+/** 침대의자는 엉덩이가 발에서 0.7 떨어진 몸에 맞춰 만들었다. 누울 때 그만큼 몸을 올려 엉덩이를 같은 자리에 둔다. */
+const LIE_SHIFT = 0.7 - AVATAR_HIP;
 
-const SKIN = "#E6CEB2";
-const HAIR = "#5F6156";
-const PANTS = "#76806F";
-const SHOES = "#414F47";
-const PACK = "#8A7560";
-const PACK_FLAP = "#A58E73";
+const BODY = "#F6F1E6";
+const EYE = "#3B3D36";
+const HEAD_Y = 1.34;
+const HEAD_R = 0.46;
+const SIT_LEG = -1.42;
 
-const SIT_THIGH = -1.36;
-const SIT_SHIN = 1.36;
+/** 무광의 부드러운 재질. 장난감 같은 광택이 나지 않게 한다. */
+function Matte({ color, glow = 0 }: { color: string; glow?: number }) {
+  // glow: 하얀 몸이 그늘과 밤에도 탁한 회색으로 가라앉지 않도록 제 색을 조금 보탠다.
+  return <meshLambertMaterial color={color} emissive={glow ? color : "#000000"} emissiveIntensity={glow} />;
+}
 
-function Flat({ color }: { color: string }) {
-  return <meshLambertMaterial color={color} flatShading />;
+/** 반팔 티셔츠의 몸통: 어깨는 둥글고 밑단은 살짝 퍼진다. */
+function useShirtGeometry() {
+  return useMemo(() => {
+    const profile: [number, number][] = [
+      [0.001, 0.94],
+      [0.14, 0.93],
+      [0.24, 0.89],
+      [0.31, 0.81],
+      [0.345, 0.7],
+      [0.365, 0.56],
+      [0.378, 0.44],
+      [0.372, 0.405],
+      [0.34, 0.395],
+      [0.001, 0.395],
+    ];
+    const geometry = new THREE.LatheGeometry(
+      // 아래에서 위로 이어야 면이 바깥을 향한다.
+      [...profile].reverse().map(([x, y]) => new THREE.Vector2(x, y)),
+      28,
+    );
+    geometry.scale(1.1, 1, 0.95);
+    geometry.computeVertexNormals();
+    return geometry;
+  }, []);
+}
+
+function Eyes({ stage }: { stage: EyeStage }) {
+  // 0 실눈, 1 조금 동그래진 눈, 2 동글동글한 눈
+  const size: [number, number] = stage === 0 ? [0.062, 0.011] : stage === 1 ? [0.046, 0.03] : [0.043, 0.043];
+  return (
+    <>
+      {[-1, 1].map((side) => {
+        const theta = side * 0.34;
+        const phi = -0.05;
+        const r = HEAD_R * 1.003;
+        return (
+          <mesh
+            key={side}
+            position={[r * Math.sin(theta) * Math.cos(phi) * 1.03, r * Math.sin(phi), r * Math.cos(theta) * Math.cos(phi)]}
+            rotation={[0, theta, 0]}
+            scale={[size[0], size[1], 0.012]}
+          >
+            <sphereGeometry args={[1, 16, 12]} />
+            <meshBasicMaterial color={EYE} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+}
+
+/** 머리 장식. 작고 둥근 미니어처로 만든다. 한 번에 하나만 쓴다. */
+function Hat({ id }: { id: HatId }) {
+  if (id === "baguette") {
+    return (
+      <group position={[0.02, HEAD_R * 0.99, 0.02]} rotation={[0, 0.5, 0.2]} scale={1.35}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <capsuleGeometry args={[0.072, 0.3, 6, 14]} />
+          <Matte color="#D8A25C" />
+        </mesh>
+        {[-0.11, 0, 0.11].map((x) => (
+          <mesh key={x} position={[x, 0.058, 0]} rotation={[0, 0.7, 0]} scale={[0.07, 0.014, 0.022]}>
+            <sphereGeometry args={[1, 10, 8]} />
+            <Matte color="#F3DDB0" />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group position={[0, HEAD_R * 0.97, 0]} scale={1.25}>
+      <mesh position={[0, 0.02, 0]} castShadow>
+        <cylinderGeometry args={[0.1, 0.12, 0.05, 16]} />
+        <Matte color="#5C8A5E" />
+      </mesh>
+      <mesh position={[0, 0.13, 0]} castShadow>
+        <cylinderGeometry args={[0.028, 0.06, 0.2, 12]} />
+        <Matte color="#EFEBE1" />
+      </mesh>
+      <mesh position={[0, 0.25, 0]} castShadow>
+        <cylinderGeometry args={[0.07, 0.055, 0.05, 16]} />
+        <Matte color="#DCE5EA" />
+      </mesh>
+      <mesh position={[0, 0.285, 0]}>
+        <cylinderGeometry args={[0.045, 0.07, 0.025, 16]} />
+        <Matte color="#EFEBE1" />
+      </mesh>
+      <mesh position={[0, 0.38, 0]}>
+        <cylinderGeometry args={[0.009, 0.014, 0.17, 8]} />
+        <Matte color="#EFEBE1" />
+      </mesh>
+      <mesh position={[0, 0.475, 0]}>
+        <sphereGeometry args={[0.02, 10, 8]} />
+        <Matte color="#D9534B" />
+      </mesh>
+    </group>
+  );
 }
 
 function Cane({ colors, swing }: { colors: CaneColors; swing: RefObject<THREE.Group | null> }) {
   return (
-    <group position={[-0.02, -0.55, 0]} rotation={[-0.25, 0, 0]}>
+    <group position={[0, -0.3, 0.02]} rotation={[-0.72, 0, 0]} scale={0.66}>
       <group ref={swing}>
         <mesh position={[0, -0.55, 0]} castShadow>
-          <cylinderGeometry args={[0.016, 0.014, 0.92, 6, 1]} />
-          <Flat color="#F7F7F2" />
+          <cylinderGeometry args={[0.02, 0.018, 0.92, 8, 1]} />
+          <Matte color="#FBFBF7" />
         </mesh>
         <mesh position={[0, 0.0, 0]}>
-          <cylinderGeometry args={[0.024, 0.022, 0.22, 6, 1]} />
-          <Flat color={colors.handle} />
+          <cylinderGeometry args={[0.03, 0.028, 0.22, 8, 1]} />
+          <Matte color={colors.handle} />
         </mesh>
         <mesh position={[0, -1.05, 0]}>
-          <cylinderGeometry args={[0.02, 0.026, 0.1, 6, 1]} />
-          <Flat color={colors.tip} />
+          <cylinderGeometry args={[0.026, 0.034, 0.12, 8, 1]} />
+          <Matte color={colors.tip} />
         </mesh>
       </group>
     </group>
   );
 }
 
-export function Avatar({ outfit, motion, cane }: { outfit: string; motion: RefObject<AvatarMotion>; cane?: CaneColors | null }) {
+/** 티셔츠 등판의 로고. 공식 원본 파일이 연결되어 있을 때만 붙인다(따로 떼어 낸 무늬라 쉽게 바꾸거나 뺄 수 있다). */
+function BackLogo() {
+  const path = BRAND_ASSETS.shirtBackLogo;
+  const texture = useMemo(() => {
+    if (!path || typeof window === "undefined") return null;
+    const loaded = new THREE.TextureLoader().load(path);
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    return loaded;
+  }, [path]);
+  if (!texture) return null;
+  return (
+    <mesh position={[0, 0.68, -0.352]} rotation={[0.08, Math.PI, 0]}>
+      <planeGeometry args={[0.36, 0.2]} />
+      <meshBasicMaterial map={texture} transparent />
+    </mesh>
+  );
+}
+
+export interface AvatarProps {
+  /** 티셔츠 색. */
+  outfit: string;
+  motion: RefObject<AvatarMotion>;
+  eyes?: EyeStage;
+  hat?: HatId | null;
+  cane?: CaneColors | null;
+}
+
+export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarProps) {
+  const shirt = useShirtGeometry();
   const caneSwing = useRef<THREE.Group>(null);
+  const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const torso = useRef<THREE.Mesh>(null);
   const head = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
-  const shinL = useRef<THREE.Group>(null);
-  const shinR = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const m = motion.current;
     if (!m) return;
     const t = clock.elapsedTime;
-    const walk = Math.min(m.moving, 1.3) * (1 - m.lie);
+    const walk = Math.min(m.moving, 1.3) * (1 - m.lie) * (1 - m.sit);
     const sit = m.sit;
     const lie = m.lie;
     const sin = Math.sin(m.phase);
-    const cos = Math.cos(m.phase);
-    const swing = sin * 0.62 * walk;
+    const swing = sin * 0.7 * walk;
 
-    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_THIGH, sit), -m.recline, lie);
-    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_THIGH, sit), -m.recline, lie);
-    if (shinL.current) shinL.current.rotation.x = lerp(Math.max(0, -cos) * 0.85 * walk, SIT_SHIN, sit);
-    if (shinR.current) shinR.current.rotation.x = lerp(Math.max(0, cos) * 0.85 * walk, SIT_SHIN, sit);
-
+    if (root.current) root.current.position.y = LIE_SHIFT * lie;
+    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_LEG, sit), -m.recline, lie);
+    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_LEG, sit), -m.recline, lie);
     if (armL.current) {
-      armL.current.rotation.x = lerp(-swing * 0.85, -0.42, sit);
-      armL.current.rotation.z = lerp(0.1, 0.16, sit);
+      armL.current.rotation.x = lerp(-swing * 0.9, -0.5, sit);
+      armL.current.rotation.z = 0.26 + lie * 0.14;
     }
     if (armR.current) {
       // 흰지팡이를 든 팔은 앞으로 내밀고, 걸을 때 지팡이 끝이 좌우로 길을 살핀다.
-      const rest = cane ? -0.55 : swing * 0.85;
-      armR.current.rotation.x = lerp(rest, -0.42, sit);
-      armR.current.rotation.z = lerp(-0.1, -0.16, sit) - lie * 0.12;
+      armR.current.rotation.x = lerp(cane ? -0.35 : swing * 0.9, -0.5, sit);
+      armR.current.rotation.z = -0.26 - lie * 0.14;
     }
-    if (caneSwing.current) caneSwing.current.rotation.z = Math.sin(m.phase) * 0.26 * walk;
-    if (armL.current) armL.current.rotation.z += lie * 0.12;
+    if (caneSwing.current) caneSwing.current.rotation.z = sin * 0.26 * walk;
     if (body.current) {
-      body.current.position.y = Math.abs(sin) * 0.035 * walk;
-      body.current.rotation.x = lerp(0.07 * walk, -0.05, sit);
+      // 통통 튀는 걸음: 발을 디딜 때마다 몸이 살짝 떠오르고 눌린다.
+      const bounce = Math.abs(sin);
+      body.current.position.y = bounce * 0.075 * walk;
+      body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * 1.7) * 0.008;
+      body.current.rotation.x = lerp(0.06 * walk, -0.04, sit);
+      body.current.rotation.z = Math.cos(m.phase) * 0.045 * walk;
     }
-    if (torso.current) torso.current.scale.y = 1 + Math.sin(t * 1.7) * 0.012;
     if (head.current) {
-      head.current.rotation.x = Math.sin(t * 0.6) * 0.025 - sit * 0.06;
+      head.current.rotation.x = Math.sin(t * 0.6) * 0.02 - sit * 0.05;
       head.current.rotation.y = Math.sin(t * 0.23) * 0.06 * (1 - walk * 0.8);
     }
   });
 
   return (
-    <group>
+    <group ref={root}>
       <group ref={body}>
-        {/* 몸통 */}
-        <mesh ref={torso} position={[0, 0.98, 0]} castShadow>
-          <cylinderGeometry args={[0.2, 0.31, 0.66, 7, 1]} />
-          <Flat color={outfit} />
+        {/* 몸: 티셔츠 아래로 살짝 보이는 둥근 아랫몸 */}
+        <mesh position={[0, 0.47, 0]} scale={[1.1, 0.8, 0.95]} castShadow>
+          <sphereGeometry args={[0.33, 24, 16]} />
+          <Matte color={BODY} glow={0.16} />
         </mesh>
-        <mesh position={[0, 1.34, 0]}>
-          <cylinderGeometry args={[0.075, 0.09, 0.12, 6, 1]} />
-          <Flat color={SKIN} />
+        <mesh geometry={shirt} castShadow>
+          <Matte color={outfit} />
         </mesh>
+        <BackLogo />
 
-        {/* 머리: 눈·코·입 없이 형태만 */}
-        <group ref={head} position={[0, 1.6, 0]}>
-          <mesh scale={[1, 1.06, 1]} castShadow>
-            <icosahedronGeometry args={[0.27, 1]} />
-            <Flat color={SKIN} />
+        {/* 머리 */}
+        <group ref={head} position={[0, HEAD_Y, 0]}>
+          <mesh scale={[1.04, 0.97, 1]} castShadow>
+            <sphereGeometry args={[HEAD_R, 40, 28]} />
+            <Matte color={BODY} glow={0.16} />
           </mesh>
-          <mesh position={[0, 0.025, -0.015]} rotation={[-0.42, 0, 0]} castShadow>
-            <sphereGeometry args={[0.29, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.54]} />
-            <Flat color={HAIR} />
-          </mesh>
+          <Eyes stage={eyes} />
+          {hat && <Hat id={hat} />}
         </group>
 
-        {/* 배낭: 뒤에서 보는 시간이 가장 길기 때문에 등에 표정을 준다 */}
-        <mesh position={[0, 1.0, -0.27]} castShadow>
-          <boxGeometry args={[0.34, 0.42, 0.17]} />
-          <Flat color={PACK} />
-        </mesh>
-        <mesh position={[0, 1.2, -0.275]}>
-          <boxGeometry args={[0.36, 0.11, 0.19]} />
-          <Flat color={PACK_FLAP} />
-        </mesh>
-
-        {/* 팔 */}
-        <group ref={armL} position={[0.27, 1.24, 0]}>
-          <mesh position={[0.02, -0.25, 0]} castShadow>
-            <cylinderGeometry args={[0.072, 0.062, 0.5, 6, 1]} />
-            <Flat color={outfit} />
-          </mesh>
-          <mesh position={[0.02, -0.55, 0]}>
-            <icosahedronGeometry args={[0.075, 0]} />
-            <Flat color={SKIN} />
-          </mesh>
-        </group>
-        <group ref={armR} position={[-0.27, 1.24, 0]}>
-          <mesh position={[-0.02, -0.25, 0]} castShadow>
-            <cylinderGeometry args={[0.072, 0.062, 0.5, 6, 1]} />
-            <Flat color={outfit} />
-          </mesh>
-          <mesh position={[-0.02, -0.55, 0]}>
-            <icosahedronGeometry args={[0.075, 0]} />
-            <Flat color={SKIN} />
-          </mesh>
-          {cane && <Cane colors={cane} swing={caneSwing} />}
-        </group>
+        {/* 팔: 반소매와 둥근 손 */}
+        {[
+          { side: 1, arm: armL },
+          { side: -1, arm: armR },
+        ].map(({ side, arm }) => (
+          <group key={side} ref={arm} position={[0.37 * side, 0.8, 0]}>
+            <mesh position={[0.012 * side, -0.07, 0]} castShadow>
+              <capsuleGeometry args={[0.108, 0.07, 6, 14]} />
+              <Matte color={outfit} />
+            </mesh>
+            <mesh position={[0.02 * side, -0.24, 0]} castShadow>
+              <capsuleGeometry args={[0.083, 0.11, 6, 14]} />
+              <Matte color={BODY} glow={0.16} />
+            </mesh>
+            {side === -1 && cane && <Cane colors={cane} swing={caneSwing} />}
+          </group>
+        ))}
       </group>
 
-      {/* 다리 */}
+      {/* 다리: 짧고 통통하게 */}
       {[
-        { side: 1, leg: legL, shin: shinL },
-        { side: -1, leg: legR, shin: shinR },
-      ].map(({ side, leg, shin }) => (
-        <group key={side} ref={leg} position={[0.115 * side, AVATAR_HIP, 0]}>
+        { side: 1, leg: legL },
+        { side: -1, leg: legR },
+      ].map(({ side, leg }) => (
+        <group key={side} ref={leg} position={[0.16 * side, AVATAR_HIP, 0]}>
           <mesh position={[0, -0.16, 0]} castShadow>
-            <cylinderGeometry args={[0.1, 0.09, 0.36, 6, 1]} />
-            <Flat color={PANTS} />
+            <capsuleGeometry args={[0.13, 0.13, 6, 14]} />
+            <Matte color={BODY} glow={0.16} />
           </mesh>
-          <group ref={shin} position={[0, -0.32, 0]}>
-            <mesh position={[0, -0.15, 0]} castShadow>
-              <cylinderGeometry args={[0.085, 0.075, 0.32, 6, 1]} />
-              <Flat color={PANTS} />
-            </mesh>
-            <mesh position={[0, -0.33, 0.05]} castShadow>
-              <boxGeometry args={[0.15, 0.1, 0.27]} />
-              <Flat color={SHOES} />
-            </mesh>
-          </group>
+          <mesh position={[0, -0.3, 0.035]} scale={[1, 0.5, 1.22]} castShadow>
+            <sphereGeometry args={[0.14, 16, 12]} />
+            <Matte color={BODY} glow={0.16} />
+          </mesh>
         </group>
       ))}
     </group>

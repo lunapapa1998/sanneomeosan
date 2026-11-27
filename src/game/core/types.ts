@@ -175,6 +175,8 @@ export interface SpaceInfo {
   copy: [string, string];
   /** 대표 콘텐츠 이름. */
   feature: string;
+  /** 장소 카드의 한 줄 소개. */
+  intro: string;
   /** 아직 만들지 않은 공간은 false. */
   available: boolean;
   /** 공간 선택 메뉴의 공개 공간 목록에 넣지 않는 공간. */

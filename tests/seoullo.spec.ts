@@ -163,7 +163,7 @@ test("해금한 지역은 다시 열어도 유지되고, 두 지역을 모두 �
   await page.getByRole("button", { name: /EDITOR'S JOURNEY 001.*열림/ }).click();
   await expect(page.getByText("10:00")).toBeVisible();
   await expect(page.getByText("기획 및 큐레이션: 선넘어선")).toBeVisible();
-  await expect(page.getByText(/추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다/)).toBeVisible();
+  await expect(page.getByText(/추천 시간이며 영업시간이나 무장애 동선 인증이 아닙니다/)).toBeVisible();
   await expect(page.getByText("우리, 이렇게 하루를 보내볼까?")).toBeVisible();
   await page.getByRole("button", { name: /바위위/ }).click();
   await expect(page.getByRole("heading", { name: "바위위" })).toBeVisible();

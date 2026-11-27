@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Gowun_Dodum, Hahmlet, Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
+import { Gowun_Dodum, Hahmlet, Jua, Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 import "./features.css";
 import "./seoullo.css";
 import "./magazine.css";
+import "./play.css";
 
 // 제목은 문학적인 명조 계열, 본문은 부드러운 돋움 계열.
 const display = Hahmlet({
@@ -36,10 +37,19 @@ const sansKr = Noto_Sans_KR({
   preload: false,
 });
 
+// 온라인 남산의 제목 글꼴. 둥글고 부드러운 고딕.
+const round = Jua({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-round",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://sanneomeosan.vercel.app"),
-  title: "산넘어산 | 오늘, 남산 갈래?",
-  description: "링크 하나로 걷는 온라인 남산. 새소리를 들으며 아침의 남산둘레길을 걸어 보세요.",
+  title: "산넘어산 | 작은 서울을 여행하고, 진짜 서울을 만나다",
+  description: "일상 너머, 당신만의 남산으로. 숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요.",
   applicationName: "산넘어산",
   appleWebApp: { capable: true, title: "산넘어산", statusBarStyle: "default" },
   icons: {
@@ -67,7 +77,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${display.variable} ${body.variable} ${serifKr.variable} ${sansKr.variable}`}>
+    <html lang="ko" className={`${display.variable} ${body.variable} ${serifKr.variable} ${sansKr.variable} ${round.variable}`}>
       <body>
         {children}
         <ServiceWorkerRegister />

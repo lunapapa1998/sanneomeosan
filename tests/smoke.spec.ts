@@ -16,11 +16,10 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-/** 입장 화면을 지나 공간 선택에서 남산둘레길로 들어간다. */
+/** 첫 화면에서 기본으로 골라져 있는 남산둘레길로 떠난다. */
 async function enter(page: Page, query = "") {
   await page.goto(`/?quality=low${query}`);
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await page.getByRole("button", { name: /남산둘레길/ }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   // 입장 직후 카메라가 캐릭터 뒤로 자리 잡을 시간을 준다.
   await page.waitForTimeout(2200);
@@ -36,15 +35,18 @@ async function walk(page: Page, ms: number) {
 test("입장 화면에서 가입 없이 남산둘레길로 들어간다 @all", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/?quality=low");
-  await expect(page.getByRole("heading", { name: "산넘어산" })).toBeVisible();
-  await expect(page.getByText("오늘, 남산 갈래?")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "작은 서울을 여행하고, 진짜 서울을 만나다." })).toBeVisible();
+  await expect(page.getByText("오늘은 어디에 머물까요?")).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
-  await expect(page.getByText("마음껏 남산을 즐기세요.")).toBeVisible();
+  // 네 공간은 조건 없이 고를 수 있고, 남산둘레길이 처음부터 골라져 있다. 옷 고르기는 없다.
+  await expect(page.getByRole("radio", { name: /남산둘레길/ })).toBeChecked();
+  for (const name of ["남산도서관", "남산 전망대", "남산케이블카"]) await expect(page.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
+  await expect(page.getByText("티셔츠")).toHaveCount(0);
+  // 이름은 자동으로 지어져 있다.
+  await expect(page.getByLabel("여행자의 이름")).not.toHaveValue("");
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await expect(page.getByRole("dialog", { name: "공간 선택" })).toBeVisible();
-  await page.getByRole("button", { name: /남산둘레길/ }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
-  await expect(page.getByRole("heading", { name: "산넘어산" })).toBeHidden();
+  await expect(page.getByText("오늘은 어디에 머물까요?")).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -96,21 +98,20 @@ test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다"
 
   await page.reload();
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await page.getByRole("button", { name: /남산둘레길/ }).click();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "돌 하나 올리기" }).click();
   await expect(page.getByText("돌을 하나 올렸어요. 지금까지 2개.")).toBeVisible();
 });
 
-test("옷 색과 이름이 저장된다", async ({ page }) => {
+test("이름을 고치면 저장되고, 처음에는 화이트 티셔츠만 입는다", async ({ page }) => {
   await page.goto("/?quality=low");
-  await page.getByText("하늘빛").click({ force: true });
-  await page.getByLabel("이름").fill("산책자");
+  await page.getByLabel("여행자의 이름").fill("산책자");
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await expect(page.getByText("산책자 님, 어디부터 가도 좋습니다.")).toBeVisible();
+  await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
-  expect(saved.outfit).toBe("sky");
   expect(saved.nickname).toBe("산책자");
+  expect(saved.outfit).toBe("white");
+  expect(saved.hat ?? null).toBeNull();
 });
 
 test("3D를 쓸 수 없으면 안내 화면이 뜨고 글로 둘러볼 수 있다 @all", async ({ page }) => {
@@ -121,12 +122,19 @@ test("3D를 쓸 수 없으면 안내 화면이 뜨고 글로 둘러볼 수 있�
   await expect(page.getByRole("heading", { name: /남산둘레길/ })).toBeVisible();
 });
 
-test("메뉴에서 조작법을 보고 소리를 끌 수 있다", async ({ page }) => {
+test("더보기에서 조작법을 보고, 소리를 끌 수 있다", async ({ page }) => {
   await enter(page);
-  await page.getByRole("button", { name: "안내와 설정 열기" }).click();
-  await expect(page.getByRole("dialog", { name: "안내와 설정" })).toBeVisible();
+  await page.getByRole("button", { name: "더보기" }).click();
+  const more = page.getByRole("dialog", { name: "더보기" });
+  await expect(more).toBeVisible();
+  for (const name of ["나의 여행자", "나의 서울路", "서울路 매거진"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await more.getByText("환경 설정").click();
+  await expect(more.getByRole("heading", { name: "걷는 법" })).toBeVisible();
+  // 접속 인원은 서버에 연결되기 전에는 숫자를 보여 주지 않는다.
+  await more.getByText("함께 여행하는 사람들").click();
+  await expect(more.getByText(/꾸며 낸 숫자는 보여 드리지 않습니다/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "안내와 설정" })).toBeHidden();
+  await expect(more).toBeHidden();
   await page.getByRole("button", { name: "소리 끄기" }).click();
   await expect(page.getByRole("button", { name: "소리 켜기" })).toBeVisible();
 });

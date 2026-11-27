@@ -5,6 +5,7 @@ import { useGame } from "@/game/core/store";
 import { EXHIBITIONS, getRegion, isExhibitionOpen, REGIONS, regionOfPlace } from "@/features/regions/content";
 import { ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal } from "@/lib/journal";
 import { InviteView } from "./InviteView";
 import { redeemable, unlockedRegionIds } from "./policy";
@@ -133,7 +134,15 @@ export function SeoulloFlow() {
 
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
-      <h1>{BRAND.seoullo}</h1>
+      <h1>
+        {BRAND_ASSETS.seoulloLogo ? (
+          // 확정 로고 원본을 그대로 보여 준다.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="brand-logo" src={BRAND_ASSETS.seoulloLogo} alt={BRAND.seoullo} />
+        ) : (
+          BRAND.seoullo
+        )}
+      </h1>
       <p className="brand-lines">
         {BRAND.seoulloLines.map((line) => (
           <span key={line}>{line}</span>

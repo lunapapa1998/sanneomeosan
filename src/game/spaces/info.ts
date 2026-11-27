@@ -2,6 +2,7 @@ import type { SpaceId, SpaceInfo } from "@/game/core/types";
 
 /**
  * 온라인 남산의 공간 목록. 공개 공간 4개와 숨겨진 공간 1개.
+ * 5차 최종 지시에서 전망대(만나다)와 케이블카(남기다)의 이름과 동사가 확정되었다.
  * 이름·동사·카피는 기획자가 확정한 브랜드 언어다. 임의로 고치지 않는다.
  * (공간 코드가 이 정보를 가져다 쓸 수 있도록 3D 모듈과 분리해 둔 파일이다.)
  */
@@ -13,6 +14,7 @@ export const SPACES: SpaceInfo[] = [
     verb: "비우다",
     copy: ["남산의 숨결을 따라,", "천천히 몸과 마음을 누이는 시간."],
     feature: "숲의 침대",
+    intro: "산책과 명상",
     available: true,
   },
   {
@@ -22,24 +24,27 @@ export const SPACES: SpaceInfo[] = [
     verb: "채우다",
     copy: ["남산의 풍경 곁에서,", "몰입하고 쌓아가는 시간."],
     feature: "풍경이 있는 창가 자리",
+    intro: "독서와 몰입",
+    available: true,
+  },
+  {
+    id: "summit",
+    name: "남산 전망대",
+    timeOfDay: "밤",
+    verb: "만나다",
+    copy: ["서울의 밤에 머물다.", ""],
+    feature: "서울 야경과 사랑의 자물쇠",
+    intro: "야경과 마음",
     available: true,
   },
   {
     id: "cablecar",
     name: "남산케이블카",
     timeOfDay: "노을",
-    verb: "만나다",
-    copy: ["계절을 건너는 남산에서,", "새로운 서울을 만나는 시간."],
-    feature: "서울의 사계절",
-    available: true,
-  },
-  {
-    id: "summit",
-    name: "남산 정상",
-    timeOfDay: "밤",
     verb: "남기다",
-    copy: ["서울의 빛을 바라보며,", "소중한 마음을 남기는 시간."],
-    feature: "서울 야경과 사랑의 자물쇠",
+    copy: ["같은 남산, 저마다의 풍경.", ""],
+    feature: "서울의 사계절",
+    intro: "풍경과 기록",
     available: true,
   },
   {
@@ -49,6 +54,7 @@ export const SPACES: SpaceInfo[] = [
     verb: "넓히다",
     copy: ["", ""],
     feature: "남산탈출기",
+    intro: "",
     available: true,
     hidden: true,
   },

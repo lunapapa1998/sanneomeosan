@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { outfitHex } from "@/lib/profile";
+import { useJournal } from "@/lib/journal";
+import { regionIdsOf, resolveLook } from "@/lib/traveler";
 import type { Companion } from "@/lib/journal";
 import { Avatar, AVATAR_HIP, type AvatarMotion } from "./Avatar";
 import { GuideDog } from "./GuideDog";
@@ -31,6 +32,10 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
   const move = useRef({ x: 0, y: 0 });
   const spot = useRef<XZ>({ x: 0, z: 0 });
   const outfit = useGame((s) => s.profile.outfit);
+  const hat = useGame((s) => s.profile.hat);
+  const invitations = useJournal((s) => s.invitations);
+  // 옷과 장식, 눈 모양은 받은 초대장으로 정해진다.
+  const look = resolveLook({ outfit, hat }, regionIdsOf(invitations));
 
   useEffect(() => {
     const b = body.current;
@@ -58,6 +63,16 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     const game = useGame.getState();
     const b = body.current;
     const m = motion.current;
+    if (live.warp) {
+      // 행동 메뉴로 고른 자리에 바로 선다.
+      b.x = live.warp.x;
+      b.z = live.warp.z;
+      b.heading = live.warp.heading;
+      b.y = runtime.heightAt(b.x, b.z);
+      b.vx = 0;
+      b.vz = 0;
+      live.warp = null;
+    }
     const playing = game.phase === "playing";
     const held = game.seatedId ? game.interactables.find((i) => i.id === game.seatedId) : undefined;
     const seat = held?.kind === "seat" ? (held as SeatInteractable) : undefined;
@@ -135,7 +150,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
       group.current.position.set(b.x, b.y, b.z);
       // 누울 때는 발을 축으로 뒤로 넘어가듯 눕는다. recline만큼 등받이가 세워져 있다.
       group.current.rotation.set(-(Math.PI / 2 - b.recline) * m.lie, b.heading, 0, "YXZ");
-      group.current.visible = !(pose === "hidden" && b.heldFor > 0.45);
+      group.current.visible = !live.hideAvatar && !(pose === "hidden" && b.heldFor > 0.45);
     }
     live.playerX = b.x;
     live.playerY = b.y;
@@ -166,7 +181,9 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     <>
       <group ref={group}>
         <Avatar
-          outfit={outfitHex(outfit)}
+          outfit={look.outfit}
+          eyes={look.eyes}
+          hat={look.hat}
           motion={motion}
           cane={companion?.type === "cane" ? { handle: companion.handle, tip: companion.tip } : null}
         />

@@ -7,6 +7,17 @@ import type { WalkType } from "./journal";
 export const BRAND = {
   service: "산넘어산",
   mainCopy: "오늘, 남산 갈래?",
+  /** 서비스의 정의 */
+  concept: "PLAYABLE CITY MAGAZINE",
+  tagline: "작은 서울을 여행하고, 진짜 서울을 만나다.",
+  entryTitle: "일상 너머, 당신만의 남산으로.",
+  entryBody: "숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요. 케이블카를 타고 여행자들이 남긴 풍경도 만나보세요. 마음에 드는 공간에서 원하는 만큼 머물다 가세요.",
+  placeQuestion: "오늘은 어디에 머물까요?",
+  beyondTitle: "남산 너머의 서울",
+  storyLines: ["함께 있지만 혼자여도 좋은 곳.", "서울의 취향을 수집하다."],
+  /** 캐릭터 수집 */
+  traveler: "나의 여행자",
+  collectionCopy: "서울을 여행할수록, 나만의 서울을 입게 됩니다.",
   /** 공개 세계관 */
   world: "온라인 남산",
   /** 숨겨진 세계관 */
@@ -26,6 +37,8 @@ export const BRAND = {
     "더 많은 사람도 누릴 수 있도록!",
   ],
   /** 남산탈출기 도입부. 순서대로 보여 준다. */
+  /** 다른 지역으로 가려는 순간, 화면이 어두워지며 나오는 첫마디. */
+  escapeFirst: "어! 아무것도 보이지 않아.",
   escapeLines: ["누군가에게 남산은", "오르고 싶은 산이지만,", "누군가에게는 남산 밖의", "모든 길이 산입니다."],
   escapeTurn: "우리가 넘어야 할 산은 남산이 아니었습니다.",
   seoulloLines: ["서울을 발견하는 시선.", "서울을 바꾸는 걸음.", "서울을 누리는 초대장."],

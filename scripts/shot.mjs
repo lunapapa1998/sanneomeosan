@@ -52,6 +52,7 @@ try {
     const [head, value] = step.split(/:(.*)/s);
     if (head === "wait") await page.waitForTimeout(Number(value));
     else if (head === "click") await page.getByRole("button", { name: value }).first().click();
+    else if (head === "text") await page.getByText(value, { exact: true }).first().click();
     else if (head === "drag") {
       const [dx, dy] = value.split(/\s*[x ]\s*|,/).map(Number);
       const { width, height } = device.viewport;

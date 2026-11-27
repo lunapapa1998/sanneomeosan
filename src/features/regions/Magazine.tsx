@@ -2,8 +2,9 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { BRAND, shareRegionTitle } from "@/lib/brand";
+import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal, type Footprint, type FootprintInput } from "@/lib/journal";
-import { getExhibition, getPlace, getRegion, isExhibitionOpen, placesOf, regionOfPlace, toneOf, type Place, type Region } from "./content";
+import { EDITORIAL_NOTE, FOOTPRINT_COPY, getExhibition, getPlace, getRegion, isExhibitionOpen, photoOf, placesOf, regionOfPlace, toneOf, type Place, type Region } from "./content";
 import { unlockedRegionIds } from "@/features/seoullo/policy";
 import { ShareButton } from "@/features/seoullo/ShareButton";
 
@@ -17,10 +18,16 @@ function toneStyle(region: Region | undefined): CSSProperties {
  * 사진이 아직 없으면 지역 색의 면에 장소 이름만 올리고 "사진 준비 중"이라고 밝힌다(그림을 지어내 채우지 않는다).
  */
 function Picture({ place, region, variant }: { place: Place; region: Region | undefined; variant: "hero" | "thumb" | "stop" }) {
-  if (place.image) {
-    // 기획자가 제공한 사진을 그대로 보여 준다.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className={`mag-photo is-${variant}`} src={place.image} alt={place.imageAlt ?? ""} />;
+  const photo = photoOf(place);
+  if (photo) {
+    return (
+      <span className={`mag-figure is-${variant}`}>
+        {/* 기획자가 제공한 사진을 원본의 색감과 구도 그대로 보여 준다. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="mag-photo" src={photo.src} alt={place.imageAlt ?? ""} />
+        {photo.review && <span className="mag-review">내부 검토용, 공개 이용 허락 확인 전</span>}
+      </span>
+    );
   }
   return (
     <span className={`mag-plate is-${variant}`} style={toneStyle(region)} role="img" aria-label={`${place.name}, 사진 준비 중`}>
@@ -73,6 +80,8 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
         <p className="issue-title">{region.title}</p>
       </header>
 
+      {region.intro && <p className="issue-intro">{region.intro}</p>}
+
       {!unlocked && (
         <div className="mag-gate">
           <p className="mag-gate-title">{BRAND.beforeCopy}</p>
@@ -100,6 +109,7 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
       </ol>
 
       <Handover region={region} />
+      {EDITORIAL_NOTE && <p className="note mag-editorial">{EDITORIAL_NOTE}</p>}
     </div>
   );
 }
@@ -269,9 +279,9 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
   return (
     <article className="mag" style={toneStyle(region)}>
       {/* 사진이 있으면 사진 아래에 제목을, 아직 없으면 지역 색의 면 위에 제목을 올려 표지로 삼는다. */}
-      {place.image && <Picture place={place} region={region} variant="hero" />}
-      <header className={place.image ? "place-head" : "place-head is-cover"}>
-        {!place.image && <p className="place-head-note">사진 준비 중</p>}
+      {photoOf(place) && <Picture place={place} region={region} variant="hero" />}
+      <header className={photoOf(place) ? "place-head" : "place-head is-cover"}>
+        {!photoOf(place) && <p className="place-head-note">사진 준비 중</p>}
         <p className="mag-kicker">
           {region?.volume} {region?.name}
           {place.type ? `, ${place.type}` : ""}
@@ -283,7 +293,17 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
       <section className="mag-section">
         <h3>에디터 소개</h3>
         {unlocked ? (
-          <p>{place.story ?? "에디터 원고를 준비하고 있습니다."}</p>
+          <>
+            {(place.story ?? "에디터 원고를 준비하고 있습니다.").split("\n\n").map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+            {place.editorNote && (
+              <aside className="editor-note">
+                <p className="editor-note-label">LOCAL EDITOR’S NOTE</p>
+                <p>{place.editorNote}</p>
+              </aside>
+            )}
+          </>
         ) : (
           <div className="mag-gate">
             <p className="mag-gate-title">{BRAND.invitation}이 있으면 열립니다.</p>
@@ -307,17 +327,31 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
         <dl className="facts">
           <Fact label="주소" value={place.address} />
           <Fact label="운영 시간" value={place.hours} />
-          <Fact label="공식 안내" value={place.link} link />
+          {place.phone && <Fact label="전화" value={place.phone} />}
         </dl>
+        {place.hoursNote && <p className="note">{place.hoursNote}</p>}
         <p className="note">
-          {place.checkedAt ? `${place.checkedAt}에 확인한 정보입니다${place.source ? ` (출처: ${place.source})` : ""}. ` : "직접 확인한 정보만 싣습니다. 확인 중인 항목은 비워 둡니다. "}
-          운영 정보는 바뀔 수 있습니다. 방문 전에 공식 안내를 확인해 주세요.
+          {place.checkedAt ? `${place.checkedAt}에 공개 자료로 확인한 정보입니다. ` : "직접 확인한 정보만 싣습니다. 확인 중인 항목은 비워 둡니다. "}
+          운영 정보는 바뀔 수 있습니다. 방문 전에 확인해 주세요.
         </p>
+        {place.sources && place.sources.length > 0 && (
+          <ul className="sources">
+            {place.sources.map((src) => (
+              <li key={src.url}>
+                <a href={src.url} target="_blank" rel="noopener noreferrer">
+                  {src.label}(새 창)
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="mag-section">
         <h3>접근성 정보</h3>
+        {place.accessibilityStatus === "unverified" && <p className="tag is-plain">직접 확인하지 않은 정보</p>}
         {place.accessibility ? <p>{place.accessibility}</p> : <p className="pending">확인 중입니다. 출입구, 이동 환경, 안내견 동반처럼 직접 확인한 내용만 싣습니다.</p>}
+        {FOOTPRINT_COPY && <p className="note">{FOOTPRINT_COPY.accessibilityNote}</p>}
       </section>
 
       <Footprints place={place} />
@@ -341,6 +375,7 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
       <p className="journey-label">{exhibition.label}</p>
       <h2 className="journey-title">{exhibition.title}</h2>
       <p className="standfirst">{exhibition.lead}</p>
+      {open && exhibition.intro && <p className="issue-intro">{exhibition.intro}</p>}
 
       {!open ? (
         <div className="mag-gate">
@@ -372,7 +407,7 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
                     <Picture place={stop.image ? { ...place, image: stop.image } : place} region={region} variant="stop" />
                     {/* 사진이 없을 때는 색 면 위의 이름이 제목 노릇을 하므로 이름을 한 번 더 쓰지 않는다. */}
                     {(stop.image || place.image) && <span className="journal-name">{place.name}</span>}
-                    <span className="journal-summary">{place.summary}</span>
+                    <span className="journal-summary">{stop.line ?? place.summary}</span>
                     <span className="journal-more">{region?.name}, 장소 이야기 보기</span>
                   </button>
                 </li>
@@ -381,11 +416,18 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
           </ol>
           <p className="journey-closing">{exhibition.closing}</p>
           <ShareButton path="/share/journey" title={exhibition.closing} text={`${exhibition.label} ${exhibition.title}. ${exhibition.lead}`} />
-          <p className="note">표시된 시간은 에디터가 추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다. 방문 전에 각 장소의 안내를 확인해 주세요.</p>
+          <p className="note">{exhibition.scheduleNote ?? "표시된 시간은 에디터가 추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다. 방문 전에 각 장소의 안내를 확인해 주세요."}</p>
         </>
       )}
 
-      <p className="credit">{exhibition.credit}</p>
+      <p className="credit">
+        {BRAND_ASSETS.teamLogo && (
+          // 확정 로고 원본을 그대로 보여 준다.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="brand-logo" src={BRAND_ASSETS.teamLogo} alt="" />
+        )}
+        {exhibition.credit}
+      </p>
     </article>
   );
 }

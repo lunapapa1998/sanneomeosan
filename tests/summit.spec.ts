@@ -5,7 +5,7 @@ import { KEYS, openSpace, readStore } from "./helpers";
 
 test("정상에서 야경을 바라보고, 화면 UI를 숨겼다가 되돌린다", async ({ page }) => {
   await openSpace(page, "summit", "&spawn=view");
-  await expect(page.locator(".hud-place-name")).toHaveText("남산 정상");
+  await expect(page.locator(".hud-place-name")).toHaveText("남산 전망대");
   await page.getByRole("button", { name: "야경 바라보기" }).click();
   const panel = page.getByRole("region", { name: "서울의 밤" });
   await expect(panel).toBeVisible();

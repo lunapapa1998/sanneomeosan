@@ -3,18 +3,29 @@ import { hold, KEYS, openSpace, readStore, watchErrors } from "./helpers";
 
 /** 공간 선택, 숲의 침대와 명상, 남산탈출기, 남산 너머의 길(가상 튜토리얼). */
 
-test("공간 선택은 언제든 다시 열 수 있고, 남산 너머는 잠긴 목적지로 보인다", async ({ page }) => {
+test("장소 이동은 언제든 열 수 있고, 잠긴 지역도 고를 수 있다", async ({ page }) => {
   await openSpace(page, "dullegil");
-  await page.getByRole("button", { name: "공간 선택 열기" }).click();
-  const menu = page.getByRole("dialog", { name: "공간 선택" });
+  await page.getByRole("button", { name: "장소 이동" }).click();
+  const menu = page.getByRole("dialog", { name: "장소 이동" });
   await expect(menu).toBeVisible();
-  for (const name of ["남산둘레길", "남산도서관", "남산케이블카", "남산 정상"]) {
-    await expect(menu.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  for (const name of ["남산둘레길", "남산도서관", "남산케이블카", "남산 전망대"]) {
+    await expect(menu.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
   }
-  await expect(menu.getByText("잠긴 목적지")).toBeVisible();
   await expect(menu.getByText("지금 여기")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(menu.getByText("잠겨 있어요")).toHaveCount(2);
+  await expect(menu.getByRole("button", { name: "지금 머무는 곳이에요" })).toBeDisabled();
+  await menu.getByRole("radio", { name: /남산도서관/ }).check({ force: true });
+  await menu.getByRole("button", { name: "이곳으로 이동하기" }).click();
+  await expect(page.locator(".hud-place-name")).toHaveText("남산도서관");
+});
+
+test("아래 행동 메뉴를 누르면 그 자리로 가서 바로 시작한다", async ({ page }) => {
+  await openSpace(page, "dullegil");
+  await page.getByRole("button", { name: "명상하기" }).click();
+  await expect(page.getByRole("region", { name: "숲의 침대" })).toBeVisible();
+  await page.getByRole("button", { name: "일어나기" }).click();
+  await page.getByRole("button", { name: "쉬어가기" }).click();
+  await expect(page.getByRole("button", { name: "일어나기" })).toBeVisible();
 });
 
 test("침대의자에 누웠다가 일어나고, 화면 UI를 숨겼다가 되돌린다", async ({ page }) => {
@@ -96,8 +107,11 @@ test("흰지팡이의 색을 고르거나 안내견을 고르면 저장된다", 
 test("남산에서 남산 너머의 길로 공간을 옮겨도 3D 화면이 이어진다", async ({ page }) => {
   const errors = watchErrors(page);
   await openSpace(page, "dullegil");
-  await page.getByRole("button", { name: "공간 선택 열기" }).click();
-  await page.getByRole("button", { name: /남산 너머/ }).click();
+  // 잠긴 지역을 고르면 남산탈출기로 이어진다.
+  await page.getByRole("button", { name: "장소 이동" }).click();
+  await page.getByRole("radio", { name: /후암동/ }).check({ force: true });
+  await page.getByRole("button", { name: "남산 너머로 떠나기" }).click();
+  await expect(page.getByText("어! 아무것도 보이지 않아.")).toBeVisible();
   await page.getByRole("button", { name: "건너뛰기" }).click();
   await page.getByRole("button", { name: "흰지팡이와 함께 걷기" }).click();
   await page.getByRole("button", { name: "남산 너머의 길 걸어 보기" }).click();
