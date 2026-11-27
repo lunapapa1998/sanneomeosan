@@ -1,7 +1,12 @@
-// 화면 점검용 캡처 도구.
-// 로컬 서버(npm run dev)를 켜 둔 상태에서 실행한다: node scripts/capture.mjs [이름 ...]
-// 결과는 docs/screenshots/ 에 저장된다. 설치된 Chrome을 그대로 쓴다.
-import { mkdir } from "node:fs/promises";
+// 대표 화면 캡처 도구: 공간과 흐름마다 PC·휴대전화 화면을 찍어 docs/screenshots/ 에 저장한다.
+// 로컬 서버(npm run dev)를 켜 둔 상태에서 실행한다.
+//
+//   node scripts/capture.mjs            전체를 새로 찍는다(기존 대표 화면은 지우고 다시 만든다)
+//   node scripts/capture.mjs library    이름에 "library"가 들어간 것만
+//
+// 휴대전화 화면은 PC의 Chrome이 화면 크기와 터치를 흉내 낸 것이다. 실제 기기의 화면이 아니다.
+// 동작 표기는 scripts/shot.mjs 와 같다: "W:1200"(키 누르기), "E", "wait:1500", "click:버튼 이름", "text:글자"(글자를 눌러 고르기)
+import { mkdir, readdir, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -11,95 +16,124 @@ const outDir = path.join(root, "docs", "screenshots");
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const only = process.argv.slice(2);
 
-const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
-const phonePortrait = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const phoneLandscape = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const PC = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const KEY = { W: "KeyW", A: "KeyA", S: "KeyS", D: "KeyD", E: "KeyE", Esc: "Escape" };
+const JOURNAL = "sanneomeosan:v1:journal";
+const CITY_HALL = { latitude: 37.5663, longitude: 126.9779, accuracy: 20 };
 
-async function enter(page) {
-  await page.getByRole("button", { name: "남산으로 떠나기" }).click();
-  await page.waitForTimeout(3200);
-}
+const record = (id, district) => ({
+  id,
+  createdAt: "2026-11-28T05:00:00.000Z",
+  walk: "blocked",
+  note: "점자블록 위에 킥보드가 놓여 있어 돌아가야 했다",
+  hasPhoto: false,
+  altText: "횡단보도 앞 점자블록 위에 전동 킥보드 두 대",
+  location: { status: "inside", district, lat: 37.566, lng: 126.978, accuracy: 20, checkedAt: "2026-11-28T05:00:10.000Z" },
+  report: "reported",
+  confirmed: true,
+  invitationId: null,
+  step: 4,
+  done: true,
+});
+const invitation = (id, regionId, recordId, district) => ({ id, regionId, issuedAt: "2026-11-28T06:00:00.000Z", recordId, walk: "blocked", district });
+// 캡처용으로만 쓰는 예시 기록. 실제 방문자의 데이터가 아니다.
+const BOTH_UNLOCKED = {
+  records: [
+    { ...record("rec-cap-1", "중구"), invitationId: "inv-cap-0001" },
+    { ...record("rec-cap-2", "용산구"), invitationId: "inv-cap-0002" },
+  ],
+  invitations: [invitation("inv-cap-0001", "huam", "rec-cap-1", "중구"), invitation("inv-cap-0002", "namsan", "rec-cap-2", "용산구")],
+  companion: { type: "cane", handle: "#3F6B4F", tip: "#C8553D" },
+  escapeSeen: true,
+};
+const CANE = { companion: { type: "cane", handle: "#3F6B4F", tip: "#C8553D" }, escapeSeen: true };
+const DOG = { companion: { type: "dog", handle: "#3F6B4F", tip: "#C8553D" }, escapeSeen: true };
 
-const shots = [
-  { name: "01-entry-desktop", device: desktop, url: "/?quality=high", run: async () => {} },
-  { name: "02-walk-desktop", device: desktop, url: "/?quality=high", run: enter },
-  {
-    name: "03-walking-desktop",
-    device: desktop,
-    url: "/?quality=high",
-    run: async (page) => {
-      await enter(page);
-      await page.keyboard.down("KeyW");
-      await page.waitForTimeout(4200);
-      await page.keyboard.up("KeyW");
-      await page.waitForTimeout(600);
-    },
-  },
-  {
-    name: "04-bench-view-desktop",
-    device: desktop,
-    url: "/?quality=high&spawn=view",
-    run: async (page) => {
-      await enter(page);
-      await page.keyboard.down("KeyW");
-      await page.waitForTimeout(2600);
-      await page.keyboard.up("KeyW");
-      await page.waitForTimeout(400);
-      await page.keyboard.press("KeyE");
-      await page.waitForTimeout(2800);
-    },
-  },
-  { name: "05-peak-desktop", device: desktop, url: "/?quality=high&spawn=peak", run: enter },
-  { name: "06-rest-desktop", device: desktop, url: "/?quality=high&spawn=rest", run: enter },
-  {
-    name: "07-cairn-desktop",
-    device: desktop,
-    url: "/?quality=high&spawn=cairn",
-    run: async (page) => {
-      await enter(page);
-      await page.keyboard.down("KeyW");
-      await page.waitForTimeout(500);
-      await page.keyboard.up("KeyW");
-      await page.waitForTimeout(500);
-      await page.keyboard.press("KeyE");
-      await page.waitForTimeout(700);
-      await page.keyboard.press("KeyE");
-      await page.waitForTimeout(900);
-    },
-  },
-  {
-    name: "08-sign-desktop",
-    device: desktop,
-    url: "/?quality=high",
-    run: async (page) => {
-      await enter(page);
-      await page.keyboard.down("KeyW");
-      await page.waitForTimeout(1500);
-      await page.keyboard.up("KeyW");
-      await page.waitForTimeout(500);
-      await page.keyboard.press("KeyE");
-      await page.waitForTimeout(800);
-    },
-  },
-  { name: "10-entry-phone", device: phonePortrait, url: "/?quality=high", run: async () => {} },
-  { name: "11-walk-phone", device: phonePortrait, url: "/?quality=high", run: enter },
-  { name: "12-entry-phone-landscape", device: phoneLandscape, url: "/?quality=high", run: async () => {} },
-  { name: "13-walk-phone-landscape", device: phoneLandscape, url: "/?quality=high&spawn=view", run: enter },
-  { name: "20-fallback", device: desktop, url: "/?webgl=off", run: async () => {} },
-  { name: "21-text-tour-phone", device: phonePortrait, url: "/?view=text", run: async () => {} },
-  {
-    name: "22-menu-desktop",
-    device: desktop,
-    url: "/?quality=high",
-    run: async (page) => {
-      await enter(page);
-      await page.getByRole("button", { name: "안내와 설정 열기" }).click();
-      await page.waitForTimeout(500);
-    },
-  },
+const RECORD_STEPS =
+  "click:서울路의 시선 시작하기,text:끊어진 길,click:이 길 기록하기,fill:현장의 모습을 글로 남기기=횡단보도 앞 점자블록 위에 전동 킥보드 두 대가 서 있음,fill:무엇을 발견했나요?=점자블록이 막혀 돌아가야 했다";
+
+/** [이름, 기기, 주소 옵션, 동작, 추가 설정] */
+const SHOTS = [
+  ["00-entry-pc", PC, "quality=high", ""],
+  ["00-entry-phone", PHONE, "quality=high", ""],
+  ["01-spaces-pc", PC, "quality=high", "click:남산으로 떠나기,wait:900"],
+  ["01-spaces-phone", PHONE, "quality=high", "click:남산으로 떠나기,wait:900"],
+
+  ["10-dullegil-pc", PC, "space=dullegil&quality=high", ""],
+  ["10-dullegil-phone", PHONE, "space=dullegil&quality=high", ""],
+  ["11-dullegil-view-bench-pc", PC, "space=dullegil&spawn=view&quality=high", "W:2600,E,wait:2800"],
+  ["12-dullegil-forest-bed-pc", PC, "space=dullegil&spawn=bed&quality=high", "W:900"],
+  ["12-dullegil-forest-bed-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "W:900"],
+  ["13-dullegil-lying-pc", PC, "space=dullegil&spawn=bed&quality=high", "W:1700,E,wait:3200"],
+  ["13-dullegil-lying-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "W:1700,E,wait:3200,click:접기"],
+
+  ["20-library-pc", PC, "space=library&quality=high", ""],
+  ["20-library-phone", PHONE, "space=library&quality=high", ""],
+  ["21-library-window-pc", PC, "space=library&spawn=window&quality=high", "click:창가 자리에 앉기,wait:3000"],
+  ["21-library-window-phone", PHONE, "space=library&spawn=window&quality=high", "click:창가 자리에 앉기,wait:3000,click:접기"],
+
+  ["30-cablecar-pc", PC, "space=cablecar&quality=high", ""],
+  ["30-cablecar-phone", PHONE, "space=cablecar&quality=high", ""],
+
+  ["40-summit-pc", PC, "space=summit&quality=high", ""],
+  ["40-summit-phone", PHONE, "space=summit&quality=high", ""],
+
+  ["50-escape-pc", PC, "open=escape", "wait:11500"],
+  ["50-escape-phone", PHONE, "open=escape", "wait:11500"],
+  ["51-companion-phone", PHONE, "open=escape", "click:건너뛰기,wait:400"],
+  ["52-beyond-cane-pc", PC, "space=beyond&spawn=blocked&quality=high", "W:600,click:이 길 살펴보기,wait:600", { seed: CANE }],
+  ["52-beyond-dog-phone", PHONE, "space=beyond&spawn=narrow&quality=high", "W:500", { seed: DOG }],
+  ["53-beyond-good-path-pc", PC, "space=beyond&spawn=together&quality=high", "W:500", { seed: CANE }],
+
+  ["60-seoullo-home-pc", PC, "open=seoullo", ""],
+  ["60-seoullo-home-phone", PHONE, "open=seoullo", ""],
+  ["61-seoullo-sight-phone", PHONE, "open=seoullo", RECORD_STEPS],
+  ["62-seoullo-location-phone", PHONE, "open=seoullo", `${RECORD_STEPS},click:다음: 위치 확인,click:현재 위치 확인하기,wait:900`, { geo: CITY_HALL }],
+  [
+    "63-seoullo-walk-phone",
+    PHONE,
+    "open=seoullo",
+    `${RECORD_STEPS},click:다음: 위치 확인,click:현재 위치 확인하기,wait:900,click:다음: 서울路의 걸음,wait:400`,
+    { geo: CITY_HALL },
+  ],
+  ["64-invitation-phone", PHONE, "open=journey", "", { seed: BOTH_UNLOCKED }],
+  ["65-magazine-region-phone", PHONE, "open=seoullo", "click:VOL. 01,wait:400", { seed: BOTH_UNLOCKED }],
+  ["66-magazine-place-phone", PHONE, "open=seoullo", "click:VOL. 01,click:바위위,wait:400", { seed: BOTH_UNLOCKED }],
+  ["67-exhibition-phone", PHONE, "open=seoullo", "click:에디터 기획전,wait:400", { seed: BOTH_UNLOCKED }],
+  ["68-coming-soon-phone", PHONE, "open=seoullo", "click:VOL. 03,wait:400"],
+
+  ["90-webgl-fallback-pc", PC, "webgl=off", ""],
+  ["91-text-tour-phone", PHONE, "view=text", ""],
 ];
 
+async function act(page, device, steps) {
+  for (const step of steps.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const [head, value] = step.split(/:(.*)/s);
+    if (head === "wait") await page.waitForTimeout(Number(value));
+    else if (head === "click") await page.getByRole("button", { name: value }).first().click();
+    else if (head === "text") await page.getByText(value, { exact: true }).first().click();
+    else if (head === "fill") {
+      const [label, text] = value.split(/=(.*)/s);
+      await page.getByLabel(label).fill(text);
+    } else if (value) {
+      await page.keyboard.down(KEY[head] ?? head);
+      await page.waitForTimeout(Number(value));
+      await page.keyboard.up(KEY[head] ?? head);
+      await page.waitForTimeout(250);
+    } else {
+      await page.keyboard.press(KEY[head] ?? head);
+      await page.waitForTimeout(400);
+    }
+  }
+}
+
 await mkdir(outDir, { recursive: true });
+if (only.length === 0) {
+  for (const file of await readdir(outDir)) {
+    if (/\.(png|jpg)$/.test(file)) await unlink(path.join(outDir, file));
+  }
+}
 const browser = await chromium.launch({
   channel: "chrome",
   headless: true,
@@ -107,26 +141,34 @@ const browser = await chromium.launch({
 });
 
 let failures = 0;
-for (const shot of shots) {
-  if (only.length && !only.some((key) => shot.name.includes(key))) continue;
-  const context = await browser.newContext(shot.device);
+for (const [name, device, query, steps, extra = {}] of SHOTS) {
+  if (only.length && !only.some((key) => name.includes(key))) continue;
+  const context = await browser.newContext({
+    ...device,
+    ...(extra.geo ? { geolocation: extra.geo, permissions: ["geolocation"] } : {}),
+  });
   const page = await context.newPage();
+  if (extra.seed) {
+    await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [JOURNAL, JSON.stringify(extra.seed)]);
+  }
   const problems = [];
   page.on("console", (msg) => {
-    if (msg.type() === "error" || msg.type() === "warning") problems.push(`[${msg.type()}] ${msg.text()}`);
+    const text = msg.text();
+    if (msg.type() === "error" && !text.includes("THREE.Clock")) problems.push(text);
   });
-  page.on("pageerror", (err) => problems.push(`[pageerror] ${err.message}`));
+  page.on("pageerror", (err) => problems.push(err.message));
+  const is3D = query.includes("space=") || query.includes("quality=");
   try {
-    await page.goto(base + shot.url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(shot.url.includes("webgl=off") || shot.url.includes("view=text") ? 800 : 3500);
-    await shot.run(page);
-    await page.screenshot({ path: path.join(outDir, `${shot.name}.png`) });
-    console.log(`저장: ${shot.name}.png${problems.length ? `  (콘솔 메시지 ${problems.length}건)` : ""}`);
+    await page.goto(`${base}/?${query}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(is3D ? 3500 : 700);
+    await act(page, device, steps);
+    await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: "jpeg", quality: 84 });
+    console.log(`저장: ${name}.jpg${problems.length ? `  (오류 ${problems.length}건)` : ""}`);
   } catch (err) {
     failures++;
-    console.log(`실패: ${shot.name}: ${err.message.split("\n")[0]}`);
+    console.log(`실패: ${name}: ${err.message.split("\n")[0]}`);
   }
-  for (const p of problems.slice(0, 6)) console.log("   " + p.slice(0, 300));
+  for (const p of problems.slice(0, 4)) console.log("   " + p.slice(0, 240));
   await context.close();
 }
 await browser.close();

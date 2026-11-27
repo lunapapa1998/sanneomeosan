@@ -1,0 +1,125 @@
+/*
+ * 남산 정상의 자물쇠 화면 스타일.
+ * 버튼·입력·색 고르기의 기본 모양은 공용 스타일(globals.css, features.css)을 그대로 쓰고,
+ * 여기서는 이 공간에만 있는 배치만 더한다. 이름은 모두 summit- 으로 시작한다.
+ */
+
+.summit-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.summit-form .summit-swatches {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.summit-form .summit-swatch {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* 두 이름을 나란히 놓고 그 사이에 하트를 둔다 */
+.summit-form .summit-names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.4rem;
+}
+
+.summit-form .summit-names input {
+  min-height: 2.6rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.summit-form .summit-heart {
+  padding-bottom: 0.5rem;
+  color: #b8475c;
+}
+
+.summit-form .field textarea {
+  min-height: 3.1rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.summit-form .summit-error {
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.6rem;
+  background: rgba(184, 71, 92, 0.14);
+  color: #6f1f31;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.summit-mine {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.summit-mine:focus-visible {
+  outline-offset: 4px;
+}
+
+.summit-mine .summit-locks {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 3D 화면의 활동 창에서는 목록만 따로 넘겨 보게 해서, 창이 풍경을 더 가리지 않게 한다 */
+.hud .summit-mine .summit-locks {
+  max-height: min(26dvh, 15rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.summit-mine .summit-lock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(247, 245, 234, 0.7);
+}
+
+/* 고른 색을 작은 자물쇠 모양으로 보여 준다 */
+.summit-mine .summit-lock-chip {
+  width: 1.05rem;
+  height: 1.15rem;
+  margin-top: 0.3rem;
+  border-radius: 0.22rem;
+  box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.22);
+}
+
+.summit-mine .summit-lock p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.summit-mine .summit-lock-names {
+  font-family: var(--display);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.summit-mine .summit-lock-message {
+  overflow-wrap: anywhere;
+}
+
+.summit-mine .summit-lock-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+}

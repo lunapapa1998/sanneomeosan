@@ -40,7 +40,7 @@ export const SPACES: SpaceInfo[] = [
     verb: "남기다",
     copy: ["서울의 빛을 바라보며,", "소중한 마음을 남기는 시간."],
     feature: "서울 야경과 사랑의 자물쇠",
-    available: false,
+    available: true,
   },
   {
     id: "beyond",

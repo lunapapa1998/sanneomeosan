@@ -209,7 +209,7 @@ function Scene() {
     const trunk = new THREE.MeshLambertMaterial({ color: "#7A6450", flatShading: true });
     const leaf = new THREE.MeshLambertMaterial({ color: "#7FAE6E", flatShading: true });
     enhanceFoliage(trunk, { fadeNear: 2, fadeFar: 4 });
-    enhanceFoliage(leaf, { fadeNear: 4, fadeFar: 6.5 });
+    enhanceFoliage(leaf, { fadeNear: 2, fadeFar: 3.6 });
     return { trunkMat: trunk, leafMat: leaf };
   }, []);
 
@@ -291,11 +291,11 @@ function Scene() {
       {/* 가로수 */}
       {[-21, -10, 1, 12].map((x) => (
         <group key={x} position={[x, 0, 2.2]}>
-          <mesh position={[0, 2, 0]} castShadow material={trunkMat}>
-            <cylinderGeometry args={[0.13, 0.19, 4, 6]} />
+          <mesh position={[0, 2.25, 0]} castShadow material={trunkMat}>
+            <cylinderGeometry args={[0.13, 0.19, 4.5, 6]} />
           </mesh>
           {/* 잎은 카메라보다 높이 두고, 그래도 가까워지면 비쳐 보이게 한다 */}
-          <mesh position={[0, 5, 0]} scale={[1.6, 1.25, 1.6]} castShadow material={leafMat}>
+          <mesh position={[0, 5.5, 0]} scale={[1.6, 1.25, 1.6]} castShadow material={leafMat}>
             <icosahedronGeometry args={[1, 0]} />
           </mesh>
           <mesh position={[0, 0.03, 0]}>
@@ -370,7 +370,7 @@ function Overlay() {
 
   if (!spot) {
     return (
-      <ActivityPanel title="남산 너머의 길" collapsedLabel={`네 가지 길 가운데 ${count}가지`}>
+      <ActivityPanel title="남산 너머의 길" collapsedLabel={`네 가지 길 가운데 ${count}가지`} walking>
         <p>
           {companion?.type === "dog" ? "안내견과 함께" : "흰지팡이와 함께"} 보도를 따라 걸으며 네 가지 길을 살펴보세요. 지금까지 {count}가지를
           살펴봤습니다.
@@ -386,7 +386,7 @@ function Overlay() {
   }
   const walk = walkInfo(spot.id);
   return (
-    <ActivityPanel title={`${walk?.number} ${walk?.name}`} wide>
+    <ActivityPanel title={`${walk?.number} ${walk?.name}`} wide walking defaultOpen key={spot.id}>
       <p>
         <strong>{spot.title}</strong>
       </p>

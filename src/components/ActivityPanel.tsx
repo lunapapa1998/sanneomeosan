@@ -13,16 +13,29 @@ export function ActivityPanel({
   children,
   collapsedLabel,
   wide,
+  walking,
+  defaultOpen,
 }: {
   title: string;
   children: ReactNode;
   /** 접었을 때 보이는 한 줄(예: 남은 시간). 없으면 제목을 쓴다. */
   collapsedLabel?: string;
   wide?: boolean;
+  /**
+   * 걸어 다니는 동안에도 떠 있는 안내라면 true.
+   * 터치 화면에서는 조이스틱과 겹치지 않게 위쪽에 두고, 처음에는 접어 둔다.
+   */
+  walking?: boolean;
+  /** 처음에 펼쳐 둘지. 방문자가 직접 눌러서 연 내용이면 true. */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(true);
+  const touch = useGame((s) => s.touch);
+  const [open, setOpen] = useState(defaultOpen ?? !(walking && touch));
   return (
-    <section className={`activity-panel${wide ? " is-wide" : ""}${open ? "" : " is-collapsed"}`} aria-label={title}>
+    <section
+      className={`activity-panel${wide ? " is-wide" : ""}${walking ? " is-walking" : ""}${open ? "" : " is-collapsed"}`}
+      aria-label={title}
+    >
       <div className="activity-panel-head">
         <h2>{open ? title : (collapsedLabel ?? title)}</h2>
         <button type="button" className="link-button" onClick={() => setOpen(!open)} aria-expanded={open}>
