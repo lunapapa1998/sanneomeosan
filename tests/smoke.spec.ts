@@ -143,7 +143,7 @@ test("모바일: 조이스틱을 밀면 걷는다 @mobile", async ({ page }) => 
   await enter(page);
   const stick = page.locator(".joystick");
   await expect(stick).toBeVisible();
-  await expect(page.getByText("왼쪽 아래 동그라미를 밀면 걷고")).toBeVisible();
+  await expect(page.getByText("왼쪽 동그라미를 밀면 걷고")).toBeVisible();
   const box = await stick.boundingBox();
   if (!box) throw new Error("조이스틱 위치를 찾지 못했습니다");
   const cx = box.x + box.width / 2;
@@ -153,7 +153,7 @@ test("모바일: 조이스틱을 밀면 걷는다 @mobile", async ({ page }) => 
   await page.mouse.move(cx, cy - 40, { steps: 4 });
   await page.waitForTimeout(900);
   await page.mouse.up();
-  await expect(page.getByText("왼쪽 아래 동그라미를 밀면 걷고")).toBeHidden();
+  await expect(page.getByText("왼쪽 동그라미를 밀면 걷고")).toBeHidden();
 });
 
 test("홈 화면 추가(PWA)를 위한 설정 파일이 제공된다", async ({ request }) => {

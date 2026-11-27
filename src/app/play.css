@@ -663,3 +663,12 @@
   font-size: 1.05rem;
   text-decoration: none;
 }
+
+/* 떠나기 버튼은 창을 내려 보는 동안에도 아래에 붙어 있다(첫 화면에서 들어가는 길이 늘 보이게). */
+.entry2-panel .button-go {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  /* 아래로 지나가는 카드 글자가 버튼 밑으로 비치지 않게 아이보리로 덮는다. */
+  box-shadow: 0 0 0 0.7rem var(--ivory), 0 -1.2rem 1rem 0.2rem var(--ivory), 0 2.4rem 0 0.7rem var(--ivory);
+}

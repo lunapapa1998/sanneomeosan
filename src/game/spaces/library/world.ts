@@ -457,7 +457,8 @@ export function createLibraryWorld(): LibraryWorld {
     radius: 2.3,
     anchor: { x, y: SEAT_HEIGHT, z: seatZ, heading: Math.PI },
     // 어깨 너머로 창을 본다. 캐릭터는 화면 가운데에서 조금 오른쪽, 패널은 왼쪽 아래에 온다.
-    shot: { offset: [0.55, 1.45, -3], look: [-0.7, 0.9, 12], fov: 50, yawRange: 0.7, pitchRange: 0.28 },
+    // 머리가 큰 작은 여행자가 창밖 풍경을 가리지 않도록, 어깨 너머 위쪽에서 비스듬히 본다.
+    shot: { offset: [1.3, 1.95, -3.3], look: [-0.9, 1.1, 12], fov: 50, yawRange: 0.7, pitchRange: 0.28 },
   });
   const interactables: Interactable[] = [
     ...windowSeats.map((s) => seat(s.id, s.x)),
