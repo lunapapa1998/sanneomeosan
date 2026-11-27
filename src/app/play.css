@@ -621,3 +621,45 @@
 .scrim {
   z-index: 6;
 }
+
+/* ---------- 순간 담기 ---------- */
+.scrim.is-clear {
+  display: grid;
+  place-items: center;
+  background: rgba(34, 56, 45, 0.28);
+}
+
+.snap-panel {
+  display: grid;
+  gap: 1rem;
+  width: min(30rem, calc(100vw - 1.6rem));
+  max-height: calc(100dvh - 1.6rem);
+  overflow-y: auto;
+  padding: 1.4rem 1.4rem 1.3rem;
+  border-radius: 1.75rem;
+  background: var(--ivory);
+  color: #22382d;
+  font-family: var(--plain);
+}
+
+.snap-panel p {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.snap-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.8rem;
+  box-shadow: 0 0.4rem 1.2rem rgba(34, 56, 45, 0.16);
+}
+
+.button-go.is-small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  font-size: 1.05rem;
+  text-decoration: none;
+}

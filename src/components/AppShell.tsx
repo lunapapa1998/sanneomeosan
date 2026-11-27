@@ -12,6 +12,7 @@ import { useJournal } from "@/lib/journal";
 import { detectWebGL, isCoarsePointer, type WebGLStatus } from "@/lib/webgl";
 import { EntryScreen } from "./EntryScreen";
 import { Hud } from "./Hud";
+import { SnapshotDialog, useSnap } from "./Snapshot";
 import { SpaceMenu } from "./SpaceMenu";
 import { TextTour } from "./TextTour";
 import { WebGLFallback } from "./WebGLFallback";
@@ -131,7 +132,10 @@ export default function AppShell() {
       </CanvasBoundary>
       {phase === "entry" && !overlay && <EntryScreen can3D={can3D} />}
       {phase === "playing" && !bigScreen && (
-        <Hud space={info} SpaceOverlay={space.Overlay} onTextTour={() => setTextOverride(true)} />
+        <>
+          <Hud space={info} SpaceOverlay={space.Overlay} onTextTour={() => setTextOverride(true)} onSnapshot={() => useSnap.getState().show()} />
+          <SnapshotDialog place={info.name} />
+        </>
       )}
       {overlay === "spaces" && <SpaceMenu can3D={can3D} />}
       {bigScreen}

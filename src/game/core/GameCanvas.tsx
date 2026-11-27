@@ -1,5 +1,6 @@
 "use client";
 
+import { SnapshotTaker } from "@/components/Snapshot";
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
@@ -84,6 +85,7 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
       <Scene world={world} />
       <Player runtime={world.runtime} companion={companion} />
       <InteractionMarkers runtime={world.runtime} />
+      <SnapshotTaker />
       <FollowCamera runtime={world.runtime} />
       <InputBridge />
     </Canvas>

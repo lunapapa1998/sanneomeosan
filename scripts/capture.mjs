@@ -128,6 +128,9 @@ const SHOTS = [
   ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:돌려 보기=3.1,wait:1500", { seed: BOTH_UNLOCKED, profile: { outfit: "lavender", hat: "tower" } }],
   ["83-traveler-forest-side-phone", PHONE, "open=traveler", "fill:돌려 보기=1.57,click:걸어 보기,wait:1500", { seed: BOTH_UNLOCKED, profile: { outfit: "forest", hat: null } }],
 
+  ["85-snapshot-pc", PC, "space=summit&spawn=view&quality=high", "click:순간 담기,click:여행자와 함께 담기,wait:1800"],
+  ["85-snapshot-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "click:순간 담기,click:풍경만 담기,wait:1800"],
+
   ["90-webgl-fallback-pc", PC, "webgl=off", ""],
   ["91-text-tour-phone", PHONE, "view=text", ""],
 ];
