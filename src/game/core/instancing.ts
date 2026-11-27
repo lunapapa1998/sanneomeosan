@@ -30,6 +30,12 @@ export function buildInstanced<T>(
   return mesh;
 }
 
+/**
+ * 비쳐 보이는 거리의 배율. 평소 1이고, 누워서 하늘을 보는 것처럼 카메라가 고정된 구도에서는
+ * 0에 가깝게 내려 나무가 점무늬 없이 온전히 보이게 한다(FollowCamera가 조절).
+ */
+export const foliageFade = { value: 1 };
+
 /** 흔들림에 쓰는 시계. 장면에서 매 프레임 한 번만 더해 준다. */
 export const swayClock = { value: 0 };
 
@@ -65,11 +71,12 @@ export function enhanceFoliage(
         );
     }
     if (fade) {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.uniforms.uFoliageFade = foliageFade;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFoliageFade;").replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
   {
-    float nearFade = smoothstep(${near}, ${far}, length(vViewPosition));
+    float nearFade = smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, length(vViewPosition));
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (nearFade < grain) discard;
   }`,

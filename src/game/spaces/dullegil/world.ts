@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { fbm2, lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
-import type { CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
+import type { ActivityInteractable, CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
 import { DULLEGIL_TEXT as T } from "./content";
 
 /**
@@ -45,8 +45,8 @@ export interface Pose {
 }
 
 export interface TreeSpec extends Pose {
-  /** 0 소나무, 1 활엽수, 2 침엽수 */
-  type: 0 | 1 | 2;
+  /** 0 소나무, 1 활엽수, 2 침엽수, 3 단풍나무, 4 벚나무 */
+  type: 0 | 1 | 2 | 3 | 4;
   scale: number;
   tint: number;
   lean: number;
@@ -82,7 +82,29 @@ export interface DullegilWorld {
   deck: Pose;
   sign: Pose;
   cairn: Pose;
+  bed: ForestBed;
 }
+
+/** 숲의 침대: 나무 데크 위에 침대의자 세 개가 놓인 쉼터. */
+export interface ForestBed {
+  /** 데크 중심. heading은 길에서 숲 안쪽을 바라보는 방향. */
+  deck: Pose;
+  /** 데크 윗면 높이. */
+  top: number;
+  width: number;
+  depth: number;
+  loungers: Pose[];
+  /** 데크를 뚫고 자라는 소나무의 자리. */
+  trunks: Pose[];
+  railPosts: Pose[];
+  rails: RailSpec[];
+}
+
+export const DECK_WIDTH = 13;
+export const DECK_DEPTH = 8;
+const DECK_RISE = 0.28;
+/** 침대의자에 누울 때 등이 세워진 각도. */
+export const LOUNGER_RECLINE = 0.585;
 
 interface PathHit {
   /** 길 위 위치(0..N). */
@@ -194,9 +216,10 @@ export function createDullegilWorld(): DullegilWorld {
   const F_PEAK = fractionNear(24, -33);
   const F_SUN = fractionNear(43, 16);
   const F_CAIRN = fractionNear(-47, 2);
+  const F_BED = fractionNear(-28, 31);
 
   const outerWidth = (f: number) => 6.5 + 7.5 * bump(f, F_VIEW, 0.03);
-  const innerWidth = (f: number) => 6 + 8 * bump(f, F_REST, 0.028);
+  const innerWidth = (f: number) => 6 + 8 * bump(f, F_REST, 0.028) + 9.5 * bump(f, F_BED, 0.034);
   const pathHeight = (f: number) =>
     1.3 * Math.sin(Math.PI * 2 * (2 * f) + 0.6) + 0.55 * Math.sin(Math.PI * 2 * (3 * f) + 2.1);
 
@@ -239,7 +262,7 @@ export function createDullegilWorld(): DullegilWorld {
     }
   }
 
-  function heightAt(x: number, z: number): number {
+  function terrainHeightAt(x: number, z: number): number {
     let gx = (x - GRID_X0) / CELL;
     let gz = (z - GRID_Z0) / CELL;
     gx = gx < 0 ? 0 : gx > GRID_NX - 0.0001 ? GRID_NX - 0.0001 : gx;
@@ -256,6 +279,21 @@ export function createDullegilWorld(): DullegilWorld {
     // 지형 메시와 같은 방식으로 삼각형을 나눠야 발이 땅에 정확히 닿는다.
     if (fx + fz <= 1) return h00 + (h10 - h00) * fx + (h01 - h00) * fz;
     return h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fz);
+  }
+
+  // 데크 위에서는 데크 윗면이 곧 땅이다. 데크 자리는 아래에서 정한 뒤 채운다.
+  const deckFrame = { x: 0, z: 0, sin: 0, cos: 1, top: -1000, ready: false };
+  function heightAt(x: number, z: number): number {
+    const ground = terrainHeightAt(x, z);
+    if (!deckFrame.ready) return ground;
+    const dx = x - deckFrame.x;
+    const dz = z - deckFrame.z;
+    const lx = deckFrame.cos * dx - deckFrame.sin * dz;
+    const lz = deckFrame.sin * dx + deckFrame.cos * dz;
+    if (Math.abs(lx) > DECK_WIDTH / 2 || lz > DECK_DEPTH / 2 || lz < -DECK_DEPTH / 2 - 0.9) return ground;
+    // 길 쪽 가장자리는 완만한 경사로 올라선다.
+    const ramp = smoothstep(-DECK_DEPTH / 2 - 0.9, -DECK_DEPTH / 2, lz);
+    return Math.max(ground, lerp(ground, deckFrame.top, ramp));
   }
 
   const rng = mulberry32(20261128);
@@ -401,6 +439,55 @@ export function createDullegilWorld(): DullegilWorld {
   const deck = pose(F_REST, -(innerWidth(F_REST) - 4.4));
   const cairn = pose(F_CAIRN, -4.6);
 
+  // ---------- 숲의 침대 ----------
+  const bedDeck = pose(F_BED, -9.4, "in");
+  deckFrame.x = bedDeck.x;
+  deckFrame.z = bedDeck.z;
+  deckFrame.sin = Math.sin(bedDeck.heading);
+  deckFrame.cos = Math.cos(bedDeck.heading);
+  deckFrame.top = terrainHeightAt(bedDeck.x, bedDeck.z) + DECK_RISE;
+  deckFrame.ready = true;
+  /** 데크 기준 좌표(오른쪽 x, 숲 안쪽 z)를 세계 좌표로. */
+  const onDeck = (lx: number, lz: number, turn = 0): Pose => {
+    const x = bedDeck.x + deckFrame.cos * lx + deckFrame.sin * lz;
+    const z = bedDeck.z - deckFrame.sin * lx + deckFrame.cos * lz;
+    return { x, z, y: heightAt(x, z), heading: bedDeck.heading + turn };
+  };
+  const loungers = [onDeck(-3.3, 1.3, 0.5), onDeck(-0.7, 0.3, 0.5), onDeck(1.9, -0.7, 0.5)];
+  // 누웠을 때 하늘을 가리지 않도록, 데크의 소나무는 머리맡과 입구 쪽 모서리에 둔다.
+  const deckTrunks = [onDeck(5.4, -2.4), onDeck(-5.6, -2.6), onDeck(-2.6, -3.0)];
+  const railPosts: Pose[] = [];
+  const railLine: [number, number][] = [];
+  for (let z = -DECK_DEPTH / 2; z < DECK_DEPTH / 2 - 0.01; z += 1.6) railLine.push([-DECK_WIDTH / 2, z]);
+  for (let x = -DECK_WIDTH / 2; x < DECK_WIDTH / 2 - 0.01; x += 1.625) railLine.push([x, DECK_DEPTH / 2]);
+  for (let z = DECK_DEPTH / 2; z > -DECK_DEPTH / 2 - 0.01; z -= 1.6) railLine.push([DECK_WIDTH / 2, z]);
+  for (const [lx, lz] of railLine) railPosts.push({ ...onDeck(lx, lz), y: deckFrame.top });
+  const bedRails: RailSpec[] = [];
+  for (let i = 0; i < railPosts.length - 1; i++) {
+    const a = railPosts[i];
+    const b = railPosts[i + 1];
+    for (const h of [0.5, 0.98]) {
+      bedRails.push({
+        x: (a.x + b.x) / 2,
+        y: deckFrame.top + h,
+        z: (a.z + b.z) / 2,
+        yaw: Math.atan2(b.x - a.x, b.z - a.z),
+        pitch: 0,
+        length: Math.hypot(b.x - a.x, b.z - a.z) + 0.1,
+      });
+    }
+  }
+  const bed: ForestBed = {
+    deck: bedDeck,
+    top: deckFrame.top,
+    width: DECK_WIDTH,
+    depth: DECK_DEPTH,
+    loungers,
+    trunks: deckTrunks,
+    railPosts,
+    rails: bedRails,
+  };
+
   // 출발 방향은 북쪽(타워가 보이는 쪽)으로 잡는다.
   const spawnPose = pose(F_SPAWN, 0, "along");
   const northward = Math.cos(spawnPose.heading) < 0;
@@ -450,6 +537,9 @@ export function createDullegilWorld(): DullegilWorld {
     { x: sign.x, z: sign.z, r: 3 },
     { x: deck.x, z: deck.z, r: 4.2 },
     { x: cairn.x, z: cairn.z, r: 2.6 },
+    { x: bedDeck.x, z: bedDeck.z, r: 11 },
+    { x: bedDeck.x + deckFrame.sin * 7, z: bedDeck.z + deckFrame.cos * 7, r: 8 },
+    { x: bedDeck.x - deckFrame.sin * 6, z: bedDeck.z - deckFrame.cos * 6, r: 7 },
     ...benches.map((b) => ({ x: b.x, z: b.z, r: 3.4 })),
     ...lamps.map((l) => ({ x: l.x, z: l.z, r: 1.6 })),
   ];
@@ -462,6 +552,31 @@ export function createDullegilWorld(): DullegilWorld {
 
   const trees: TreeSpec[] = [];
   const colliders: CircleCollider[] = [];
+
+  // 숲의 침대를 둘러싼 나무: 데크를 뚫고 자라는 소나무와, 계절을 느끼게 하는 단풍나무·벚나무.
+  deckTrunks.forEach((t, i) => {
+    trees.push({ x: t.x, z: t.z, y: terrainHeightAt(t.x, t.z), type: 0, scale: 1.55, tint: 0.4, lean: 0.03, heading: i * 2.1 });
+    colliders.push({ x: t.x, z: t.z, r: 0.55 });
+  });
+  const ring: [number, number, TreeSpec["type"], number][] = [
+    [-8.6, 2.2, 0, 1.4],
+    [-8.8, -2.6, 3, 1.25],
+    [-6.4, 7.4, 4, 1.3],
+    [-2.2, 9.4, 0, 1.4],
+    [2.4, 8.2, 3, 1.3],
+    [6.6, 8.6, 0, 1.4],
+    [9.2, 4.2, 4, 1.25],
+    [8.9, -1.4, 0, 1.4],
+    [-3.4, 12.6, 0, 1.6],
+    [4.6, 12.4, 4, 1.4],
+    [10.4, 9.2, 3, 1.3],
+    [-10.4, 8.4, 0, 1.5],
+  ];
+  ring.forEach(([lx, lz, type, scale], i) => {
+    const t = onDeck(lx, lz);
+    trees.push({ x: t.x, z: t.z, y: terrainHeightAt(t.x, t.z), type, scale, tint: (i * 0.37) % 1, lean: ((i % 3) - 1) * 0.04, heading: i * 1.7 });
+    colliders.push({ x: t.x, z: t.z, r: 0.42 * scale });
+  });
   for (let attempt = 0; attempt < 2900; attempt++) {
     const x = lerp(-122, 122, rng());
     const z = lerp(-110, 110, rng());
@@ -581,6 +696,17 @@ export function createDullegilWorld(): DullegilWorld {
   colliders.push({ x: deck.x, z: deck.z, r: 1.35 });
   colliders.push({ x: sign.x, z: sign.z, r: 0.55 });
   colliders.push({ x: cairn.x, z: cairn.z, r: 0.75 });
+  // 숲의 침대: 난간은 넘어갈 수 없고, 침대의자는 돌아서 다가간다.
+  for (let i = 0; i < railPosts.length - 1; i++) {
+    const a = railPosts[i];
+    const b = railPosts[i + 1];
+    for (let k = 0; k < 4; k++) colliders.push({ x: lerp(a.x, b.x, k / 4), z: lerp(a.z, b.z, k / 4), r: 0.22 });
+  }
+  for (const l of loungers) {
+    for (const along of [0.55, -0.35]) {
+      colliders.push({ x: l.x + Math.sin(l.heading) * along, z: l.z + Math.cos(l.heading) * along, r: 0.5 });
+    }
+  }
   for (const l of lamps) colliders.push({ x: l.x, z: l.z, r: 0.22 });
 
   const benchSeat = (b: Pose) => ({
@@ -589,7 +715,30 @@ export function createDullegilWorld(): DullegilWorld {
     z: b.z + Math.cos(b.heading) * 0.08,
     heading: b.heading,
   });
+  // 침대의자에 눕기. 기준점은 "다리를 곧게 폈다면 발이 닿았을 자리"다(Player가 발을 축으로 몸을 뒤로 눕힌다).
+  const bedActivities: ActivityInteractable[] = loungers.map((l, i) => ({
+    id: "forest-bed-" + (i + 1),
+    kind: "activity",
+    activity: "forest-bed",
+    label: T.bed.label,
+    exitLabel: T.exitSeat,
+    x: l.x,
+    z: l.z,
+    radius: 1.9,
+    pose: "lie",
+    recline: LOUNGER_RECLINE,
+    anchor: {
+      x: l.x + Math.sin(l.heading) * 0.68,
+      y: deckFrame.top + 0.1,
+      z: l.z + Math.cos(l.heading) * 0.68,
+      heading: l.heading,
+    },
+    // 머리맡에서 하늘과 나무를 올려다본다. 화면을 밀어 둘러볼 수 있다.
+    shot: { offset: [0, 1.3, -1.22], look: [0, 6.4, 1.1], fov: 62, yawRange: 1.25, pitchRange: 0.38 },
+  }));
+
   const interactables: Interactable[] = [
+    ...bedActivities,
     {
       id: "sign-entrance",
       kind: "sign",
@@ -705,6 +854,7 @@ export function createDullegilWorld(): DullegilWorld {
       peak: anchor(F_PEAK, 1.2, "out"),
       rest: anchor(F_REST, -1.2, "in"),
       cairn: anchor(F_CAIRN + 0.006, -2.2, "in"),
+      bed: anchor(F_BED, -2.2, "in"),
     },
   };
 
@@ -724,5 +874,6 @@ export function createDullegilWorld(): DullegilWorld {
     deck,
     sign,
     cairn,
+    bed,
   };
 }

@@ -1,0 +1,143 @@
+{
+  "_안내": "서울路 매거진의 콘텐츠 데이터입니다. 코드와 분리되어 있어 이 파일만 고치면 지역과 장소를 추가할 수 있습니다. 값이 null인 항목은 기획자가 확인한 뒤 채웁니다. 확인되지 않은 운영정보나 후기를 임의로 적지 않습니다. 작성 방법은 docs/CONTENT_GUIDE.md 를 보세요.",
+  "updatedAt": "2026-11-28",
+  "regions": [
+    {
+      "id": "huam",
+      "volume": "VOL. 01",
+      "name": "후암동",
+      "title": "남산 아래의 낭만",
+      "status": "published",
+      "placeIds": ["bawiwi", "kkumnfun"]
+    },
+    {
+      "id": "namsan",
+      "volume": "VOL. 02",
+      "name": "남산",
+      "title": "익숙한 남산의 새로운 발견",
+      "status": "published",
+      "placeIds": ["whitestone", "comfortable-namsan", "namsangol-hanok"]
+    },
+    {
+      "id": "seoul-station",
+      "volume": "VOL. 03",
+      "name": "서울역",
+      "title": "여행의 시작과 끝 사이",
+      "status": "coming-soon",
+      "placeIds": ["culture-station-284", "hanjeongseon"]
+    },
+    {
+      "id": "bukchon",
+      "volume": "VOL. 04",
+      "name": "북촌",
+      "title": "오래된 골목, 새로운 감각",
+      "status": "coming-soon",
+      "placeIds": ["bukchon-asian-museum", "seoul-donghaeng", "jeongdameun-bossam", "osulloc-bukchon", "dialogue-in-the-dark", "sool-gallery"]
+    }
+  ],
+  "places": [
+    {
+      "id": "bawiwi",
+      "name": "바위위",
+      "summary": "샌드위치와 바게트",
+      "type": null,
+      "story": null,
+      "image": null,
+      "imageAlt": null,
+      "address": null,
+      "hours": null,
+      "link": null,
+      "experience": null,
+      "accessibility": null,
+      "source": null,
+      "checkedAt": null
+    },
+    {
+      "id": "kkumnfun",
+      "name": "꿈앤펀",
+      "summary": "스테이크와 포트와인, 주민 추천 맛집",
+      "type": null,
+      "story": null,
+      "image": null,
+      "imageAlt": null,
+      "address": null,
+      "hours": null,
+      "link": null,
+      "experience": null,
+      "accessibility": null,
+      "source": null,
+      "checkedAt": null
+    },
+    {
+      "id": "whitestone",
+      "name": "화이트스톤 갤러리",
+      "summary": null,
+      "type": null,
+      "story": null,
+      "image": null,
+      "imageAlt": null,
+      "address": null,
+      "hours": null,
+      "link": null,
+      "experience": null,
+      "accessibility": null,
+      "source": null,
+      "checkedAt": null
+    },
+    {
+      "id": "comfortable-namsan",
+      "name": "콤포타블 남산",
+      "summary": null,
+      "type": null,
+      "story": null,
+      "image": null,
+      "imageAlt": null,
+      "address": null,
+      "hours": null,
+      "link": null,
+      "experience": null,
+      "accessibility": null,
+      "source": null,
+      "checkedAt": null
+    },
+    {
+      "id": "namsangol-hanok",
+      "name": "남산골한옥마을",
+      "summary": null,
+      "type": null,
+      "story": null,
+      "image": null,
+      "imageAlt": null,
+      "address": null,
+      "hours": null,
+      "link": null,
+      "experience": null,
+      "accessibility": null,
+      "source": null,
+      "checkedAt": null
+    },
+    { "id": "culture-station-284", "name": "문화역서울284", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "hanjeongseon", "name": "한정선 찹쌀떡", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "bukchon-asian-museum", "name": "북촌동양문화박물관", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "seoul-donghaeng", "name": "서울동행상회", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "jeongdameun-bossam", "name": "정담은보쌈 북촌점", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "osulloc-bukchon", "name": "오설록 북촌점", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "dialogue-in-the-dark", "name": "어둠속의 대화", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null },
+    { "id": "sool-gallery", "name": "전통주갤러리", "summary": null, "type": null, "story": null, "image": null, "imageAlt": null, "address": null, "hours": null, "link": null, "experience": null, "accessibility": null, "source": null, "checkedAt": null }
+  ],
+  "exhibitions": [
+    {
+      "id": "romance-under-namsan",
+      "title": "남산 아래의 낭만",
+      "credit": "기획 및 큐레이션: 선넘어선",
+      "requiresRegionIds": ["huam", "namsan"],
+      "status": "published",
+      "stops": [
+        { "time": "10:00", "theme": "아침의 맛", "placeId": "bawiwi", "copy": "맛있는 샌드위치와 바게트.", "image": null },
+        { "time": "13:00", "theme": "예술의 시간", "placeId": "whitestone", "copy": "현대미술과 건축이 있는 오후.", "image": null },
+        { "time": "16:00", "theme": "풍경의 여유", "placeId": "comfortable-namsan", "copy": "커피와 함께 감상하는 서울.", "image": null },
+        { "time": "19:00", "theme": "낭만의 저녁", "placeId": "kkumnfun", "copy": "스테이크와 포트와인으로 마무리하는 하루.", "image": null }
+      ]
+    }
+  ]
+}

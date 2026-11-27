@@ -20,6 +20,8 @@ export interface AvatarMotion {
   sit: number;
   /** 0 = 서 있음, 1 = 누움. */
   lie: number;
+  /** 누울 때 등이 세워진 각도. 다리는 이만큼 접혀 수평으로 놓인다. */
+  recline: number;
 }
 
 /** 흰지팡이. 본체는 언제나 흰색이고 손잡이와 끝부분의 색만 고른다. */
@@ -89,8 +91,8 @@ export function Avatar({ outfit, motion, cane }: { outfit: string; motion: RefOb
     const cos = Math.cos(m.phase);
     const swing = sin * 0.62 * walk;
 
-    if (legL.current) legL.current.rotation.x = lerp(swing, SIT_THIGH, sit);
-    if (legR.current) legR.current.rotation.x = lerp(-swing, SIT_THIGH, sit);
+    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_THIGH, sit), -m.recline, lie);
+    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_THIGH, sit), -m.recline, lie);
     if (shinL.current) shinL.current.rotation.x = lerp(Math.max(0, -cos) * 0.85 * walk, SIT_SHIN, sit);
     if (shinR.current) shinR.current.rotation.x = lerp(Math.max(0, cos) * 0.85 * walk, SIT_SHIN, sit);
 

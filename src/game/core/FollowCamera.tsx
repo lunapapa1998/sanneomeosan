@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { input } from "./input";
+import { foliageFade } from "./instancing";
 import { clamp, damp, lerp, wrapAngle } from "./math";
 import { live, useGame } from "./store";
 import type { SpaceRuntime } from "./types";
@@ -156,6 +157,8 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
       followPos.lerp(shotPos, c.blend);
       followLook.lerp(shotLook, c.blend);
     }
+    // 고정 구도에서는 가까운 나무도 온전히 보이게 한다.
+    foliageFade.value = lerp(1, 0.02, c.blend);
     camera.position.copy(followPos);
     camera.lookAt(followLook);
     live.cameraYaw = c.yaw;

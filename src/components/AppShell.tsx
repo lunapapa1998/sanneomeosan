@@ -6,7 +6,7 @@ import { useGame, type Quality } from "@/game/core/store";
 import { getSpaceInfo, getSpaceModule, isSpaceId } from "@/game/spaces/registry";
 import { EscapeFlow } from "@/features/escape/EscapeFlow";
 import { Journey } from "@/features/journey/Journey";
-import { SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
+import { resumeTarget, SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
 import { useJournal } from "@/lib/journal";
 import { detectWebGL, isCoarsePointer, type WebGLStatus } from "@/lib/webgl";
 import { EntryScreen } from "./EntryScreen";
@@ -77,6 +77,9 @@ export default function AppShell() {
     if (isCoarsePointer()) game.setTouch(true);
     if (isSpaceId(client.space)) game.enterSpace(client.space);
     if (client.open === "escape" || client.open === "seoullo" || client.open === "journey") game.openOverlay(client.open);
+    // 외부 신고 채널에 다녀온 뒤 다시 열렸다면, 쓰던 참여 기록 화면으로 바로 돌아간다.
+    const resume = resumeTarget();
+    if (resume) game.openOverlay("seoullo", resume);
   }, []);
 
   if (!env) return <div className="stage" aria-busy="true" />;

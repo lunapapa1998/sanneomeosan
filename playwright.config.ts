@@ -15,7 +15,10 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     channel: "chrome",
-    launchOptions: { args: ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=d3d11"] },
+    // 가짜 카메라 장치: 권한을 준 테스트에서는 시험용 영상이 나오고, 주지 않은 테스트에서는 거부된다.
+    launchOptions: {
+      args: ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=d3d11", "--use-fake-device-for-media-stream"],
+    },
     trace: "retain-on-failure",
   },
   projects: [

@@ -165,6 +165,7 @@ function useBackdropMeshes() {
 
 function Clouds() {
   const group = useRef<THREE.Group>(null);
+  const overhead = useRef<THREE.Group>(null);
   const clouds = useMemo(() => {
     const rng = mulberry32(99);
     const geo = bakeFaceColors(new THREE.IcosahedronGeometry(1, 0), (_c, n, o) => {
@@ -191,29 +192,59 @@ function Clouds() {
         });
       }
     }
-    return buildInstanced(geo, mat, puffs, (p, _i, d) => {
+    // 머리 위를 지나는 구름: 숲의 침대에 누웠을 때 하늘에 움직임이 보이도록.
+    const high: typeof puffs = [];
+    for (let i = 0; i < 6; i++) {
+      const cx = lerp(-190, 190, rng());
+      const cz = lerp(-150, 150, rng());
+      const size = lerp(13, 22, rng());
+      const count = 3 + Math.floor(rng() * 2);
+      for (let q = 0; q < count; q++) {
+        high.push({
+          x: cx + (q - count / 2) * size * 0.8,
+          y: lerp(150, 185, rng()),
+          z: cz + (rng() - 0.5) * size * 0.6,
+          sx: size * lerp(0.75, 1.2, rng()),
+          sy: size * lerp(0.28, 0.4, rng()),
+          sz: size * lerp(0.6, 0.9, rng()),
+        });
+      }
+    }
+    const place = (p: (typeof puffs)[number], _i: number, d: THREE.Object3D) => {
       d.position.set(p.x, p.y, p.z);
       d.scale.set(p.sx, p.sy, p.sz);
-    });
+    };
+    return { far: buildInstanced(geo, mat, puffs, place), high: buildInstanced(geo, mat, high, place) };
   }, []);
 
   useEffect(
     () => () => {
-      clouds.geometry.dispose();
-      (clouds.material as THREE.Material).dispose();
-      clouds.dispose();
+      clouds.far.geometry.dispose();
+      (clouds.far.material as THREE.Material).dispose();
+      clouds.far.dispose();
+      clouds.high.dispose();
     },
     [clouds],
   );
 
   useFrame((_, dt) => {
     if (group.current) group.current.rotation.y += dt * 0.0035;
+    if (overhead.current) {
+      // 바람을 따라 한쪽으로 흘러가다가, 멀어지면 반대편에서 다시 들어온다.
+      overhead.current.position.x += dt * 2.4;
+      if (overhead.current.position.x > 260) overhead.current.position.x = -260;
+    }
   });
 
   return (
-    <group ref={group}>
-      <primitive object={clouds} />
-    </group>
+    <>
+      <group ref={group}>
+        <primitive object={clouds.far} />
+      </group>
+      <group ref={overhead}>
+        <primitive object={clouds.high} />
+      </group>
+    </>
   );
 }
 

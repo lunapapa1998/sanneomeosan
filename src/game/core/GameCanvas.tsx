@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { useJournal } from "@/lib/journal";
@@ -40,6 +40,15 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
   // 동반 수단(흰지팡이·안내견)은 남산 너머의 길에서만 함께한다.
   const companion = spaceId === "beyond" ? journalCompanion : null;
 
+  // 공간을 옮기면 이전 무대는 일부러 정리된다. 그때 생기는 "화면 연결 끊김" 신호는 고장이 아니다.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     useGame.getState().setActions(space.actions ?? {});
     ambience.setScene(space.ambience);
@@ -60,7 +69,7 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
       onCreated={({ gl }) => {
         gl.domElement.addEventListener("webglcontextlost", (event) => {
           event.preventDefault();
-          onContextLost();
+          if (alive.current && gl.domElement.isConnected) onContextLost();
         });
       }}
     >

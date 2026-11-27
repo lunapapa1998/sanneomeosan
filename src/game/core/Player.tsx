@@ -26,7 +26,7 @@ type Pose = ActivityInteractable["pose"];
  */
 export function Player({ runtime, companion }: { runtime: SpaceRuntime; companion?: Companion | null }) {
   const group = useRef<THREE.Group>(null);
-  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0 });
+  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0 });
   const body = useRef({ x: 0, y: 0, z: 0, heading: 0, vx: 0, vz: 0, heldFor: 0, recline: 0 });
   const move = useRef({ x: 0, y: 0 });
   const spot = useRef<XZ>({ x: 0, z: 0 });
@@ -81,6 +81,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
       groundY = pose === "sit" ? anchor.y - SEAT_OFFSET : anchor.y;
       if (snap) b.y = groundY;
       b.recline = activity?.recline ?? 0;
+      m.recline = b.recline;
       // 걸으려고 하면 자연스럽게 일어난다(잠긴 활동은 store가 걸러 낸다).
       if (b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) game.standUp();
     } else {

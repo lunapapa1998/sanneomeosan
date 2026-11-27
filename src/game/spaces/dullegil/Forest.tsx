@@ -23,6 +23,12 @@ const CONIFER_DARK = new THREE.Color("#3C6349");
 const CONIFER_LIGHT = new THREE.Color("#4F7C58");
 const TRUNK_PINE = new THREE.Color("#96624B");
 const TRUNK_LEAF = new THREE.Color("#7A6450");
+// 계절을 느끼게 하는 나무: 붉은 단풍나무와 연분홍 벚나무. 숲의 침대 둘레에만 심는다.
+const MAPLE_A = new THREE.Color("#C8553D");
+const MAPLE_B = new THREE.Color("#E08A4A");
+const CHERRY_A = new THREE.Color("#F1C9D2");
+const CHERRY_B = new THREE.Color("#E8AEBF");
+const TRUNK_DARK = new THREE.Color("#5E4A44");
 
 function placePart(part: Part, dummy: THREE.Object3D, treeMatrix: THREE.Matrix4, local: THREE.Matrix4) {
   const t = part.tree;
@@ -65,6 +71,15 @@ export function Forest({ world }: { world: DullegilWorld }) {
         if (tree.scale > 1.2) {
           blobs.push({ tree, local: [-0.7, 3.0, -0.45], scale: [1.0, 0.92, 1.0], color: c, spin: spin + 2 });
         }
+      } else if (tree.type === 3 || tree.type === 4) {
+        trunks.push({ tree, local: [0, 0, 0], scale: [0.2, 3.1, 0.2], color: TRUNK_DARK, spin: 0 });
+        const a = tree.type === 3 ? MAPLE_A : CHERRY_A;
+        const b = tree.type === 3 ? MAPLE_B : CHERRY_B;
+        const c = tmp.copy(a).lerp(b, tree.tint).clone();
+        const c2 = tmp.copy(a).lerp(b, 1 - tree.tint).clone();
+        blobs.push({ tree, local: [0, 3.9, 0], scale: [1.95, 1.15, 1.95], color: c, spin });
+        blobs.push({ tree, local: [0.85, 3.35, 0.35], scale: [1.22, 0.88, 1.22], color: c2, spin: spin + 1 });
+        blobs.push({ tree, local: [-0.75, 3.45, -0.45], scale: [1.12, 0.84, 1.12], color: c, spin: spin + 2 });
       } else {
         trunks.push({ tree, local: [0, 0, 0], scale: [0.17, 1.4, 0.17], color: TRUNK_LEAF, spin: 0 });
         const c = tmp.copy(CONIFER_DARK).lerp(CONIFER_LIGHT, tree.tint).clone();
@@ -88,7 +103,8 @@ export function Forest({ world }: { world: DullegilWorld }) {
     coneGeo.translate(0, 0.5, 0);
 
     const trunkMat = new THREE.MeshLambertMaterial({ flatShading: true });
-    const blobMat = new THREE.MeshLambertMaterial({ flatShading: true });
+    // 잎은 빛이 조금 비쳐 들기 때문에 아랫면도 새까맣지 않다. 은은한 자체 밝기로 흉내 낸다.
+    const blobMat = new THREE.MeshLambertMaterial({ flatShading: true, emissive: "#2E5233", emissiveIntensity: 0.3 });
     const coneMat = new THREE.MeshLambertMaterial({ flatShading: true });
     enhanceFoliage(trunkMat, { fadeNear: 5, fadeFar: 7 });
     enhanceFoliage(blobMat, { sway: 0.03, fadeNear: 5, fadeFar: 7 });

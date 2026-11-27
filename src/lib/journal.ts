@@ -108,6 +108,31 @@ export interface Invitation {
   district: string;
 }
 
+/** 서울路의 발자취: 발행된 장소에 남기는 방문 경험과 접근성 메모. 이 기기에만 저장되고 공개되지 않는다. */
+export interface Footprint {
+  id: string;
+  placeId: string;
+  /** 방문 날짜(YYYY-MM-DD). */
+  visitedOn: string;
+  /** 문화 및 미식 경험 */
+  culture: string;
+  /** 안내견 동반 경험 */
+  guideDog: string;
+  /** 출입구 및 이동환경 */
+  entrance: string;
+  /** 예약 편의 */
+  booking: string;
+  /** 직원의 안내와 환대 */
+  hospitality: string;
+  /** 개선되었으면 하는 부분 */
+  improve: string;
+  /** 자유 메모 */
+  memo: string;
+  updatedAt: string;
+}
+
+export type FootprintInput = Omit<Footprint, "id" | "updatedAt">;
+
 export interface JournalData {
   meditations: MeditationLog[];
   studies: StudyLog[];
@@ -120,6 +145,7 @@ export interface JournalData {
   tutorialFound: string[];
   records: SeoulloRecord[];
   invitations: Invitation[];
+  footprints: Footprint[];
 }
 
 const EMPTY: JournalData = {
@@ -132,6 +158,7 @@ const EMPTY: JournalData = {
   tutorialFound: [],
   records: [],
   invitations: [],
+  footprints: [],
 };
 
 export type JournalMode = "real" | "demo";
@@ -165,6 +192,7 @@ function sanitize(raw: unknown): JournalData {
     tutorialFound: Array.isArray(r.tutorialFound) ? r.tutorialFound.filter((v): v is string => typeof v === "string") : [],
     records: list<SeoulloRecord>(r.records),
     invitations: list<Invitation>(r.invitations),
+    footprints: list<Footprint>(r.footprints),
   };
 }
 
@@ -216,6 +244,10 @@ interface JournalState extends JournalData {
   removeRecord: (id: string) => void;
   addInvitation: (invitation: Invitation) => void;
 
+  /** 발자취를 새로 남기거나(id 없음) 고친다(id 있음). */
+  saveFootprint: (input: FootprintInput, id?: string) => Footprint;
+  removeFootprint: (id: string) => void;
+
   /** 이 기기에 저장된 기록을 모두 지운다(현재 모드만). */
   clearAll: () => void;
 }
@@ -231,6 +263,7 @@ function pick(state: JournalState): JournalData {
     tutorialFound: state.tutorialFound,
     records: state.records,
     invitations: state.invitations,
+    footprints: state.footprints,
   };
 }
 
@@ -336,6 +369,27 @@ export const useJournal = create<JournalState>((set, get) => {
         records: get().records.map((r) => (r.id === invitation.recordId ? { ...r, invitationId: invitation.id } : r)),
       });
     },
+
+    saveFootprint: (input, id) => {
+      const clean = (v: string) => clip(v, 400).trim();
+      const footprint: Footprint = {
+        id: id ?? newId("foot"),
+        placeId: input.placeId,
+        visitedOn: clip(input.visitedOn, 10),
+        culture: clean(input.culture),
+        guideDog: clean(input.guideDog),
+        entrance: clean(input.entrance),
+        booking: clean(input.booking),
+        hospitality: clean(input.hospitality),
+        improve: clean(input.improve),
+        memo: clean(input.memo),
+        updatedAt: new Date().toISOString(),
+      };
+      const others = get().footprints.filter((f) => f.id !== footprint.id);
+      commit({ footprints: [footprint, ...others].slice(0, 300) });
+      return footprint;
+    },
+    removeFootprint: (id) => commit({ footprints: get().footprints.filter((f) => f.id !== id) }),
 
     clearAll: () => {
       try {

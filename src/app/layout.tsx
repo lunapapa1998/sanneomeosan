@@ -3,6 +3,7 @@ import { Gowun_Dodum, Hahmlet } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 import "./features.css";
+import "./seoullo.css";
 
 // 제목은 문학적인 명조 계열, 본문은 부드러운 돋움 계열.
 const display = Hahmlet({
