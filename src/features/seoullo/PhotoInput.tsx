@@ -23,6 +23,8 @@ export function PhotoInput({ recordId, hasPhoto, altText, onPhoto, onAltText }: 
   const [camera, setCamera] = useState<CameraState>("off");
   const [preview, setPreview] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  // 카메라 화면이 실제로 나오기 전에는 찍을 수 없다(빈 화면이 찍히거나 아무 일도 일어나지 않는 것을 막는다).
+  const [videoReady, setVideoReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
 
@@ -57,6 +59,7 @@ export function PhotoInput({ recordId, hasPhoto, altText, onPhoto, onAltText }: 
       return;
     }
     setCamera("starting");
+    setVideoReady(false);
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       stream.current = media;
@@ -122,10 +125,10 @@ export function PhotoInput({ recordId, hasPhoto, altText, onPhoto, onAltText }: 
         </figure>
       ) : camera === "live" ? (
         <div className="photo-live">
-          <video ref={video} playsInline muted aria-label="카메라 화면" />
+          <video ref={video} playsInline muted aria-label="카메라 화면" onLoadedData={() => setVideoReady(true)} />
           <div className="row">
-            <button type="button" className="button-primary is-small" onClick={capture}>
-              지금 화면 찍기
+            <button type="button" className="button-primary is-small" onClick={capture} disabled={!videoReady}>
+              {videoReady ? "지금 화면 찍기" : "카메라 준비 중"}
             </button>
             <button
               type="button"
