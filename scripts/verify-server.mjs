@@ -142,6 +142,17 @@ try {
   check("승인 뒤에는 다른 여행자에게 보인다", feedB2.body.posts.some((p) => p.id === lockId && !p.mine && p.status === undefined));
   check("익명 번호 없이도 공개된 것은 읽을 수 있다", (await api("/api/travel/posts?kind=lock", null)).body.posts.some((p) => p.id === lockId));
 
+  // 공개된 글이라도 표를 직접 읽을 수는 없어야 한다(서버 이력 20261128073704_sanneomeosan_server_only_post_reads).
+  // 읽기는 서버 경로만 하고, 서버 경로는 글쓴이 번호를 빼고 내어 준다.
+  const blocked = (result) => !!result.error && (result.data ?? []).length === 0;
+  const readOther = await b.client.from("travel_posts").select("id,author_id").eq("id", lockId);
+  check("공개된 글도 다른 여행자가 표에서 직접 읽을 수 없다", blocked(readOther), readOther.error?.code ?? `오류 없음, ${(readOther.data ?? []).length}줄`);
+  const readOwn = await a.client.from("travel_posts").select("id,author_id").eq("id", lockId);
+  check("건넨 사람도 자기 글을 표에서 직접 읽을 수 없다", blocked(readOwn), readOwn.error?.code ?? `오류 없음, ${(readOwn.data ?? []).length}줄`);
+  const visitor = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const readAnon = await visitor.from("travel_posts").select("id").limit(1);
+  check("로그인하지 않은 방문자도 표를 직접 읽을 수 없다", blocked(readAnon), readAnon.error?.code ?? `오류 없음, ${(readAnon.data ?? []).length}줄`);
+
   console.log("\n[3] 신고와 공개 중단");
   check("신고를 받는다", (await api(`/api/travel/posts/${lockId}/report`, b.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "점검용 신고" }) })).status === 200);
   check("같은 신고를 두 번 해도 오류가 아니다", (await api(`/api/travel/posts/${lockId}/report`, b.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "점검용 신고" }) })).status === 200);
