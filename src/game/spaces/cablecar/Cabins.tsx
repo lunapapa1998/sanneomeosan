@@ -122,8 +122,8 @@ function Cabin({
         {assets.pieces.map((piece, i) => (
           <mesh key={i} geometry={piece.geometry} material={piece.material} castShadow receiveShadow={piece.receive} />
         ))}
-        {/* 가운데 기둥 안쪽, 눈높이 조금 아래. 창은 그대로 뚫려 있다. */}
-        {framed && sharedContentOn() && <CabinFrame position={[-HW + 0.1, CABIN.wall + 0.62, 0]} rotationY={Math.PI / 2} />}
+        {/* 허리 높이 벽의 안쪽에 건다. 창은 그대로 뚫려 있어 풍경을 가리지 않는다. */}
+        {framed && sharedContentOn() && <CabinFrame position={[-HW + 0.1, CABIN.wall * 0.5 + 0.02, 0]} rotationY={Math.PI / 2} />}
         {GATES.map((gate, i) => (
           <group
             key={i}

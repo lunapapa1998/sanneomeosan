@@ -1,10 +1,43 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 /**
  * 함께 걷기: 서로 다른 두 브라우저 세션이 같은 공간에서 서로를 본다.
  * 실제 서버에 익명 여행자 두 명이 잠깐 접속한다(?server=on). 그래서 이 파일은 한 번에 두 세션만 만든다.
  * 다른 자동 점검은 서버에 접속하지 않는다(serverAvailable 참고).
  */
+
+function env(name: string): string {
+  try {
+    const line = readFileSync(".env.local", "utf8")
+      .split(/\r?\n/)
+      .find((l) => l.startsWith(`${name}=`));
+    return line ? line.slice(name.length + 1).trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+/** 점검이 만든 익명 여행자는 끝나면 서버에서 지운다(비밀 키가 있을 때만). */
+const made: string[] = [];
+async function remember(page: Page) {
+  const id = await page.evaluate(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem("sanneomeosan:v1:auth") ?? "{}").user?.id ?? null;
+    } catch {
+      return null;
+    }
+  });
+  if (id) made.push(id);
+}
+test.afterAll(async () => {
+  const url = env("NEXT_PUBLIC_SUPABASE_URL");
+  const secret = env("SUPABASE_SECRET_KEY");
+  if (!url || !secret) return;
+  const service = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+  for (const id of made) await service.auth.admin.deleteUser(id);
+});
 
 async function traveler(browser: Browser, name: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1100, height: 720 } });
@@ -58,6 +91,8 @@ test("두 여행자가 같은 공간에서 서로 보이고, 한 명이 떠나�
   await expect(b.locator(".hud-place-name")).toHaveText("남산도서관");
   await expect(a.locator(".hud-together")).toHaveCount(0, { timeout: 30_000 });
 
+  await remember(a);
+  await remember(b);
   await a.context().close();
   await b.context().close();
 });

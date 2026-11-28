@@ -49,8 +49,9 @@ export function ForestSounds() {
   const name = (p: TravelPost) => [categoryName(p.category), p.area].filter(Boolean).join(", ");
 
   return (
-    <fieldset className="forest-sounds">
-      <legend>오늘은 어떤 숲에 머물까요?</legend>
+    // 누워서 쉬는 화면을 가리지 않도록 접어 두고, 고르고 싶을 때만 편다.
+    <details className="forest-sounds">
+      <summary>오늘은 어떤 숲에 머물까요?</summary>
       <label className="forest-sound">
         <input type="radio" name="forest-sound" checked={!playing} onChange={() => setChosen(null)} />
         <span>
@@ -61,13 +62,13 @@ export function ForestSounds() {
         <label key={p.id} className="forest-sound">
           <input type="radio" name="forest-sound" checked={chosen === p.id} onChange={() => setChosen(p.id)} />
           <span>
-            {name(p)} <small>{p.nickname} 여행자가 남산에서 녹음해 건넨 소리</small>
+            {name(p)} <small>{p.nickname} 님이 남산에서 녹음해 건넨 소리</small>
           </span>
         </label>
       ))}
       {playing?.audioUrl && <SoundPlayer key={playing.id} src={playing.audioUrl} seconds={playing.audioSeconds} label={`${playing.nickname}의 녹음`} loopByDefault />}
       {list && recordings.length === 0 && <p className="note">아직 여행자가 건넨 숲의 소리가 없어요. 숲의 관찰소에서 처음으로 건넬 수 있습니다.</p>}
-    </fieldset>
+    </details>
   );
 }
 

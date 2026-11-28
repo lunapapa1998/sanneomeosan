@@ -167,7 +167,7 @@ const FRAME_EVERY = 7;
 
 /**
  * 케이블카 객실의 작은 액자. 여행자들이 건넨 최근 남산 사진을 차례로 보여 준다.
- * 도착한 사진이 없으면 빈 액자로 둔다. 기둥에 걸어 창밖 풍경을 가리지 않는다.
+ * 도착한 사진이 없으면 빈 액자로 둔다. 허리 높이 벽 안쪽에 걸어 창밖 풍경을 가리지 않는다.
  */
 export function CabinFrame({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
   const list = useFeed((s) => s.lists.postcard);
@@ -221,6 +221,8 @@ export function CabinFrame({ position, rotationY }: { position: [number, number,
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
+      {/* 서서 내려다보는 눈에 잘 들어오도록 위쪽을 조금 뒤로 젖힌다. */}
+      <group rotation={[-0.22, 0, 0]}>
       <mesh>
         <boxGeometry args={[0.5, 0.4, 0.035]} />
         <meshLambertMaterial color={WOOD_DARK} flatShading />
@@ -229,6 +231,7 @@ export function CabinFrame({ position, rotationY }: { position: [number, number,
         <planeGeometry args={[0.43, 0.33]} />
         <meshBasicMaterial ref={picture} color={IVORY} toneMapped={false} />
       </mesh>
+      </group>
     </group>
   );
 }

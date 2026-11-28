@@ -392,6 +392,12 @@
 }
 
 /* 엽서 */
+.scrim.is-fixed {
+  position: fixed;
+  z-index: 60;
+  overflow-y: auto;
+}
+
 .postcard {
   position: relative;
   display: grid;
@@ -570,19 +576,17 @@
 
 /* 숲의 침대: 어떤 소리를 들을지 고르기 */
 .forest-sounds {
-  display: grid;
-  gap: 0.45rem;
-  min-width: 0;
   margin: 0.6rem 0;
-  padding: 0;
-  border: 0;
 }
 
-.forest-sounds legend {
-  padding: 0;
-  margin-bottom: 0.3rem;
+.forest-sounds summary {
   font-family: var(--round);
   color: #345443;
+  cursor: pointer;
+}
+
+.forest-sounds > :not(summary) {
+  margin-top: 0.5rem;
 }
 
 .forest-sound {

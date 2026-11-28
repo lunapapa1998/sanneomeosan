@@ -23,24 +23,22 @@
 
 ## 지금 하는 일
 
-- 2026-11-28: 기획자가 산넘어산 전용 Supabase(`lrugxexfyaipwmnwjsdq`)를 만들고 표·저장소·권한을 적용함(이력: `supabase/migrations/`). 다시 실행하지 않는다. 이 도구의 Supabase MCP는 그 프로젝트에 권한이 없으므로 쓰지 않는다(공개 키와 서버 비밀 키로만 접근).
-- **D단계: 코드는 다 썼고 커밋함(`3be38a2`, `f49e75c`). 실제 서버 검증만 남음.** 운영 주소에는 `NEXT_PUBLIC_SHARED_CONTENT` 를 넣지 않아 숨겨져 있다(로컬 `.env.local` 에는 on). 서버 비밀 키 `SUPABASE_SECRET_KEY` 가 `.env.local` 에 들어오면 아래 순서로 한다.
-  1. `node scripts/verify-server.mjs` (권한, 등록, 검수, 신고, 사진 EXIF 제거, 소리 길이, 삭제, 31일째 만료 정리, 실패 재처리). 실패하면 `src/server/travel.ts` 를 고친다
-  2. `npx playwright test tests/shared.spec.ts --project=pc` (브라우저로 자물쇠·숲의 발견·관리자 화면)
-  3. `node scripts/admin-account.mjs` (관리자 계정 생성, `.admin-login.txt` 에 기록)
-  4. Vercel에 비밀 키 등록: `grep "^SUPABASE_SECRET_KEY=" .env.local | cut -d= -f2- | tr -d '
-' | npx vercel env add SUPABASE_SECRET_KEY production` (공개 주소·공개 키·CRON_SECRET 은 이미 등록함)
-  5. Vercel에 스위치 등록: `printf on | npx vercel env add NEXT_PUBLIC_SHARED_CONTENT production`
-  6. 화면 캡처(공동 콘텐츠 네 화면, 관리자 화면, 엽서), 전체 회귀, 커밋, 배포, 배포판에서 `tests/together.spec.ts` 와 정리 경로(비밀 값 없이 403) 확인
-  7. 기록 마무리: QA 11절의 "미실시"를 결과로 바꾸기, README 표, 위임 로그 9, DESIGN_REVIEW(새 화면)
-- D단계 파일: `src/lib/travel.ts`(공통 규칙), `src/server/`(supabase, media, travel), `src/app/api/travel/`(경로 7개), `src/features/shared/`(api, media, Sound, SharedScreen, Entry, props3d), `src/features/admin/AdminScreen.tsx`, `src/app/admin/page.tsx`, `src/app/shared.css`, `vercel.json`(하루 한 번 정리), `scripts/admin-account.mjs`, `scripts/verify-server.mjs`, `tests/shared.spec.ts`
-- 자동 점검 브라우저는 서버에 접속하지 않는다. 서버를 쓰는 점검만 주소에 `?server=on` 을 붙인다.
+- 2026-11-28: 기획자가 산넘어산 전용 Supabase(`lrugxexfyaipwmnwjsdq`)를 만들고 표·저장소·권한을 적용함(이력: `supabase/migrations/`). 다시 실행하지 않는다. 이 도구의 Supabase MCP는 그 프로젝트에 권한이 없으므로 쓰지 않는다(공개 키와 서버 비밀 키로만 접근). 비밀 키는 `.env.local` 과 Vercel(운영)에 들어 있다.
+- **C·D단계 코드와 검증 완료.** 서버 검증 44건 가운데 43건 통과, 브라우저 점검 2건 통과, 전체 회귀 69건 통과. 관리자 계정 생성함(`.admin-login.txt`).
+- **남은 한 가지: 서버의 만료 기간이 7일(받은 SQL은 30일).** 기획자에게 SQL을 전달함(DECISIONS C27). 적용되면 아래 순서로 공동 콘텐츠를 운영 주소에 연다.
+  1. `node scripts/verify-server.mjs` → 44건 모두 통과인지 확인
+  2. `printf on | npx vercel env add NEXT_PUBLIC_SHARED_CONTENT production`
+  3. `bash scripts/deploy-committed.sh` (환경 변수는 빌드 때 들어가므로 다시 배포해야 한다)
+  4. 운영 주소 확인: 네 공간의 행동 메뉴에 숲의 발견·여행자의 책갈피·우리가 남긴 마음·사진 우체통이 보이는지, `/api/travel/posts?kind=lock` 200, `/api/travel/cleanup` 403, `/admin` 로그인
+  5. QA 11절·README 표·위임 로그 9의 "숨겨 둠"을 "열었음"으로 고치기
+- 자동 점검 브라우저는 서버에 접속하지 않는다. 서버를 쓰는 점검만 주소에 `?server=on` 을 붙이고, 만든 익명 계정은 끝나면 스스로 지운다.
+- D단계 파일: `src/lib/travel.ts`, `src/server/`, `src/app/api/travel/`, `src/features/shared/`, `src/features/admin/`, `src/app/admin/`, `src/app/shared.css`, `vercel.json`, `scripts/{admin-account,verify-server,capture-shared,review-shared}.mjs`, `tests/shared.spec.ts`
 
 ## 다음 할 일 (순서대로)
 
 1. (완료) B 나머지. 남은 것은 엽서 소품 하나이며 D단계의 엽서 감상과 함께 만든다(DECISIONS B61)
 2. (완료) C: Supabase 연결 → 익명 인증 → 공간별 실시간 연결 → 다른 여행자 그리기 → 더보기의 "함께 여행하는 사람들"
-3. D: (코드 완료, 서버 검증 대기) 숲의 발견(녹음 30초) · 여행자의 책갈피 · 공개 자물쇠 · 사진 우체통과 케이블카 액자 · 관리자 화면 · 30일 자동 삭제
+3. (완료, 운영 공개만 대기) D: 숲의 발견(녹음 30초) · 여행자의 책갈피 · 공개 자물쇠 · 사진 우체통과 케이블카 액자 · 관리자 화면 · 만료 정리
 4. B의 사진 부분: 전망대·케이블카의 실제 풍경, "지금, 서울"(외부 의존성 C18, C19)
 5. 최종: 전체 회귀 1회, 빌드, 커밋, 배포, 최종 보고
 
@@ -48,7 +46,7 @@
 
 | 무엇 | 왜 | 없으면 |
 |---|---|---|
-| Supabase 비밀 키(`SUPABASE_SECRET_KEY`)를 `.env.local` 에 | D단계의 등록·검수·삭제는 서버만 쓸 수 있다 | 공동 콘텐츠를 검증·배포할 수 없다(가짜로 채우지 않는다) |
+| 서버의 만료 기간을 30일로 고치기(DECISIONS C27의 SQL) | 지금은 7일로 매겨져 화면의 "30일" 안내와 다르다 | 공동 콘텐츠를 운영 주소에 열지 않는다 |
 | 로고 개별 원본(투명 배경) | 보드에서 잘라 쓰면 해상도가 낮다 | 보드에서 자른 것으로 임시 연결 |
 | 서울시 SEOUL MY SOUL 공식 원본과 이용 조건 | 티셔츠 등판 | 등판을 비워 둔다 |
 | 이용 허락이 확인된 서울 야경·케이블카 풍경 사진 | 전망대·케이블카의 실제 풍경 | 지금의 3D 풍경 유지 |
@@ -58,8 +56,7 @@
 ## 검증 결과 (5차)
 
 - 타입 검사, 규칙 검사, 빌드: 통과
-- 전체 자동 점검(회귀): 67건 통과, 2건 건너뜀(서버 비밀 키가 필요한 `tests/shared.spec.ts`). 휴대전화 흉내는 실제 기기 점검이 아니다
-- C단계: `tests/together.spec.ts` 2건을 로컬과 운영 주소 양쪽에서 통과(실제 서버, 독립된 두 세션)
-- D단계: 실제 서버 검증 미실시(비밀 키 대기). 화면 모양만 샘플 응답으로 확인
+- 전체 자동 점검(회귀): 69건 모두 통과(실제 서버를 쓰는 함께 걷기 2건, 공동 콘텐츠 2건 포함). 휴대전화 흉내는 실제 기기 점검이 아니다
+- 서버 검증(`scripts/verify-server.mjs`): 44건 가운데 43건 통과. 실패 1건은 서버의 만료 기간(7일, 받은 SQL은 30일)
 - 실제 휴대전화: 미실시 (안내는 `docs/DEVICE_TEST.md` 의 "5차에서 새로 볼 것"과 9-1~9-11)
-- 마지막 배포: `f49e75c` 을 2026-11-28에 운영 주소로 배포. 운영 주소 대상 점검 15/15 통과(기본 흐름 13 + 함께 걷기 2), 공동 콘텐츠는 숨겨져 있음, `/review/bawiwi.jpg` 는 404
+- 마지막 배포: 아래 "마지막 배포 커밋" 참고. 공동 콘텐츠는 운영 주소에서 숨겨져 있음

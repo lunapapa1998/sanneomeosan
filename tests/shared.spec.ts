@@ -75,7 +75,7 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   await a.getByLabel(/자물쇠에 적을 마음/).fill(message);
   // 동의 표시 없이는 건넬 수 없다.
   await a.getByRole("button", { name: "자물쇠 걸기" }).last().click();
-  await expect(a.getByRole("alert")).toContainText("확인 사항에 표시");
+  await expect(a.locator(".shared-error")).toContainText("확인 사항에 표시");
   await a.getByLabel(/공개하는 데 동의/).check();
   await a.getByRole("button", { name: "자물쇠 걸기" }).last().click();
   const mine = a.locator(".shared-card", { hasText: message });

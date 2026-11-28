@@ -186,14 +186,20 @@ try {
     check("지우면 표의 줄과 소리 파일이 함께 없어진다", !(await exists(findId)) && (await folder(findId)) === 0);
   }
 
-  const later = new Date(Date.now() + 31 * 86400_000).toISOString();
   check("비밀 값 없이는 정리를 돌릴 수 없다", (await api("/api/travel/cleanup", null)).status === 403);
+  const later = new Date(Date.now() + 31 * 86400_000).toISOString();
   if (cardId) {
+    // 서버가 실제로 매긴 만료일을 읽어, 그 하루 전과 하루 뒤를 기준으로 정리를 돌려 본다.
+    const row = (await service.from("travel_posts").select("created_at,expires_at").eq("id", cardId).single()).data;
+    const keptDays = (Date.parse(row.expires_at) - Date.parse(row.created_at)) / 86400_000;
+    check("사진 게시물의 만료일이 건넨 날부터 30일 뒤다", Math.abs(keptDays - 30) < 0.01, `서버가 매긴 보존 기간: ${keptDays.toFixed(2)}일`);
+    const dayBefore = new Date(Date.parse(row.expires_at) - 86400_000).toISOString();
+    const dayAfter = new Date(Date.parse(row.expires_at) + 86400_000).toISOString();
     const before = await folder(cardId);
-    const early = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(new Date(Date.now() + 29 * 86400_000).toISOString())}`, cron);
-    check("29일째에는 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(cardId)));
-    const run = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(later)}`, cron);
-    check("31일째의 정리가 만료된 사진 게시물을 찾아 지운다", run.status === 200 && run.body.removed === 1, JSON.stringify(run.body));
+    const early = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(dayBefore)}`, cron);
+    check("만료 하루 전을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(cardId)), JSON.stringify(early.body));
+    const run = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(dayAfter)}`, cron);
+    check("만료 하루 뒤를 기준으로 한 정리가 만료된 사진 게시물을 찾아 지운다", run.status === 200 && run.body.removed === 1, JSON.stringify(run.body));
     check("표의 줄과 사진·썸네일 파일이 함께 없어진다", before === 2 && !(await exists(cardId)) && (await folder(cardId)) === 0, `정리 전 파일 ${before}개`);
   }
   if (lockId) {

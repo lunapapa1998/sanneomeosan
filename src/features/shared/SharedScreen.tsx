@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { live, useGame } from "@/game/core/store";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
 import {
@@ -199,8 +200,9 @@ export function PostcardView({ post, onClose, onNext }: { post: TravelPost; onCl
     };
   }, [onClose]);
 
-  return (
-    <div className="scrim is-soft" onClick={onClose}>
+  // 긴 목록을 내려 보던 중이거나 작은 탑승 화면 안에서 열어도 화면 한가운데에 뜨도록, 문서 맨 바깥에 그린다.
+  return createPortal(
+    <div className="scrim is-soft is-fixed" onClick={onClose}>
       <div ref={ref} className="postcard" role="dialog" aria-modal="true" aria-label={`${post.nickname}의 엽서`} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         {/* 서버가 잠깐만 내어 주는 주소라 일반 img 를 쓴다. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -229,7 +231,8 @@ export function PostcardView({ post, onClose, onNext }: { post: TravelPost; onCl
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
