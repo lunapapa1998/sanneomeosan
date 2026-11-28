@@ -5,7 +5,7 @@
 - 기준 지시: `prompts/05_final_service_completion.md` (5차 FINAL + 토큰 관리 추가 지시)
 - 참고 자료: `sanneomeosan_5th_FINAL_assets/` (저장소와 배포에 넣지 않음. `.gitignore` 처리)
 - 배포: 커밋 후 `bash scripts/deploy-committed.sh`. **미완성 단계는 배포하지 않는다.**
-- 마지막 배포 커밋: `a063596` (A단계, B단계 중 서버·사진이 필요 없는 부분, C단계, D단계. D단계의 화면은 스위치로 숨김, 서버 경로는 동작)
+- 마지막 배포 커밋: `51d8cdb` (A단계, B단계 중 서버·사진이 필요 없는 부분, C단계, D단계. 공동 콘텐츠 공개)
 
 ## 완료
 
@@ -23,22 +23,20 @@
 
 ## 지금 하는 일
 
-- 2026-11-28: 기획자가 산넘어산 전용 Supabase(`lrugxexfyaipwmnwjsdq`)를 만들고 표·저장소·권한을 적용함(이력: `supabase/migrations/`). 다시 실행하지 않는다. 이 도구의 Supabase MCP는 그 프로젝트에 권한이 없으므로 쓰지 않는다(공개 키와 서버 비밀 키로만 접근). 비밀 키는 `.env.local` 과 Vercel(운영)에 들어 있다.
-- **C·D단계 코드와 검증 완료.** 서버 검증 44건 가운데 43건 통과, 브라우저 점검 2건 통과, 전체 회귀 69건 통과. 관리자 계정 생성함(`.admin-login.txt`).
-- **남은 한 가지: 서버의 만료 기간이 7일(받은 SQL은 30일).** 기획자에게 SQL을 전달함(DECISIONS C27). 적용되면 아래 순서로 공동 콘텐츠를 운영 주소에 연다.
-  1. `node scripts/verify-server.mjs` → 44건 모두 통과인지 확인
-  2. `printf on | npx vercel env add NEXT_PUBLIC_SHARED_CONTENT production`
-  3. `bash scripts/deploy-committed.sh` (환경 변수는 빌드 때 들어가므로 다시 배포해야 한다)
-  4. 운영 주소 확인: 네 공간의 행동 메뉴에 숲의 발견·여행자의 책갈피·우리가 남긴 마음·사진 우체통이 보이는지, `/api/travel/posts?kind=lock` 200, `/api/travel/cleanup` 403, `/admin` 로그인
-  5. QA 11절·README 표·위임 로그 9의 "숨겨 둠"을 "열었음"으로 고치기
+- **C·D단계 완료, 운영 주소에 공개(2026-11-28, `51d8cdb`).** 지시 원문: `prompts/06_server_resume.md`, `prompts/07_seven_day_retention.md`.
+- 서버: 산넘어산 전용 Supabase(`lrugxexfyaipwmnwjsdq`). 구조는 기획자와 ChatGPT가 적용했고 다시 실행하거나 재설계하지 않는다. 이 도구의 Supabase MCP는 그 프로젝트에 권한이 없다. 비밀 키와 정리용 비밀 값은 `.env.local` 과 Vercel(운영)에만 있다.
+- **보관 기간은 7일(168시간)이 확정이다.** 숲의 발견과 사진 우체통만 해당. 책갈피와 자물쇠는 장기 보관. 서버를 30일로 되돌리지 않는다.
+- 공동 콘텐츠를 급히 닫으려면: Vercel에서 `NEXT_PUBLIC_SHARED_CONTENT` 를 지우고 다시 배포.
+- 관리자: `/admin`, 계정은 `.admin-login.txt`(깃 제외). 다시 만들기: `node scripts/admin-account.mjs`.
+- 검증 다시 하기: `node scripts/verify-server.mjs [운영 주소]`(44건), `npx playwright test tests/shared.spec.ts tests/together.spec.ts --project=pc`.
 - 자동 점검 브라우저는 서버에 접속하지 않는다. 서버를 쓰는 점검만 주소에 `?server=on` 을 붙이고, 만든 익명 계정은 끝나면 스스로 지운다.
-- D단계 파일: `src/lib/travel.ts`, `src/server/`, `src/app/api/travel/`, `src/features/shared/`, `src/features/admin/`, `src/app/admin/`, `src/app/shared.css`, `vercel.json`, `scripts/{admin-account,verify-server,capture-shared,review-shared}.mjs`, `tests/shared.spec.ts`
+- 기다리는 것: 최종 디자인과 매거진 콘텐츠 자산(ChatGPT에서 준비 중), 아래 외부 의존성.
 
 ## 다음 할 일 (순서대로)
 
 1. (완료) B 나머지. 남은 것은 엽서 소품 하나이며 D단계의 엽서 감상과 함께 만든다(DECISIONS B61)
 2. (완료) C: Supabase 연결 → 익명 인증 → 공간별 실시간 연결 → 다른 여행자 그리기 → 더보기의 "함께 여행하는 사람들"
-3. (완료, 운영 공개만 대기) D: 숲의 발견(녹음 30초) · 여행자의 책갈피 · 공개 자물쇠 · 사진 우체통과 케이블카 액자 · 관리자 화면 · 만료 정리
+3. (완료, 공개함) D: 숲의 발견(녹음 30초) · 여행자의 책갈피 · 공개 자물쇠 · 사진 우체통과 케이블카 액자 · 관리자 화면 · 만료 정리
 4. B의 사진 부분: 전망대·케이블카의 실제 풍경, "지금, 서울"(외부 의존성 C18, C19)
 5. 최종: 전체 회귀 1회, 빌드, 커밋, 배포, 최종 보고
 
@@ -46,7 +44,7 @@
 
 | 무엇 | 왜 | 없으면 |
 |---|---|---|
-| 서버의 만료 기간을 30일로 고치기(DECISIONS C27의 SQL) | 지금은 7일로 매겨져 화면의 "30일" 안내와 다르다 | 공동 콘텐츠를 운영 주소에 열지 않는다 |
+| 서버의 두 번째 이력 파일 원문(DECISIONS C28), 직접 읽기 권한을 거둘지(C24), Supabase 비밀 키 교체 여부(C29) | 기록 보존과 보안 | 지금 상태로도 동작한다 |
 | 로고 개별 원본(투명 배경) | 보드에서 잘라 쓰면 해상도가 낮다 | 보드에서 자른 것으로 임시 연결 |
 | 서울시 SEOUL MY SOUL 공식 원본과 이용 조건 | 티셔츠 등판 | 등판을 비워 둔다 |
 | 이용 허락이 확인된 서울 야경·케이블카 풍경 사진 | 전망대·케이블카의 실제 풍경 | 지금의 3D 풍경 유지 |
@@ -56,7 +54,7 @@
 ## 검증 결과 (5차)
 
 - 타입 검사, 규칙 검사, 빌드: 통과
-- 전체 자동 점검(회귀): 69건 모두 통과(실제 서버를 쓰는 함께 걷기 2건, 공동 콘텐츠 2건 포함). 휴대전화 흉내는 실제 기기 점검이 아니다
-- 서버 검증(`scripts/verify-server.mjs`): 44건 가운데 43건 통과. 실패 1건은 서버의 만료 기간(7일, 받은 SQL은 30일)
+- 전체 자동 점검(회귀): 69건 모두 통과(D단계 검증 직후). 7일 적용 뒤에는 관련 점검 23건만 다시 돌려 통과
+- 서버 검증(`scripts/verify-server.mjs`): 44건 모두 통과(로컬과 운영 주소). 건넨 때부터 168시간 뒤 만료, 줄과 사진·썸네일·소리 파일을 함께 삭제
+- 운영 주소(`51d8cdb`): 공동 콘텐츠 2건, 함께 걷기 2건, 기본 흐름 13건, 모두 17건 통과. 비밀 값 노출 없음. `/review/bawiwi.jpg` 는 404
 - 실제 휴대전화: 미실시 (안내는 `docs/DEVICE_TEST.md` 의 "5차에서 새로 볼 것"과 9-1~9-11)
-- 마지막 배포: `a063596` 을 2026-11-28에 운영 주소로 배포. 운영 주소에서 서버 검증 43/44(같은 1건), 화면 점검 12/12, 비밀 키 노출 없음. 공동 콘텐츠 화면은 숨겨져 있음
