@@ -672,3 +672,29 @@
   /* 아래로 지나가는 카드 글자가 버튼 밑으로 비치지 않게 아이보리로 덮는다. */
   box-shadow: 0 0 0 0.7rem var(--ivory), 0 -1.2rem 1rem 0.2rem var(--ivory), 0 2.4rem 0 0.7rem var(--ivory);
 }
+
+/* ---------- 함께 걷기 ---------- */
+.hud-together {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid rgba(52, 84, 67, 0.16);
+  font-size: 0.78rem;
+  color: var(--san);
+}
+
+.together-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.together-list li {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(145, 195, 231, 0.28);
+  font-size: 0.85rem;
+  color: var(--san);
+}

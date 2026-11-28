@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ComponentType } from "react";
 import { useGame } from "@/game/core/store";
+import { useTogether } from "@/game/core/together";
 import type { SpaceInfo } from "@/game/core/types";
 import { VolumeControl } from "./ActivityPanel";
 import { Joystick } from "./Joystick";
@@ -110,6 +111,9 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const setSound = useGame((s) => s.setSound);
   const setUiHidden = useGame((s) => s.setUiHidden);
   const openOverlay = useGame((s) => s.openOverlay);
+  const updateProfile = useGame((s) => s.updateProfile);
+  const together = useTogether((s) => s.status);
+  const peers = useTogether((s) => s.peers);
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
 
@@ -143,6 +147,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
         <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
+        {/* 실제로 연결된 여행자가 있을 때에만 보인다. */}
+        {together === "online" && peers.length > 0 && <p className="hud-together">함께 {peers.length + 1}명</p>}
       </header>
 
       <div className="hud-tools">
@@ -247,7 +253,34 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
 
             <details className="more-fold">
               <summary>함께 여행하는 사람들</summary>
-              <p>지금은 함께 걷는 기능이 연결되어 있지 않습니다. 연결되면 같은 공간에 실제로 접속해 있는 여행자만 보여 드립니다. 꾸며 낸 숫자는 보여 드리지 않습니다.</p>
+              {together === "online" && (
+                <>
+                  <p>
+                    지금 {space.name}에 {peers.length === 0 ? "다른 여행자가 없어요. 누군가 들어오면 여기에 보입니다." : `나를 포함해 ${peers.length + 1}명이 있어요.`}
+                  </p>
+                  {peers.length > 0 && (
+                    <ul className="together-list">
+                      <li>{profile.nickname || "여행자"} (나)</li>
+                      {peers.map((p) => (
+                        <li key={p.id}>{p.nickname}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+              {together === "connecting" && <p>같은 공간의 여행자를 찾고 있어요.</p>}
+              {together === "offline" && <p>지금은 서버에 연결하지 못했어요. 혼자 걷는 데에는 문제가 없습니다. 연결되면 같은 공간의 여행자가 다시 보입니다.</p>}
+              {together === "off" && (
+                <p>
+                  {profile.together
+                    ? "지금은 함께 걷기가 연결되어 있지 않습니다. 연결되면 같은 공간에 실제로 접속해 있는 여행자만 보여 드립니다. 꾸며 낸 숫자는 보여 드리지 않습니다."
+                    : "혼자 걷는 중입니다. 다른 여행자에게 내 모습이 보이지 않고, 나도 다른 여행자를 보지 않습니다."}
+                </p>
+              )}
+              <p className="sheet-note">함께 걷는 동안에는 이름과 옷차림, 걷는 자리가 같은 공간의 여행자에게 보입니다. 대화나 친구 맺기는 없고, 자리는 저장하지 않습니다.</p>
+              <button type="button" className="button-quiet" aria-pressed={profile.together} onClick={() => updateProfile({ together: !profile.together })}>
+                {profile.together ? "혼자 걷기" : "함께 걷기"}
+              </button>
             </details>
 
             <details className="more-fold">

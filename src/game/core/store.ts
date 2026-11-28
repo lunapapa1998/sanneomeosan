@@ -268,4 +268,8 @@ export const live = {
   hideAvatar: false,
   /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
   holding: null as "book" | "camera" | null,
+  /** 지금의 자세와 손에 든 것. 함께 걷는 여행자에게 알려 주는 값이다. */
+  pose: "stand" as "stand" | "sit" | "lie" | "hidden",
+  recline: 0,
+  prop: null as "book" | "camera" | null,
 };

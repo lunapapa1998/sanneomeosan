@@ -1,6 +1,6 @@
 /**
- * 방문자 설정과 흔적을 기기 안(LocalStorage)에만 저장한다.
- * 서버로 보내는 정보는 없다.
+ * 방문자 설정과 흔적을 기기 안(LocalStorage)에 저장한다.
+ * 함께 걷기를 켜 둔 동안에는 이름과 옷차림만 같은 공간의 여행자에게 전해진다(game/core/together.ts).
  */
 
 import { HATS, OUTFITS, type HatId, type OutfitId } from "./traveler";
@@ -18,6 +18,8 @@ export interface Profile {
   cairnStones: number;
   /** 입장한 횟수. */
   visits: number;
+  /** 함께 걷기: 같은 공간의 다른 여행자와 서로 보인다. 끄면 혼자 걷는다. */
+  together: boolean;
 }
 
 export const DEFAULT_PROFILE: Profile = {
@@ -28,6 +30,7 @@ export const DEFAULT_PROFILE: Profile = {
   volume: 0.8,
   cairnStones: 0,
   visits: 0,
+  together: true,
 };
 
 const KEY = "sanneomeosan:v1:profile";
@@ -47,6 +50,7 @@ function sanitize(raw: unknown): Profile {
   if (typeof r.cairnStones === "number" && Number.isFinite(r.cairnStones)) {
     p.cairnStones = Math.max(0, Math.min(CAIRN_MAX, Math.floor(r.cairnStones)));
   }
+  if (typeof r.together === "boolean") p.together = r.together;
   if (typeof r.visits === "number" && Number.isFinite(r.visits)) {
     p.visits = Math.max(0, Math.floor(r.visits));
   }

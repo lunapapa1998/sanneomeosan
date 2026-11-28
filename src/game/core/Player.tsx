@@ -159,6 +159,9 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     live.heading = b.heading;
     live.moving = m.moving;
     live.shot = activity?.shot ? activity : null;
+    live.pose = pose ?? "stand";
+    live.recline = pose === "lie" ? b.recline : 0;
+    live.prop = m.prop ?? null;
 
     // 가까이 있는 대상 찾기
     if (held) {

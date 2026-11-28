@@ -12,6 +12,7 @@ import { FollowCamera } from "./FollowCamera";
 import { InputBridge } from "./InputBridge";
 import { InteractionMarkers } from "./InteractionMarkers";
 import { Player } from "./Player";
+import { RemoteTravelers, useTogetherRoom } from "./RemoteTravelers";
 import { useGame } from "./store";
 import type { SpaceId, SpaceModule } from "./types";
 
@@ -40,6 +41,8 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
   const Scene = space.Scene;
   // 동반 수단(흰지팡이·안내견)은 남산 너머의 길에서만 함께한다.
   const companion = spaceId === "beyond" ? journalCompanion : null;
+
+  useTogetherRoom(spaceId);
 
   // 공간을 옮기면 이전 무대는 일부러 정리된다. 그때 생기는 "화면 연결 끊김" 신호는 고장이 아니다.
   const alive = useRef(true);
@@ -84,6 +87,7 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
       <Atmosphere preset={override ?? space.environment} shadowSize={shadowSize} />
       <Scene world={world} />
       <Player runtime={world.runtime} companion={companion} />
+      <RemoteTravelers />
       <InteractionMarkers runtime={world.runtime} />
       <SnapshotTaker />
       <FollowCamera runtime={world.runtime} />
