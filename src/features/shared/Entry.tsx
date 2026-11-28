@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useGame } from "@/game/core/store";
-import { categoryName, type TravelKind, type TravelPost } from "@/lib/travel";
+import type { ReactNode } from "react";
+import { categoryName, sharedContentOn, type TravelKind, type TravelPost } from "@/lib/travel";
 import { useFeed } from "./api";
 import { PostcardView } from "./SharedScreen";
 import { SoundPlayer } from "./Sound";
@@ -12,8 +13,14 @@ export function openShared(kind: TravelKind): void {
   useGame.getState().openOverlay("shared", kind);
 }
 
+/** 공동 콘텐츠가 열려 있을 때에만 보이는 안내(글로 둘러보기의 소개 등). */
+export function SharedOnly({ children }: { children: ReactNode }) {
+  return sharedContentOn() ? <>{children}</> : null;
+}
+
 /** 글로 둘러보기나 활동 화면에 놓는 들어가는 문. */
 export function SharedDoor({ kind, label, small }: { kind: TravelKind; label: string; small?: boolean }) {
+  if (!sharedContentOn()) return null;
   return (
     <button type="button" className={small ? "link-button" : "button-quiet is-small"} onClick={() => openShared(kind)}>
       {label}
@@ -30,10 +37,12 @@ export function ForestSounds() {
   const list = useFeed((s) => s.lists.forest);
   const load = useFeed((s) => s.load);
   const [chosen, setChosen] = useState<string | null>(null);
+  const on = sharedContentOn();
 
   useEffect(() => {
-    load("forest");
-  }, [load]);
+    if (on) load("forest");
+  }, [load, on]);
+  if (!on) return null;
 
   const recordings = (list ?? []).filter((p) => p.audioUrl);
   const playing = recordings.find((p) => p.id === chosen) ?? null;
@@ -70,7 +79,7 @@ export function FramePhotos() {
   const list = useFeed((s) => s.lists.postcard);
   const [opened, setOpened] = useState<TravelPost | null>(null);
   const photos = (list ?? []).filter((p) => p.photoUrl);
-  if (photos.length === 0) return null;
+  if (!sharedContentOn() || photos.length === 0) return null;
   return (
     <>
       <button type="button" className="choice" onClick={() => setOpened(photos[0])}>

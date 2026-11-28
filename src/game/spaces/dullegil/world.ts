@@ -1,3 +1,4 @@
+import { sharedContentOn } from "@/lib/travel";
 import * as THREE from "three";
 import { fbm2, lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
 import type { ActivityInteractable, CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
@@ -705,7 +706,7 @@ export function createDullegilWorld(): DullegilWorld {
   }
   colliders.push({ x: deck.x, z: deck.z, r: 1.35 });
   colliders.push({ x: sign.x, z: sign.z, r: 0.55 });
-  colliders.push({ x: watch.x, z: watch.z, r: 0.75 });
+  if (sharedContentOn()) colliders.push({ x: watch.x, z: watch.z, r: 0.75 });
   colliders.push({ x: cairn.x, z: cairn.z, r: 0.75 });
   // 숲의 침대: 난간은 넘어갈 수 없고, 침대의자는 돌아서 다가간다.
   for (let i = 0; i < railPosts.length - 1; i++) {
@@ -769,6 +770,7 @@ export function createDullegilWorld(): DullegilWorld {
       x: watch.x,
       z: watch.z,
       radius: 3.2,
+      enabled: sharedContentOn(),
     },
     {
       id: "bench-sun",

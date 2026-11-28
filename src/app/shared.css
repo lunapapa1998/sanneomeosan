@@ -608,3 +608,211 @@
 .forest-sounds .note {
   margin: 0;
 }
+
+/* ---------- 공간마다 다른 모양 ---------- */
+
+/* 둘러보기는 넓게 펼친다. 글을 적는 양식은 읽기 좋은 너비를 지킨다. */
+.page-inner:has(> .shared-wide) {
+  max-width: min(60rem, 100%);
+}
+
+.page-inner:has(> .shared-wide) > h1,
+.page-inner:has(> .shared-wide) > .page-lead {
+  max-width: 34rem;
+}
+
+/* 숲의 발견: 관찰 수첩에 붙인 쪽지 */
+.shared-card.is-forest .shared-kind {
+  justify-self: start;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(52, 84, 67, 0.1);
+  font-size: 0.9rem;
+}
+
+.shared-photo.is-sound {
+  position: relative;
+  aspect-ratio: 4 / 2.2;
+  align-content: end;
+  padding-bottom: 0.9rem;
+}
+
+/* 소리의 결을 닮은 막대(장식). */
+.shared-photo.is-sound::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 22%;
+  height: 34%;
+  background: repeating-linear-gradient(90deg, rgba(52, 84, 67, 0.55) 0 0.22rem, transparent 0.22rem 0.62rem);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+}
+
+/* 여행자의 책갈피: 책 사이에 꽂는 종이 띠 */
+.shared-list.is-bookmark {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.3rem;
+}
+
+.shared-card.is-bookmark {
+  position: relative;
+  padding: 2.6rem 1.2rem 1.1rem;
+  border-left: 0;
+  border-top: 0.55rem solid #b7a7d8;
+  border-radius: 0.25rem;
+}
+
+.shared-card.is-bookmark:nth-child(3n + 2) {
+  border-top-color: #91c3e7;
+}
+
+.shared-card.is-bookmark:nth-child(3n) {
+  border-top-color: #345443;
+}
+
+/* 끈을 꿰는 구멍 */
+.shared-card.is-bookmark::before {
+  content: "";
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--ivory, #f4f0e7);
+  box-shadow: inset 0 0.08rem 0.18rem rgba(36, 56, 46, 0.3);
+}
+
+/* 우리가 남긴 마음: 밤의 난간에 걸린 자물쇠 */
+.shared-list.is-lock {
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1.6rem 0;
+  padding: 1.6rem 1.2rem 1.4rem;
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, #1e2d55 0%, #141f3f 100%);
+}
+
+.shared-card.is-lock {
+  position: relative;
+  gap: 0.4rem;
+  padding: 0 0.9rem 0.4rem;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #f4f0e7;
+}
+
+/* 난간: 옆 칸과 이어지는 가로대 */
+.shared-card.is-lock::before {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  left: 0;
+  right: 0;
+  height: 0.3rem;
+  background: rgba(201, 214, 245, 0.42);
+}
+
+.shared-card.is-lock .shared-lock {
+  width: 2.6rem;
+  height: 2.1rem;
+  margin-top: 1.5rem;
+  box-shadow: inset 0 -0.3rem 0 rgba(0, 0, 0, 0.12);
+}
+
+.shared-card.is-lock .shared-lock::before {
+  width: 1.4rem;
+  height: 1.25rem;
+  border-color: #c9d6f5;
+}
+
+/* 열쇠 구멍 */
+.shared-card.is-lock .shared-lock::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  transform: translate(-50%, -60%);
+  border-radius: 50%;
+  background: rgba(20, 31, 63, 0.55);
+}
+
+.shared-card.is-lock .shared-body {
+  font-family: var(--round);
+  font-size: 1.02rem;
+}
+
+.shared-card.is-lock .shared-meta,
+.shared-card.is-lock .note {
+  color: rgba(244, 240, 231, 0.72);
+}
+
+.shared-card.is-lock .link-button {
+  color: #f4f0e7;
+}
+
+.shared-card.is-lock .shared-ask .choice {
+  background: rgba(244, 240, 231, 0.94);
+}
+
+/* 사진 우체통: 흰 테두리의 엽서가 조금씩 기울어 놓인다 */
+.shared-list.is-postcard {
+  gap: 1.5rem 1.3rem;
+  padding: 0.4rem 0.3rem;
+}
+
+.shared-card.is-postcard {
+  padding: 0.7rem 0.7rem 0.9rem;
+  border-radius: 0.3rem;
+  transform: rotate(-0.7deg);
+}
+
+.shared-card.is-postcard:nth-child(even) {
+  transform: rotate(0.6deg);
+}
+
+.shared-card.is-postcard .shared-photo {
+  border-radius: 0.15rem;
+}
+
+.shared-card.is-postcard .shared-body {
+  font-family: var(--round);
+}
+
+/* 마지막 줄의 난간도 벽 끝까지 이어지게 한다. */
+.shared-list.is-lock {
+  overflow: hidden;
+}
+
+.shared-card.is-lock:last-child::before {
+  right: -100vw;
+}
+
+.shared-card.is-lock .shared-status {
+  background: #f4d58d;
+  color: #24382e;
+}
+
+.shared-card.is-lock .shared-status.is-approved {
+  background: #91c3e7;
+}
+
+.shared-card.is-lock .shared-status.is-hidden {
+  background: rgba(244, 240, 231, 0.75);
+}
+
+@media (max-width: 34rem) {
+  .shared-list.is-lock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 0.5rem;
+  }
+
+  .shared-card.is-lock {
+    padding-inline: 0.6rem;
+  }
+}

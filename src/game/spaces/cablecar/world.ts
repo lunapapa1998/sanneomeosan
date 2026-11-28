@@ -1,3 +1,4 @@
+import { sharedContentOn } from "@/lib/travel";
 import * as THREE from "three";
 import { clamp, fbm2, lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
 import type { ActivityInteractable, Anchor, CameraShot, CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
@@ -436,6 +437,7 @@ export function createCablecarWorld(): CablecarWorld {
       x: postbox.x,
       z: postbox.z - 0.5,
       radius: 2.4,
+      enabled: sharedContentOn(),
     },
     {
       id: "sign-upper",
@@ -467,7 +469,7 @@ export function createCablecarWorld(): CablecarWorld {
     { x: 7.5, z: -WHEEL_Z, r: 0.5 },
     { x: signLower.x, z: signLower.z, r: 0.6 },
     { x: signUpper.x, z: signUpper.z, r: 0.6 },
-    { x: postbox.x, z: postbox.z, r: 0.45 },
+    ...(sharedContentOn() ? [{ x: postbox.x, z: postbox.z, r: 0.45 }] : []),
     ...lamps.map((l) => ({ x: l.x, z: l.z, r: 0.24 })),
     ...viewers.map((v) => ({ x: v.x, z: v.z, r: 0.34 })),
   ];

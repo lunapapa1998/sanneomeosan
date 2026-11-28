@@ -5,6 +5,14 @@
  * 서울路의 시민 참여 기록(사진·위치)은 여기에 들어오지 않는다. 그것은 기기 안에만 있다.
  */
 
+/**
+ * 공동 콘텐츠를 여는 스위치. 서버 검증과 관리자 준비가 끝난 환경에서만 "on" 으로 둔다.
+ * 꺼져 있으면 관찰소·우체통·액자와 들어가는 문이 모두 보이지 않고, 나머지는 그대로 쓴다(운영 중에 급히 닫을 때도 쓴다).
+ */
+export function sharedContentOn(): boolean {
+  return process.env.NEXT_PUBLIC_SHARED_CONTENT === "on";
+}
+
 export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard"] as const;
 export type TravelKind = (typeof TRAVEL_KINDS)[number];
 

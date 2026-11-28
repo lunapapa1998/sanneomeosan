@@ -555,6 +555,8 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
 
   return (
     <Cover title={t.place} onBack={closeOverlay} backLabel="돌아가기">
+      {/* 이 표시가 있으면 둘러보기 목록이 넓게 펼쳐진다(shared.css). */}
+      <span className="shared-wide" hidden />
       <h1>{t.headline}</h1>
       <p className="page-lead">{t.lead}</p>
 

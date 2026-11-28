@@ -10,13 +10,15 @@ export interface QuickAction {
   label: string;
   ids: string[];
   shared?: TravelKind;
+  /** 공동 콘텐츠의 사물(관찰소, 우체통)로 가는 버튼. */
+  needsShared?: boolean;
 }
 
 export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
   dullegil: [
     { label: "쉬어가기", ids: ["deck-rest", "bench-sun", "bench-peak", "bench-view-a", "bench-view-b"] },
     { label: "명상하기", ids: ["forest-bed-2", "forest-bed-1", "forest-bed-3"] },
-    { label: "숲의 발견", ids: ["forest-watch"] },
+    { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },
   ],
   library: [
     { label: "책 읽기", ids: ["window-seat", "window-seat-west", "window-seat-east"] },
@@ -32,7 +34,7 @@ export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
   ],
   cablecar: [
     { label: "탑승하기", ids: ["board-lower", "board-upper"] },
-    { label: "사진 우체통", ids: ["photo-postbox"] },
+    { label: "사진 우체통", ids: ["photo-postbox"], needsShared: true },
   ],
   beyond: [],
 };

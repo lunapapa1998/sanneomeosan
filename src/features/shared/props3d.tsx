@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { sharedContentOn } from "@/lib/travel";
 import { useFeed } from "./api";
 
 /**
@@ -179,7 +180,7 @@ export function CabinFrame({ position, rotationY }: { position: [number, number,
   const key = urls.join("|");
 
   useEffect(() => {
-    load("postcard");
+    if (sharedContentOn()) load("postcard");
   }, [load]);
 
   const textures = useMemo(() => {

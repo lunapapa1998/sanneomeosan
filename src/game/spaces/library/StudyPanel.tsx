@@ -5,7 +5,7 @@ import { ActivityPanel, HideUiButton } from "@/components/ActivityPanel";
 import { LIMITS, useJournal } from "@/lib/journal";
 import { formatClock, type TimerStatus } from "@/lib/timer";
 import { LIBRARY_TEXT as T } from "./content";
-import { SharedDoor } from "@/features/shared/Entry";
+import { SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { DURATIONS, finishStudy, formatSpan, studyTimer, useStudyUi, type BookmarkDraft } from "./study";
 
 /**
@@ -222,9 +222,11 @@ function BookmarkPane() {
           문장 저장하기
         </button>
       </div>
-      <p className="note">
-        여기에 저장한 문장은 나만 봅니다. <SharedDoor kind="bookmark" label="다른 여행자의 책갈피 보기" small />
-      </p>
+      <SharedOnly>
+        <p className="note">
+          여기에 저장한 문장은 나만 봅니다. <SharedDoor kind="bookmark" label="다른 여행자의 책갈피 보기" small />
+        </p>
+      </SharedOnly>
     </form>
   );
 }

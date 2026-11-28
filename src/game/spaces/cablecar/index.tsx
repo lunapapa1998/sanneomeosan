@@ -8,6 +8,7 @@ import { useGame } from "@/game/core/store";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { openShared } from "@/features/shared/Entry";
 import { Postbox } from "@/features/shared/props3d";
+import { sharedContentOn } from "@/lib/travel";
 import { Backdrop } from "./Backdrop";
 import { Cabins } from "./Cabins";
 import { Landscape } from "./Landscape";
@@ -45,7 +46,7 @@ function CablecarScene({ world }: { world: CablecarWorld }) {
       <Stations world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} />
       <Cabins world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} reducedMotion={reducedMotion} />
       <Weather reducedMotion={reducedMotion} />
-      <Postbox x={world.postbox.x} y={LOWER_Y} z={world.postbox.z} heading={world.postbox.heading} />
+      {sharedContentOn() && <Postbox x={world.postbox.x} y={LOWER_Y} z={world.postbox.z} heading={world.postbox.heading} />}
     </group>
   );
 }

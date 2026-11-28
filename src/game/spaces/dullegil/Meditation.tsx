@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityPanel, HideUiButton, VolumeControl } from "@/components/ActivityPanel";
 import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
-import { ForestSounds, SharedDoor } from "@/features/shared/Entry";
+import { ForestSounds, SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { useJournal } from "@/lib/journal";
 import { CAIRN_MAX } from "@/lib/profile";
 import { createTimer, formatClock, formatMinutes } from "@/lib/timer";
@@ -167,11 +167,13 @@ export function DullegilTour() {
           </p>
         </li>
       </ol>
-      <h3>{T.watch.place}</h3>
-      <p>{T.watch.text}</p>
-      <p>
-        <SharedDoor kind="forest" label={T.watch.label} />
-      </p>
+      <SharedOnly>
+        <h3>{T.watch.place}</h3>
+        <p>{T.watch.text}</p>
+        <p>
+          <SharedDoor kind="forest" label={T.watch.label} />
+        </p>
+      </SharedOnly>
       <h3>숲의 침대에서 명상하기</h3>
       <MeditationPanel standalone />
     </>

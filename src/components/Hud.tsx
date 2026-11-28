@@ -8,6 +8,7 @@ import { VolumeControl } from "./ActivityPanel";
 import { Joystick } from "./Joystick";
 import { QUICK_ACTIONS } from "@/game/spaces/quick";
 import { BRAND } from "@/lib/brand";
+import { sharedContentOn } from "@/lib/travel";
 
 type IconName = "sound-on" | "sound-off" | "menu" | "close" | "map" | "camera";
 
@@ -136,7 +137,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   }
 
   const hint = touch ? "왼쪽 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다." : "W A S D 또는 방향키로 걷고, 화면을 끌어 둘러봅니다.";
-  const quick = QUICK_ACTIONS[space.id] ?? [];
+  // 공동 콘텐츠가 닫혀 있으면 그쪽으로 가는 버튼은 보이지 않는다.
+  const quick = (QUICK_ACTIONS[space.id] ?? []).filter((q) => sharedContentOn() || !(q.shared || q.needsShared));
   const open = (overlay: "traveler" | "journey" | "seoullo") => {
     setMenuOpen(false);
     openOverlay(overlay);

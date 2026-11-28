@@ -6,6 +6,7 @@ import { buildInstanced, enhanceFoliage } from "@/game/core/instancing";
 import { mulberry32 } from "@/game/core/math";
 import { useGame } from "@/game/core/store";
 import { WatchPost } from "@/features/shared/props3d";
+import { sharedContentOn } from "@/lib/travel";
 import { BENCH_SEAT, DECK_SEAT, type DullegilWorld, type Pose } from "./world";
 
 const WOOD = "#BC9469";
@@ -305,7 +306,7 @@ export function Props({ world }: { world: DullegilWorld }) {
       ))}
       <Deck pose={world.deck} />
       <SignBoard pose={world.sign} />
-      <WatchPost x={world.watch.x} y={world.watch.y} z={world.watch.z} heading={world.watch.heading} />
+      {sharedContentOn() && <WatchPost x={world.watch.x} y={world.watch.y} z={world.watch.z} heading={world.watch.heading} />}
       <Cairn pose={world.cairn} />
       <FenceAndLamps world={world} />
     </group>

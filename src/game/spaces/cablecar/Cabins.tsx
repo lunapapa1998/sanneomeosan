@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { enhanceFoliage } from "@/game/core/instancing";
 import { CabinFrame } from "@/features/shared/props3d";
+import { sharedContentOn } from "@/lib/travel";
 import { Batch, flat, useSeasonPaint } from "./build";
 import { stepRide, type RideParts } from "./ride";
 import { SEASON_LOOK, type Season } from "./seasons";
@@ -122,7 +123,7 @@ function Cabin({
           <mesh key={i} geometry={piece.geometry} material={piece.material} castShadow receiveShadow={piece.receive} />
         ))}
         {/* 가운데 기둥 안쪽, 눈높이 조금 아래. 창은 그대로 뚫려 있다. */}
-        {framed && <CabinFrame position={[-HW + 0.1, CABIN.wall + 0.62, 0]} rotationY={Math.PI / 2} />}
+        {framed && sharedContentOn() && <CabinFrame position={[-HW + 0.1, CABIN.wall + 0.62, 0]} rotationY={Math.PI / 2} />}
         {GATES.map((gate, i) => (
           <group
             key={i}

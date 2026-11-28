@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { create } from "zustand";
 import { ActivityPanel, HideUiButton } from "@/components/ActivityPanel";
-import { SharedDoor } from "@/features/shared/Entry";
+import { SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { useGame } from "@/game/core/store";
 import { LIMITS, useJournal, type LoveLock } from "@/lib/journal";
 import { DEFAULT_LOCK_COLOR, LOCK_COLORS, LOCK_MAX, lockColorName, SUMMIT_TEXT as T } from "./content";
@@ -307,9 +307,11 @@ function LockFencePanel() {
           }}
         />
       )}
-      <p className="note">
-        여기에 건 자물쇠는 나만 봅니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
-      </p>
+      <SharedOnly>
+        <p className="note">
+          여기에 건 자물쇠는 나만 봅니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
+        </p>
+      </SharedOnly>
       <HideUiButton />
     </ActivityPanel>
   );
@@ -364,11 +366,13 @@ export function SummitTour() {
         </li>
       </ol>
 
-      <h3>우리가 남긴 마음</h3>
-      <p>다른 여행자와 함께 보는 자물쇠입니다. 아래의 사랑의 자물쇠는 나만 보는 기록이고, 여기로 넘어오지 않습니다.</p>
-      <p>
-        <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" />
-      </p>
+      <SharedOnly>
+        <h3>우리가 남긴 마음</h3>
+        <p>다른 여행자와 함께 보는 자물쇠입니다. 아래의 사랑의 자물쇠는 나만 보는 기록이고, 여기로 넘어오지 않습니다.</p>
+        <p>
+          <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" />
+        </p>
+      </SharedOnly>
 
       <h3>{T.locks.title} 남기기</h3>
       <ActivityPanel title={T.locks.tabWrite}>
