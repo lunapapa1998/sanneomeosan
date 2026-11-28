@@ -83,7 +83,7 @@ test("기획전을 건네받은 화면은 시간표의 제목만 보여 주고 �
   await page.goto("/share/journey");
   await expect(page.getByRole("heading", { name: "누군가 당신에게 서울을 건넸습니다." })).toBeVisible();
   await expect(page.getByText("우리, 이렇게 하루를 보내볼까?")).toBeVisible();
-  await expect(page.getByText("아침의 맛", { exact: true })).toBeVisible();
+  await expect(page.getByText("빵으로 시작하는 아침", { exact: true })).toBeVisible();
   await expect(page.getByText("바위위")).toHaveCount(0);
   await expect(page.getByText("꿈앤펀")).toHaveCount(0);
 });

@@ -693,6 +693,14 @@ button {
   line-height: 1.85;
 }
 
+/* 제목과 소개 사이의 한 줄(확정 브랜드 문구). */
+.page-kicker {
+  margin: 0.2rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
 .page-lead {
   font-size: 1.08rem;
 }

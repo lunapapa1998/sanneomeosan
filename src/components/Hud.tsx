@@ -5,6 +5,7 @@ import { useGame } from "@/game/core/store";
 import { useTogether } from "@/game/core/together";
 import type { SpaceInfo } from "@/game/core/types";
 import { VolumeControl } from "./ActivityPanel";
+import { BrandFamily } from "./BrandFamily";
 import { Joystick } from "./Joystick";
 import { QUICK_ACTIONS } from "@/game/spaces/quick";
 import { BRAND } from "@/lib/brand";
@@ -343,6 +344,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
               <summary>{BRAND.service} 이야기</summary>
               <p className="more-concept">{BRAND.concept}</p>
               <p>{BRAND.tagline}</p>
+              <BrandFamily />
+              <p className="brand-flow">{BRAND.flow.join(" → ")}</p>
               <p>
                 {BRAND.declaration.map((line) => (
                   <span key={line}>{line} </span>

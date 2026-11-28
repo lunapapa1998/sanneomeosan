@@ -62,6 +62,7 @@ const RECORD_STEPS =
 const SHOTS = [
   ["00-entry-pc", PC, "quality=high", ""],
   ["00-entry-phone", PHONE, "quality=high", ""],
+  ["02-entry-story-phone", PHONE_TALL, "quality=low", "text:산넘어산 이야기,wait:700"],
   ["01-spaces-pc", PC, "quality=high", "click:남산으로 떠나기,wait:900"],
   ["01-spaces-phone", PHONE, "quality=high", "click:남산으로 떠나기,wait:900"],
 
@@ -92,6 +93,10 @@ const SHOTS = [
 
   ["40-summit-pc", PC, "space=summit&quality=high", ""],
   ["40-summit-phone", PHONE, "space=summit&quality=high", ""],
+  // 난간 너머의 원경은 기획자가 직접 찍은 실제 서울 야경 사진이다.
+  ["41-summit-night-view-pc", PC, "space=summit&spawn=view&quality=high", "E,wait:2600"],
+  ["41-summit-night-view-phone", PHONE, "space=summit&spawn=view&quality=high", "E,wait:2600,click:접기"],
+  ["42-summit-locks-pc", PC, "space=summit&spawn=locks&quality=high", "E,wait:2600,click:접기"],
 
   ["50-escape-pc", PC, "open=escape", "wait:11500"],
   ["50-escape-phone", PHONE, "open=escape", "wait:11500"],
@@ -122,6 +127,9 @@ const SHOTS = [
   ["67-journey-pc", PC_TALL, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: BOTH_UNLOCKED }],
   ["68-coming-soon-phone", PHONE, "open=seoullo", "click:VOL. 03,wait:400"],
   ["69-seoullo-home-magazine-phone", PHONE_TALL, "open=seoullo", "", { seed: BOTH_UNLOCKED }],
+  ["72-essay-phone", PHONE_TALL, "open=seoullo:essay:namsan-today", "wait:1500"],
+  ["72-essay-pc", PC_TALL, "open=seoullo:essay:namsan-today", "wait:1500"],
+  ["73-magazine-place-senses-phone", PHONE_TALL, "open=seoullo:place:comfortable-namsan", "wait:500", { seed: BOTH_UNLOCKED }],
   ["70-share-huam-phone", PHONE_TALL, "/share/huam", ""],
   ["70-share-namsan-pc", PC_TALL, "/share/namsan", ""],
   ["71-share-journey-phone", PHONE_TALL, "/share/journey", ""],

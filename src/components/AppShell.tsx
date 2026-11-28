@@ -82,6 +82,8 @@ export default function AppShell() {
     if (isCoarsePointer()) game.setTouch(true);
     if (isSpaceId(client.space)) game.enterSpace(client.space);
     if (client.open === "escape" || client.open === "seoullo" || client.open === "journey" || client.open === "traveler") game.openOverlay(client.open);
+    // 점검용: ?open=seoullo:region:huam, ?open=seoullo:essay:namsan-today 처럼 매거진의 한 화면을 바로 연다.
+    if (client.open?.startsWith("seoullo:")) game.openOverlay("seoullo", client.open.slice(8));
     // 점검용: ?open=shared:forest 처럼 공동 콘텐츠 화면을 바로 연다.
     if (client.open?.startsWith("shared:") && isTravelKind(client.open.slice(7))) game.openOverlay("shared", client.open.slice(7));
     // 외부 신고 채널에 다녀온 뒤 다시 열렸다면, 쓰던 참여 기록 화면으로 바로 돌아간다.

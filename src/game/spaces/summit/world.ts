@@ -9,6 +9,8 @@ import { SUMMIT_TEXT as T } from "./content";
  * 타워는 광장 서쪽 언덕에 서 있다. 카메라가 벽을 피하지 못하므로 키 큰 것은 걷는 범위에서 멀리 둔다.
  */
 
+const DEG = Math.PI / 180;
+
 /** 포장된 바닥의 범위. */
 export const FLOOR = { minX: -17, maxX: 17, minZ: -13.4, maxZ: 11.6 };
 /** 걸을 수 있는 범위. 화단과 난간 안쪽이다. */
@@ -21,12 +23,34 @@ export const CITY_Y = -46;
 /** 달이 뜬 방향(남동쪽 하늘). 하늘의 달, 달빛, 미리 칠한 음영이 모두 이 값을 쓴다. */
 export const MOON_DIR: [number, number, number] = [0.4, 0.44, 0.8];
 
+/**
+ * 실제 서울 야경 사진(원경)의 자리. 기획자가 남산에서 직접 찍은 한 장이며 360도 사진이 아니다.
+ * 난간 너머 먼 곳에 평평하게 세우고(비율 그대로), 광장에서 볼 때 좌우 SPAN 만큼을 차지한다.
+ * horizon 은 사진 아래에서 지평선까지의 비율이고, 그 높이를 눈높이에 맞춘다.
+ */
+export const PHOTO = (() => {
+  const span = DEG * 92;
+  const distance = 620;
+  const width = 2 * distance * Math.tan(span / 2);
+  const height = (width * 865) / 1536;
+  const horizon = 0.543;
+  const eye = 3.3;
+  return { src: "/photos/summit-night.webp", x: -5, z: distance, span, width, height, bottom: eye - horizon * height };
+})();
+
+/** 광장에서 본 방향이 사진이 차지하는 범위 안인지. 그 안에는 그려 둔 밤 풍경을 놓지 않는다. */
+export function inPhoto(x: number, z: number, margin = 0): boolean {
+  return z > 0 && Math.abs(Math.atan2(x - PHOTO.x, z)) < PHOTO.span / 2 + margin;
+}
+
 export const TOWER = { x: -50, y: 0.8, z: 4, scale: 0.9 };
 export const PAVILION = { x: -26.5, y: 0.25, z: -12.5 };
 /** 하트 모양 자물쇠 틀. 난간 줄 위에 서 있다. */
 export const HEART = { x: 3.4, cy: 1.675, scale: 0.075 };
 export const BINOCULARS = { x: -11.05, z: 10.62 };
 export const BENCH_SEAT = 0.46;
+/** 난간에 거는 공개 자물쇠의 최대 수. 그보다 많으면 가장 최근 것만 건다. */
+export const PUBLIC_LOCK_MAX = 36;
 
 export interface Pose {
   x: number;
@@ -109,6 +133,8 @@ export interface SummitWorld {
   heartWires: WireSpec[];
   lockSlots: LockSlot[];
   decoLocks: DecoLock[];
+  /** 공개 자물쇠(우리가 남긴 마음)가 걸리는 자리. 하트 바로 옆 난간에서 시작해 바깥으로 채운다. */
+  publicSlots: LockSlot[];
 }
 
 /** 바닥 밖으로 얼마나 나갔는지(바닥 안이면 0). */
@@ -298,6 +324,17 @@ export function createSummitWorld(): SummitWorld {
       });
     }
   };
+  // 공개 자물쇠 자리: 하트 양옆의 난간 살마다 위아래 두 줄. 하트에서 가까운 자리부터 쓴다.
+  // 휴대전화에서도 가볍도록 자리 수(PUBLIC_LOCK_MAX)만큼만 만든다.
+  const publicSlots: LockSlot[] = railBars
+    .filter((x) => (x > heartRight + 0.1 && x < heartRight + 3.3) || (x < heartLeft - 0.1 && x > heartLeft - 1.8))
+    .flatMap((x, i) => [
+      { x, y: i % 2 ? 0.98 : 0.9, tilt: (rng() - 0.5) * 0.2 },
+      { x, y: i % 2 ? 0.62 : 0.54, tilt: (rng() - 0.5) * 0.2 },
+    ])
+    .sort((p, q) => Math.abs(p.x - HEART.x) - Math.abs(q.x - HEART.x) || q.y - p.y)
+    .slice(0, PUBLIC_LOCK_MAX);
+
   hang(heartRight + 0.15, FLOOR.maxX - 0.2, 230, 1.5);
   hang(heartLeft - 0.15, -1.3, 44, 1.3);
   hang(FLOOR.minX + 0.2, -13, 46, 1);
@@ -413,11 +450,12 @@ export function createSummitWorld(): SummitWorld {
       z: 9.5,
       radius: 2.4,
       anchor: viewAnchor,
-      // 난간 위로 도시가 넓게 들어오도록 조금 높은 곳에서 내려다본다. 좌우·위아래로 넉넉히 둘러볼 수 있다.
-      shot: shotFromWorld(viewAnchor, [-4.9, 3.3, 5.5], [-5.1, -12, 60], {
-        fov: 50,
-        yawRange: 1.15,
-        pitchRange: 0.42,
+      // 난간 위로 실제 서울의 밤(사진)이 넓게 들어오도록 조금 높은 곳에서 지평선 조금 아래를 본다.
+      // 좌우로는 사진에 담긴 범위 안에서만 둘러볼 수 있다(화면이 좁은 휴대전화에서 더 많이 돌아간다).
+      shot: shotFromWorld(viewAnchor, [-4.9, 3.3, 5.5], [-5, -2.6, 60], {
+        fov: 46,
+        viewSpan: PHOTO.span - 0.24,
+        pitchRange: 0.17,
       }),
     },
     {
@@ -511,5 +549,6 @@ export function createSummitWorld(): SummitWorld {
     heartWires: heart.wires,
     lockSlots: heart.slots,
     decoLocks,
+    publicSlots,
   };
 }

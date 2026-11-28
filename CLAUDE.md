@@ -55,7 +55,8 @@ src/features/shared/        공동 콘텐츠: 화면(SharedScreen), 서버 호�
 src/features/admin/         관리자 화면(/admin)
 src/server/                 서버만 쓰는 코드: 비밀 키 연결, 사진·소리 검증, 등록·검수·삭제·만료 정리
 src/app/api/travel/         공동 콘텐츠의 서버 경로
-src/content/                콘텐츠 데이터(seoullo.json), 서울 자치구 경계(seoul-districts.json)
+src/content/                콘텐츠 데이터(seoullo.json: 지역, 장소, 기획전, 편집 테마, 오리지널 화보), 서울 자치구 경계(seoul-districts.json)
+public/brand/, public/photos/   기획자가 건넨 공식 로고와 직접 찍은 사진(전망대 원경, 화보). 다른 사진이나 생성 그림을 넣지 않는다
 src/lib/                    브랜드 문구, 기기 저장(profile, journal, photoStore), 위치(geo), 타이머, 서버 연결(supabase), 공동 콘텐츠 규칙(travel)
 tests/                      Playwright 자동 점검
 scripts/                    화면 캡처(capture, shot, capture-together), 배포(deploy-committed.sh), 아이콘, 관리자 계정(admin-account), 서버 검증(verify-server)
@@ -92,12 +93,12 @@ docs/, prompts/             기록
 | `npm run typecheck`, `npm run lint`, `npm run build` | 검사와 빌드 |
 | `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용) |
 | `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장 |
-| `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."]` | 한 장면만 찍기(`docs/screenshots/work/`) |
+| `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."] [--sample-locks 개수]` | 한 장면만 찍기(`docs/screenshots/work/`). `--sample-locks` 는 서버 응답을 "기획 검토용 샘플" 자물쇠로 바꿔 끼워 난간의 모습을 본다(실제 서버에는 보내지 않음) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
 | `node scripts/verify-server.mjs` | 공동 콘텐츠 서버 검증(권한, 등록, 검수, 삭제, 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
 
 ## 작업을 마쳤다고 말하기 전에
 

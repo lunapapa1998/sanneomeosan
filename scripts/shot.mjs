@@ -1,6 +1,6 @@
 // 한 장면을 빠르게 찍어 보는 점검 도구. 로컬 서버(npm run dev)가 켜져 있어야 한다.
 //
-//   node scripts/shot.mjs "<주소 뒤 옵션>" <저장할 파일 이름> [--phone] [--landscape] [--do "동작,동작,..."]
+//   node scripts/shot.mjs "<주소 뒤 옵션>" <저장할 파일 이름> [--phone] [--landscape] [--do "동작,동작,..."] [--sample-locks 개수]
 //
 // 예) node scripts/shot.mjs "space=library&quality=high" library-01
 //     node scripts/shot.mjs "space=dullegil&spawn=bed&quality=high" bed-lie --do "W:1200,E,wait:2500"
@@ -37,6 +37,18 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext(device);
 const page = await context.newPage();
+// 공개 자물쇠가 걸린 모습을 미리 볼 때: --sample-locks <개수>. 서버 응답을 "기획 검토용 샘플"로 바꿔 끼운다
+// (실제 서버에는 아무것도 보내지 않는다. 실제 여행자의 글이 아니다). 주소 옵션에 server=on 을 함께 붙인다.
+const sampleIndex = args.indexOf("--sample-locks");
+if (sampleIndex >= 0) {
+  const colors = ["#E8604F", "#F29BB4", "#F2C94C", "#6FBF8B", "#5B9BE0", "#A88BD9"];
+  const posts = Array.from({ length: Number(args[sampleIndex + 1]) || 6 }, (_, i) => ({
+    id: `sample-${i}`, kind: "lock", nickname: "기획 검토용 샘플", body: `기획 검토용 샘플 한 줄 ${i + 1}`, category: null, visitedOn: null, area: null,
+    bookTitle: null, bookAuthor: null, quote: null, lockColor: colors[i % colors.length], createdOn: "2026-11-28", expiresOn: null,
+    photoUrl: null, thumbUrl: null, audioUrl: null, audioSeconds: null, mine: false,
+  }));
+  await page.route("**/api/travel/posts?kind=*", (route) => route.fulfill({ json: { posts: new URL(route.request().url()).searchParams.get("kind") === "lock" ? posts : [] } }));
+}
 const problems = [];
 page.on("console", (msg) => {
   const text = msg.text();

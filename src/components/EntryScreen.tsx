@@ -6,6 +6,7 @@ import { useGame } from "@/game/core/store";
 import { getRegion } from "@/features/regions/content";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
+import { BrandFamily } from "./BrandFamily";
 import { useJournal } from "@/lib/journal";
 import { NICKNAME_MAX } from "@/lib/profile";
 import { randomNickname, regionIdsOf } from "@/lib/traveler";
@@ -95,6 +96,8 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
         <details className="entry2-story">
           <summary>{BRAND.service} 이야기</summary>
           <p className="entry2-concept">{BRAND.concept}</p>
+          <BrandFamily />
+          <p className="brand-flow">{BRAND.flow.join(" → ")}</p>
           <p>
             {BRAND.declaration.map((line) => (
               <span key={line}>{line}</span>

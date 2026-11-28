@@ -6,15 +6,18 @@ import * as THREE from "three";
 import { bakeFaceColors, buildInstanced } from "@/game/core/instancing";
 import { lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
 import { buildLightPoints, disposeObject, nightClock, pointFloor, pointScale, type LightPoint } from "./glow";
-import { CITY_Y, MOON_DIR } from "./world";
+import { CITY_Y, inPhoto, MOON_DIR } from "./world";
 
 /**
  * 걸어서 닿지 않는 밤 풍경: 발아래의 도시와 강, 먼 산, 달과 별.
  * 안개 효과를 끄고 색을 직접 칠해서, 어두워도 윤곽이 읽히게 한다.
  * 불빛은 모두 3D 위치를 가진 빛점이며, 실제 서울의 지도를 옮긴 것이 아니라 분위기를 그린 것이다.
+ *
+ * 난간 너머 정면은 실제 서울 야경 사진(Backdrop)이 차지한다. 그 범위(inPhoto) 안에는 그린 풍경을 놓지 않고,
+ * 사진에 담기지 않은 옆과 뒤쪽에만 남긴다. 색은 사진의 밤하늘에 맞춰 낮췄다.
  */
 
-const HORIZON = "#3A4A78";
+const HORIZON = "#31343D";
 const RIVER_HALF = 40;
 // 산 남쪽을 감싸며 흐르는 강의 중심선 (x, z).
 const RIVER: [number, number][] = [
@@ -61,8 +64,8 @@ function buildCity(): THREE.Object3D[] {
     return best;
   };
   {
-    const EDGE = new THREE.Color("#25345A");
-    const MID = new THREE.Color("#33466F");
+    const EDGE = new THREE.Color("#161A26");
+    const MID = new THREE.Color("#202634");
     const pos: number[] = [];
     const col: number[] = [];
     const row = (i: number) => {
@@ -83,6 +86,7 @@ function buildCity(): THREE.Object3D[] {
       col.push(c.r, c.g, c.b);
     };
     for (let i = 0; i + 1 < river.length; i++) {
+      if (inPhoto(river[i].x, river[i].z, 0.1) || inPhoto(river[i + 1].x, river[i + 1].z, 0.1)) continue;
       const r0 = row(i);
       const r1 = row(i + 1);
       for (let side = 0; side < 2; side++) {
@@ -105,7 +109,7 @@ function buildCity(): THREE.Object3D[] {
   // ---------- 땅: 가까운 곳은 어둡고, 지평선으로 갈수록 도시의 빛에 물든 하늘색으로 옅어진다 ----------
   {
     const RADII = [0, 240, 520, 950];
-    const TONES = ["#121A30", "#161F38", "#243154", HORIZON].map((c) => new THREE.Color(c));
+    const TONES = ["#08090E", "#0B0C12", "#16181F", HORIZON].map((c) => new THREE.Color(c));
     const SEG = 40;
     const pos: number[] = [];
     const col: number[] = [];
@@ -117,6 +121,8 @@ function buildCity(): THREE.Object3D[] {
       for (let i = 0; i < SEG; i++) {
         const a0 = (i / SEG) * Math.PI * 2;
         const a1 = ((i + 1) / SEG) * Math.PI * 2;
+        // 사진이 차지하는 방향은 비워 둔다(사진 앞을 땅이 가리지 않게).
+        if (inPhoto(Math.sin((a0 + a1) / 2) * 400, Math.cos((a0 + a1) / 2) * 400, -0.06)) continue;
         put(RADII[k], a0, TONES[k]);
         put(RADII[k + 1], a0, TONES[k + 1]);
         put(RADII[k + 1], a1, TONES[k + 1]);
@@ -137,11 +143,11 @@ function buildCity(): THREE.Object3D[] {
   {
     const cone = new THREE.ConeGeometry(1, 1, 7, 2);
     cone.translate(0, 0.5, 0);
-    const LOW = new THREE.Color("#34446F");
+    const LOW = new THREE.Color("#2A2D36");
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * Math.PI * 2 + rng() * 0.25;
       const dist = lerp(640, 800, rng());
-      const TOP = new THREE.Color(rng() > 0.5 ? "#222E52" : "#283560");
+      const TOP = new THREE.Color(rng() > 0.5 ? "#15171F" : "#1A1D26");
       const g = bakeFaceColors(cone.clone(), (c, n, o) => {
         o.copy(LOW).lerp(TOP, smoothstep(0.02, 0.6, c.y));
         o.multiplyScalar(0.96 + Math.max(0, n.x * MOON_DIR[0] + n.z * MOON_DIR[2]) * 0.1);
@@ -150,6 +156,10 @@ function buildCity(): THREE.Object3D[] {
       m.position.set(Math.sin(angle) * dist, CITY_Y - 2, Math.cos(angle) * dist);
       m.scale.set(lerp(150, 260, rng()), lerp(38, 78, rng()), lerp(120, 200, rng()));
       m.rotation.y = rng() * Math.PI;
+      if (inPhoto(m.position.x, m.position.z)) {
+        g.dispose();
+        continue;
+      }
       out.push(m);
     }
     cone.dispose();
@@ -200,15 +210,15 @@ function buildCity(): THREE.Object3D[] {
     const d = lerp(8, 16, rng());
     const h = tall ? lerp(28, 64, rng()) : lerp(6, 24, rng());
     const r = Math.hypot(x, z);
-    if (r < 108 || riverDistance(x, z) < RIVER_HALF + 12) continue;
+    if (r < 108 || riverDistance(x, z) < RIVER_HALF + 12 || inPhoto(x, z, 0.03)) continue;
     buildings.push({ x, z, w, d, h, r, spin: Math.atan2(x, z) + (rng() - 0.5) * 0.5 });
   }
   {
     const box = bakeFaceColors(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), (_c, n, o) => {
       o.setScalar(n.y > 0.5 ? 1.25 : 1 + Math.max(0, n.x * MOON_DIR[0] + n.z * MOON_DIR[2]) * 0.2);
     });
-    const NEAR = new THREE.Color("#1B2542");
-    const HAZE = new THREE.Color("#2F3F69");
+    const NEAR = new THREE.Color("#10121A");
+    const HAZE = new THREE.Color("#23262F");
     out.push(
       buildInstanced(box, basic(), buildings, (b, _i, d, c) => {
         d.position.set(b.x, CITY_Y, b.z);
@@ -239,39 +249,6 @@ function buildCity(): THREE.Object3D[] {
       });
     }
     if (b.h > 40) lights.push({ x: b.x, y: CITY_Y + b.h + 1, z: b.z, size: sizeAt(b.r) * 1.5, color: RED, power: 0.9 });
-  }
-
-  // 지평선 위로 솟은 아주 높은 탑 하나. 야경의 왼쪽(남동쪽)에 선다.
-  {
-    const SPIRE = { x: 262, z: 318, h: 64 };
-    const g = new THREE.CylinderGeometry(1.5, 6.5, SPIRE.h, 4, 1);
-    g.translate(0, SPIRE.h / 2, 0);
-    const base = new THREE.Color("#2A3862");
-    const m = new THREE.Mesh(
-      bakeFaceColors(g, (_c, n, o) => {
-        o.copy(base).multiplyScalar(1 + Math.max(0, n.x * MOON_DIR[0] + n.z * MOON_DIR[2]) * 0.35);
-      }),
-      basic(),
-    );
-    m.position.set(SPIRE.x, CITY_Y, SPIRE.z);
-    m.rotation.y = Math.atan2(SPIRE.x, SPIRE.z);
-    out.push(m);
-    const r = Math.hypot(SPIRE.x, SPIRE.z);
-    const toward = { x: -SPIRE.x / r, z: -SPIRE.z / r };
-    for (let y = 5; y < SPIRE.h - 3; y += 3.4) {
-      const half = lerp(6.5, 1.5, y / SPIRE.h) * 0.72;
-      for (const side of [-1, 1]) {
-        lights.push({
-          x: SPIRE.x + toward.x * half + -toward.z * half * side * 0.55,
-          y: CITY_Y + y,
-          z: SPIRE.z + toward.z * half + toward.x * half * side * 0.55,
-          size: 1.05,
-          color: COOL[0],
-          power: 0.8,
-        });
-      }
-    }
-    lights.push({ x: SPIRE.x, y: CITY_Y + SPIRE.h + 1.5, z: SPIRE.z, size: 2.2, color: COOL[1] });
   }
 
   // ---------- 집과 거리의 불빛: 동네마다 밝기가 달라 덩어리져 보인다 ----------
@@ -337,7 +314,7 @@ function buildCity(): THREE.Object3D[] {
     }
   });
   out.push(
-    buildInstanced(new THREE.BoxGeometry(5.6, 1, 1), new THREE.MeshBasicMaterial({ color: "#1A2440", fog: false }), decks, (b, _i, d) => {
+    buildInstanced(new THREE.BoxGeometry(5.6, 1, 1), new THREE.MeshBasicMaterial({ color: "#10131B", fog: false }), decks.filter((d) => !inPhoto(d.x, d.z, 0.05)), (b, _i, d) => {
       d.position.set(b.x, CITY_Y + 2.6, b.z);
       d.rotation.set(0, b.yaw, 0);
       d.scale.set(1, 1, b.length);
@@ -358,7 +335,8 @@ function buildCity(): THREE.Object3D[] {
     }
   }
 
-  out.push(buildLightPoints(lights, { twinkle: 0.22, soft: 0.3, seed: 11 }));
+  // 사진의 가장자리(흐려지는 곳)까지만 그린 불빛을 둔다.
+  out.push(buildLightPoints(lights.filter((l) => !inPhoto(l.x, l.z, -0.07)), { twinkle: 0.22, soft: 0.3, seed: 11 }));
   return out;
 }
 

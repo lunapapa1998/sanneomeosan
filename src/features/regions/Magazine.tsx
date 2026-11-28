@@ -4,7 +4,23 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import { BRAND, shareRegionTitle } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal, type Footprint, type FootprintInput } from "@/lib/journal";
-import { EDITORIAL_NOTE, FOOTPRINT_COPY, getExhibition, getPlace, getRegion, isExhibitionOpen, photoOf, placesOf, regionOfPlace, toneOf, type Place, type Region } from "./content";
+import {
+  EDITORIAL_NOTE,
+  FOOTPRINT_COPY,
+  getEssay,
+  getExhibition,
+  getPlace,
+  getRegion,
+  isExhibitionOpen,
+  MAGAZINE_THEME,
+  photoOf,
+  placesOf,
+  regionOfPlace,
+  toneOf,
+  type EssayPhoto,
+  type Place,
+  type Region,
+} from "./content";
 import { unlockedRegionIds } from "@/features/seoullo/policy";
 import { ShareButton } from "@/features/seoullo/ShareButton";
 
@@ -80,12 +96,24 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
         <p className="issue-title">{region.title}</p>
       </header>
 
-      {region.intro && <p className="issue-intro">{region.intro}</p>}
+      {MAGAZINE_THEME && (
+        <p className="mag-curation">
+          <span className="mag-curation-label">{MAGAZINE_THEME.curationLabel}</span>
+          <span>{MAGAZINE_THEME.curationLine}</span>
+        </p>
+      )}
+      {region.intro && (
+        <div className="issue-intro">
+          {region.intro.split("\n\n").map((para) => (
+            <p key={para}>{para}</p>
+          ))}
+        </div>
+      )}
 
       {!unlocked && (
         <div className="mag-gate">
           <p className="mag-gate-title">{BRAND.beforeCopy}</p>
-          <p>장소의 이름과 방문 정보는 누구나 볼 수 있습니다. 에디터의 소개와 추천 경험은 {BRAND.invitation}이 있으면 열립니다.</p>
+          <p>장소의 이름과 방문 정보는 누구나 볼 수 있습니다. 에디터의 소개와 추천(EDITOR’S PICK)은 {BRAND.invitation}이 있으면 열립니다.</p>
           <button type="button" className="button-primary is-small" onClick={onParticipate}>
             {BRAND.sight} 시작하기
           </button>
@@ -101,6 +129,7 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
               <span className="toc-text">
                 <span className="toc-num">{String(i + 1).padStart(2, "0")}</span>
                 <span className="toc-name">{p.name}</span>
+                {p.theme && <span className="toc-theme">{p.theme}</span>}
                 <span className="toc-summary">{p.summary ?? "소개 글을 준비하고 있습니다."}</span>
               </span>
             </button>
@@ -287,6 +316,7 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
           {place.type ? `, ${place.type}` : ""}
         </p>
         <h2 className="place-title">{place.name}</h2>
+        {place.theme && <p className="place-theme">{place.theme}</p>}
         <p className="standfirst">{place.summary ?? "소개 글을 준비하고 있습니다."}</p>
       </header>
 
@@ -294,6 +324,7 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
         <h3>에디터 소개</h3>
         {unlocked ? (
           <>
+            {place.themeText && <p className="theme-lead">{place.themeText}</p>}
             {(place.story ?? "에디터 원고를 준비하고 있습니다.").split("\n\n").map((para) => (
               <p key={para}>{para}</p>
             ))}
@@ -307,7 +338,7 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
         ) : (
           <div className="mag-gate">
             <p className="mag-gate-title">{BRAND.invitation}이 있으면 열립니다.</p>
-            <p>에디터의 소개와 추천 경험은 서울의 길에서 직접 발견한 것을 기록하고 받는 초대장으로 열립니다.</p>
+            <p>에디터의 소개와 추천(EDITOR’S PICK)은 서울의 길에서 직접 발견한 것을 기록하고 받는 초대장으로 열립니다.</p>
             <button type="button" className="button-primary is-small" onClick={onParticipate}>
               {BRAND.sight} 시작하기
             </button>
@@ -317,7 +348,7 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
 
       {unlocked && (
         <section className="mag-section">
-          <h3>추천 경험</h3>
+          <h3>EDITOR’S PICK</h3>
           <p>{place.experience ?? "에디터 원고를 준비하고 있습니다."}</p>
         </section>
       )}
@@ -375,7 +406,13 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
       <p className="journey-label">{exhibition.label}</p>
       <h2 className="journey-title">{exhibition.title}</h2>
       <p className="standfirst">{exhibition.lead}</p>
-      {open && exhibition.intro && <p className="issue-intro">{exhibition.intro}</p>}
+      {open && exhibition.intro && (
+        <div className="issue-intro">
+          {exhibition.intro.split("\n\n").map((para) => (
+            <p key={para}>{para}</p>
+          ))}
+        </div>
+      )}
 
       {!open ? (
         <div className="mag-gate">
@@ -428,6 +465,69 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
         )}
         {exhibition.credit}
       </p>
+    </article>
+  );
+}
+
+function EssayFigure({ photo, eager }: { photo: EssayPhoto; eager?: boolean }) {
+  return (
+    <figure className="essay-figure">
+      {/* 에디터가 직접 찍은 사진을 원본의 구도와 색감 그대로 보여 준다(자르거나 보정하지 않는다). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading={eager ? "eager" : "lazy"} decoding="async" />
+      <figcaption>{photo.caption}</figcaption>
+    </figure>
+  );
+}
+
+/**
+ * 서울路 오리지널 화보. 사진과 여백, 글자만으로 엮는다.
+ * 누구나 볼 수 있고, 초대장이나 참여를 요구하지 않는다. 사진은 정적 자산이라 서버와 무관하다.
+ */
+export function EssayView({ essayId }: { essayId: string }) {
+  const essay = getEssay(essayId);
+  if (!essay) return <p>화보를 찾을 수 없습니다.</p>;
+  const photo = (id: string) => essay.photos.find((p) => p.id === id);
+
+  return (
+    <article className="mag essay">
+      <header className="essay-head">
+        <p className="essay-label">
+          <span>{essay.label}</span>
+          <span>{essay.number}</span>
+        </p>
+        <h2 className="essay-title">{essay.title}</h2>
+        <p className="essay-kicker">{essay.kicker}</p>
+      </header>
+
+      {essay.spreads.map((spread, index) => {
+        if (spread.text) {
+          return (
+            <p key={index} className={spread.closing ? "essay-text is-closing" : "essay-text"}>
+              {spread.text.split("\n").map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </p>
+          );
+        }
+        const photos = (spread.photos ?? []).map(photo).filter((p): p is EssayPhoto => !!p);
+        if (photos.length === 0) return null;
+        return (
+          <div key={index} className={`essay-spread is-${spread.layout ?? "wide"}`}>
+            {photos.map((p) => (
+              <EssayFigure key={p.id} photo={p} eager={index === 0} />
+            ))}
+          </div>
+        );
+      })}
+
+      <footer className="essay-foot">
+        <p className="essay-credit">사진과 글 {essay.credit}</p>
+        <p className="note">
+          {essay.credit}가 남산 곁에서 직접 담은 사진입니다. 찍은 날짜는 적지 않았고, 지금 이 순간의 모습을 뜻하지 않습니다. 여행자들이 건넨 사진(사진 우체통,
+          숲의 발견)과는 다른, {BRAND.seoullo}가 싣는 화보입니다.
+        </p>
+      </footer>
     </article>
   );
 }

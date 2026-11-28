@@ -163,7 +163,7 @@ test("해금한 지역은 다시 열어도 유지되고, 두 지역을 모두 �
   await page.getByRole("button", { name: /EDITOR'S JOURNEY 001.*열림/ }).click();
   await expect(page.getByText("10:00")).toBeVisible();
   await expect(page.getByText("기획 및 큐레이션: 선넘어선")).toBeVisible();
-  await expect(page.getByText(/추천 시간이며 영업시간이나 무장애 동선 인증이 아닙니다/)).toBeVisible();
+  await expect(page.getByText(/실제 영업시간이나 예약 가능 시간을 보장하지 않습니다/)).toBeVisible();
   await expect(page.getByText("우리, 이렇게 하루를 보내볼까?")).toBeVisible();
   await page.getByRole("button", { name: /바위위/ }).click();
   await expect(page.getByRole("heading", { name: "바위위" })).toBeVisible();
@@ -182,7 +182,7 @@ test("초대장이 없으면 장소의 방문 정보만 보이고 에디터의 �
   await page.getByRole("button", { name: /바위위/ }).click();
   await expect(page.getByText("서울路의 초대장이 있으면 열립니다.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "방문 정보" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "추천 경험" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "EDITOR’S PICK" })).toHaveCount(0);
 });
 
 test("발자취를 남기고, 고치고, 지운다", async ({ page }) => {
@@ -236,4 +236,18 @@ test("시연용 초대장은 실제 기록과 따로 저장되고, 시연용임�
   await page.goto("/?open=seoullo");
   await expect(page.getByRole("button", { name: /후암동.*초대장이 있으면/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "시연용 초대장 받기" })).toHaveCount(0);
+});
+
+test("서울路 오리지널 화보는 초대장 없이 열리고, 사진의 출처와 성격을 밝힌다 @all", async ({ page }) => {
+  await page.goto("/?open=seoullo");
+  await expect(page.getByText("일상에서 만나는 예술")).toBeVisible();
+  await page.getByRole("button", { name: /PHOTO ESSAY 001/ }).click();
+  await expect(page.getByRole("heading", { name: "서울의 오늘을 마주하는 곳, 남산" })).toBeVisible();
+  await expect(page.locator(".essay-figure img")).toHaveCount(8);
+  await expect(page.getByText("사진과 글 서울路 로컬 에디터")).toBeVisible();
+  // 실시간이나 최근 사진이라고 하지 않고, 여행자가 건넨 사진과 다르다는 것을 밝힌다.
+  await expect(page.getByText("지금 이 순간의 모습을 뜻하지 않습니다", { exact: false })).toBeVisible();
+  const first = page.locator(".essay-figure img").first();
+  await expect(first).toHaveJSProperty("complete", true);
+  expect(await first.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });

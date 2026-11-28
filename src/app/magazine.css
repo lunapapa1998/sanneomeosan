@@ -880,11 +880,6 @@ a.button-quiet {
 }
 
 /* ---------- V4 원문 적용 ---------- */
-.page .mag .issue-intro {
-  margin: 1.6rem 0 0;
-  font-size: 1.02rem;
-  line-height: 1.95;
-}
 
 .mag-figure {
   position: relative;
@@ -961,7 +956,7 @@ a.button-quiet {
   margin-top: 2.4rem;
 }
 
-/* ---------- 브랜드 로고(승인된 보드에서 그대로 가져온 것) ---------- */
+/* ---------- 브랜드 로고(기획자가 건넨 공식 원본 파일) ---------- */
 .brand-logo {
   display: block;
   width: auto;
@@ -978,4 +973,287 @@ a.button-quiet {
   height: 2.2rem;
   margin-right: 0.5rem;
   vertical-align: middle;
+}
+
+/* ---------- 편집 테마(일상에서 만나는 예술) ---------- */
+.page .brand-message {
+  margin: 0.2rem 0 0.9rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--san);
+}
+
+.mag-theme {
+  margin: 1.5rem 0 2rem;
+}
+
+.page .mag-theme-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2rem, 9vw, 2.9rem);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+.page .mag-theme-lines {
+  display: grid;
+  margin: 0.9rem 0 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.12rem;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
+.page .mag .mag-curation {
+  display: grid;
+  gap: 0.25rem;
+  margin: 2rem 0 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.1rem;
+}
+
+.mag-curation-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: var(--san);
+}
+
+.page .mag .issue-intro {
+  margin: 1.1rem 0 0;
+}
+
+.page .mag .issue-intro p {
+  margin: 0 0 0.9rem;
+  font-size: 1.02rem;
+  line-height: 1.95;
+}
+
+.toc-theme {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--san);
+}
+
+.page .mag .place-theme {
+  margin: 0.7rem 0 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  color: var(--san);
+}
+
+.page .mag .place-theme + .standfirst {
+  margin-top: 0.35rem;
+}
+
+.page .mag .theme-lead {
+  margin: 0 0 1.3rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.14rem;
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+/* ---------- 서울路 오리지널 화보: 차례의 한 줄 ---------- */
+.original-card {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+  width: 100%;
+  margin-top: 1.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.original-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.original-text {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.original-card .region-name {
+  font-size: 1.45rem;
+  line-height: 1.32;
+  word-break: keep-all;
+}
+
+.original-card:hover .region-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* ---------- 서울路 오리지널 화보: 본문 ----------
+   사진이 주인공이다. 사진은 자르지 않고 원본 비율 그대로 두며, 글은 사진 사이의 여백에 놓는다. */
+.essay-head {
+  padding: 1.2rem 0 2.4rem;
+}
+
+.page .mag .essay-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  margin: 0 0 2.6rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--san);
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  color: var(--san);
+}
+
+.page .mag .essay-title {
+  margin: 0;
+  font-size: clamp(2.5rem, 12.5vw, 4.4rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.page .mag .essay-kicker {
+  margin: 1.3rem 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+
+.essay-figure {
+  margin: 0;
+}
+
+.essay-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: rgba(52, 84, 67, 0.08);
+}
+
+.essay-figure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.essay-spread {
+  margin: 0;
+}
+
+/* 표지와 가로 사진은 화면 끝까지 채운다. 설명은 본문 여백에 맞춘다. */
+.essay-spread.is-cover,
+.essay-spread.is-wide {
+  margin-inline: calc(var(--edge) * -1);
+}
+
+.essay-spread.is-cover figcaption,
+.essay-spread.is-wide figcaption {
+  padding-inline: var(--edge);
+}
+
+.essay-spread.is-wide + .essay-spread.is-wide {
+  margin-top: 2.6rem;
+}
+
+/* 세로 사진 한 장: 왼쪽에 여백을 두어 글의 흐름에서 한 걸음 물러나 보이게 한다. */
+.essay-spread.is-tall {
+  margin-left: 16%;
+}
+
+/* 두 장: 둘째 사진을 조금 내려 걸어, 나란한 표처럼 보이지 않게 한다. */
+.essay-spread.is-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  align-items: start;
+}
+
+.essay-spread.is-pair .essay-figure:nth-child(2) {
+  margin-top: 3.2rem;
+}
+
+.essay-spread.is-tall + .essay-spread.is-pair {
+  margin-top: 2.6rem;
+}
+
+.page .mag .essay-text {
+  display: grid;
+  max-width: 21em;
+  margin: 4.2rem 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(1.22rem, 5.2vw, 1.5rem);
+  line-height: 1.8;
+  word-break: keep-all;
+}
+
+.page .mag .essay-text.is-closing {
+  margin-bottom: 2.4rem;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+  line-height: 1.6;
+}
+
+.essay-foot {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--san);
+}
+
+.page .mag .essay-credit {
+  margin: 0 0 0.6rem;
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+@media (min-width: 40rem) {
+  .essay-spread.is-cover,
+  .essay-spread.is-wide {
+    margin-inline: 0;
+  }
+
+  .essay-spread.is-cover figcaption,
+  .essay-spread.is-wide figcaption {
+    padding-inline: 0;
+  }
+
+  /* 넓은 화면에서 세로 표지가 화면을 다 차지하지 않게 폭을 줄여 오른쪽에 붙인다. */
+  .essay-spread.is-cover {
+    width: 62%;
+    margin-left: auto;
+  }
+
+  .essay-spread.is-tall {
+    width: 58%;
+    margin-left: 0;
+  }
+
+  .essay-spread.is-pair {
+    gap: 1.4rem;
+    width: 86%;
+    margin-left: auto;
+  }
+
+  .page .mag .essay-text {
+    margin: 5.5rem 0;
+  }
 }

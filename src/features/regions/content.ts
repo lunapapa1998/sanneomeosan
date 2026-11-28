@@ -56,6 +56,10 @@ export interface Place {
   sources?: { label: string; url: string }[];
   /** approved 가 아니면 공개 화면에 사진을 싣지 않는다. */
   imageStatus?: string | null;
+  /** 이번 편집 테마에서 이 장소가 맡은 주제. 예: 단순함의 예술 */
+  theme?: string | null;
+  /** 주제를 푸는 에디터의 한두 문장. 초대장으로 열리는 큐레이션. */
+  themeText?: string | null;
 }
 
 export interface ExhibitionStop {
@@ -86,6 +90,48 @@ export interface Exhibition {
   stops: ExhibitionStop[];
 }
 
+/** 매거진 전체의 편집 테마. */
+export interface MagazineTheme {
+  title: string;
+  lines: string[];
+  curationLabel: string;
+  curationLine: string;
+}
+
+export interface EssayPhoto {
+  id: string;
+  src: string;
+  width: number;
+  height: number;
+  /** 사진 묶음에 적힌 설명 그대로. */
+  caption: string;
+  alt: string;
+}
+
+/** 화보의 한 단: 사진 한두 장이거나 글 한 토막. */
+export interface EssaySpread {
+  layout?: "cover" | "pair" | "tall" | "wide";
+  photos?: string[];
+  text?: string;
+  closing?: boolean;
+}
+
+/**
+ * 서울路 오리지널 화보. 에디터가 직접 찍은 사진으로 엮은 정적 콘텐츠다.
+ * 여행자가 건넨 공동 콘텐츠가 아니므로 서버를 거치지 않고, 7일 뒤에 지워지지도 않는다.
+ */
+export interface PhotoEssay {
+  id: string;
+  label: string;
+  number: string;
+  title: string;
+  kicker: string;
+  credit: string;
+  status: PublishStatus;
+  photos: EssayPhoto[];
+  spreads: EssaySpread[];
+}
+
 export interface FootprintCopy {
   heading: string;
   prompt: string;
@@ -94,12 +140,27 @@ export interface FootprintCopy {
   accessibilityNote: string;
 }
 
-const data = raw as unknown as { updatedAt: string; editorialNote?: string; footprints?: FootprintCopy; regions: Region[]; places: Place[]; exhibitions: Exhibition[] };
+const data = raw as unknown as {
+  updatedAt: string;
+  theme?: MagazineTheme;
+  editorialNote?: string;
+  footprints?: FootprintCopy;
+  regions: Region[];
+  places: Place[];
+  exhibitions: Exhibition[];
+  originals?: PhotoEssay[];
+};
 
 export const REGIONS: Region[] = data.regions;
 export const PLACES: Place[] = data.places;
 export const EXHIBITIONS: Exhibition[] = data.exhibitions;
 export const CONTENT_UPDATED_AT = data.updatedAt;
+export const MAGAZINE_THEME = data.theme ?? null;
+export const ORIGINALS: PhotoEssay[] = (data.originals ?? []).filter((e) => e.status === "published");
+
+export function getEssay(id: string | null | undefined): PhotoEssay | undefined {
+  return ORIGINALS.find((e) => e.id === id);
+}
 /** 매거진 전체에 붙는 편집 안내(원문). */
 export const EDITORIAL_NOTE = data.editorialNote ?? "";
 export const FOOTPRINT_COPY = data.footprints ?? null;

@@ -1,19 +1,29 @@
 {
   "_안내": "서울路 매거진의 콘텐츠 데이터입니다. 코드와 분리되어 있어 이 파일만 고치면 지역과 장소를 추가할 수 있습니다. 값이 null인 항목은 기획자가 확인한 뒤 채웁니다. 확인되지 않은 운영정보나 후기를 임의로 적지 않습니다. 작성 방법은 docs/CONTENT_GUIDE.md 를 보세요.",
   "updatedAt": "2026-11-28",
+  "theme": {
+    "title": "일상에서 만나는 예술",
+    "lines": [
+      "예술을 일상에서,",
+      "취향을 골목에서,",
+      "낭만을 가까이에서."
+    ],
+    "curationLabel": "LOCAL EDITOR'S CURATION",
+    "curationLine": "지역민이 소개하는 애정 장소들."
+  },
   "regions": [
     {
       "id": "huam",
       "volume": "VOL. 01",
       "name": "후암동",
-      "title": "골목마다 취향이 머무는 곳.",
+      "title": "예술이 일상이 되는 동네.",
       "status": "published",
       "placeIds": [
         "bawiwi",
         "kkumnfun"
       ],
       "color": "#91C3E7",
-      "intro": "후암동에서 7년을 살아온 에디터가 소개하는 애정 어린 공간들. 여행자의 시선으로는 미처 발견하지 못했던 서울을 지역민의 시선으로 소개합니다. 남산 아래 골목에는 천천히 즐기고 싶은 취향이 숨어 있습니다. 빵으로 시작하는 아침부터 와인 한 잔을 곁들이는 저녁까지, 후암동과 그 주변에서 만나는 작은 낭만을 소개합니다.",
+      "intro": "예술은 반드시 미술관에만 있는 것은 아닙니다.\n\n매일 아침 구워내는 빵에도, 자신의 취향을 찾아가는 와인 한 잔에도, 오래된 골목과 그곳에 머무는 사람들의 삶에도 예술은 존재합니다.\n\n남산 아래, 저마다의 방식으로 일상을 예술로 만들어가는 사람들.\n\n후암동의 오래된 낭만과 새로운 취향을 소개합니다.",
       "pickerName": "후암동"
     },
     {
@@ -93,7 +103,9 @@
           "url": "https://www.esquirekorea.co.kr/article/1904134"
         }
       ],
-      "imageStatus": "permission_pending"
+      "imageStatus": "permission_pending",
+      "theme": "단순함의 예술",
+      "themeText": "예술은 단순함에서 시작합니다. 매일의 식탁과 일상을 채우는 빵의 가치에 집중합니다."
     },
     {
       "id": "kkumnfun",
@@ -124,7 +136,9 @@
           "url": "https://www.diningcode.com/profile.php?rid=RWzNhOeQaDqD"
         }
       ],
-      "imageStatus": "permission_pending"
+      "imageStatus": "permission_pending",
+      "theme": "취향의 예술",
+      "themeText": "와인의 가격이나 명성보다 자신만의 취향을 발견하는 경험에 집중합니다."
     },
     {
       "id": "whitestone",
@@ -159,20 +173,22 @@
           "url": "https://newart-ir.kr/"
         }
       ],
-      "imageStatus": "permission_pending"
+      "imageStatus": "permission_pending",
+      "theme": "공간의 예술",
+      "themeText": "현대미술과 건축이 함께 만들어내는 공간적 경험에 집중합니다."
     },
     {
       "id": "comfortable-namsan",
       "name": "콤포타블 남산",
-      "summary": "커피 한 잔에 담아보는 서울.",
+      "summary": "남산의 향기에 머물다.",
       "type": "COFFEE & VIEW",
-      "story": "남산 중턱, 대원정사 별관 4층에 자리한 콤포타블. 커피의 향과 창 너머 서울의 풍경을 함께 즐길 수 있는 공간입니다. 공간을 채우는 향기와 세심하게 신경 쓴 음향까지. 눈으로 바라보는 풍경을 넘어 남산을 오감으로 경험할 수 있는 곳이기도 합니다. 여유로운 주말 오후, 빗방울이 창을 적시는 날, 그리고 서울의 지붕 위로 노을이 내려앉는 시간에 특히 추천합니다. 날씨와 시간에 따라 달라지는 도시의 표정을 바라보며 커피 한 잔과 함께 천천히 머물러 보세요.",
+      "story": "풍경을 누리는 방법은 바라보는 것만이 아닙니다.\n\n공간을 채우는 향기와 음악, 천천히 음미하는 커피 한 잔.\n\n남산의 풍경에 여러 감각이 더해지는 곳.\n\n눈으로 바라보던 서울을 향기로 기억하고 음악으로 간직하는 시간.",
       "image": null,
       "imageAlt": null,
       "address": "서울특별시 용산구 두텁바위로60길 49, 대원정사 별관 4층",
       "hours": "공식 브랜드 저널 안내: 매일 10:00~22:00",
       "link": null,
-      "experience": "취향에 맞는 커피와 디저트, 창가에서 바라보는 오후의 서울",
+      "experience": "공간의 향기 · 음악 · 커피",
       "accessibility": "남산 중턱의 4층 매장입니다. 접근 경사와 엘리베이터, 출입구 단차, 안내견 이용 환경은 별도 확인이 필요합니다. 주차는 공식 FAQ에서 대원정사 이용 가능으로 안내합니다.",
       "source": null,
       "checkedAt": "2026-11-28",
@@ -198,7 +214,9 @@
           "url": "https://granhand.com/cs/faq.html?category_no=1"
         }
       ],
-      "imageStatus": "permission_pending"
+      "imageStatus": "permission_pending",
+      "theme": "감각의 예술",
+      "themeText": null
     },
     {
       "id": "namsangol-hanok",
@@ -358,38 +376,165 @@
       "stops": [
         {
           "time": "10:00",
-          "theme": "아침의 맛",
+          "theme": "빵으로 시작하는 아침",
           "placeId": "bawiwi",
-          "line": "맛있는 샌드위치와 바게트.",
           "image": null
         },
         {
           "time": "13:00",
-          "theme": "예술의 시간",
+          "theme": "건축과 예술에 머무는 오후",
           "placeId": "whitestone",
-          "line": "현대미술과 건축이 있는 오후.",
           "image": null
         },
         {
           "time": "16:00",
-          "theme": "풍경의 여유",
+          "theme": "향기로 기억하는 남산",
           "placeId": "comfortable-namsan",
-          "line": "커피와 함께 감상하는 서울.",
           "image": null
         },
         {
           "time": "19:00",
-          "theme": "낭만의 저녁",
+          "theme": "나만의 와인을 발견하는 저녁",
           "placeId": "kkumnfun",
-          "line": "스테이크와 와인으로 마무리하는 하루.",
           "image": null
         }
       ],
       "label": "EDITOR'S JOURNEY 001",
       "lead": "아침의 맛부터 낭만의 저녁까지.",
       "closing": "우리, 이렇게 하루를 보내볼까?",
-      "intro": "후암동에서 7년을 살아온 에디터가 애정하는 네 곳을 따라 남산 아래의 하루를 제안합니다. 빵으로 시작해 예술에 머물고, 커피 한 잔에 서울을 담은 뒤 와인으로 마무리하는 하루. 멀리 떠나지 않아도 충분히 특별할 수 있는 서울의 시간을 제안합니다.",
-      "scheduleNote": "추천 시간이며 영업시간이나 무장애 동선 인증이 아닙니다. 공개 휴무 정보상 수~일 방문을 우선 고려하되 모든 장소의 실제 운영 및 이동 경로는 사전 확인하세요."
+      "intro": "빵으로 시작해 예술에 머물고, 향기로 남산을 기억하며 나만의 와인으로 하루를 마무리합니다.\n\n일상을 예술처럼 누리는 방법.\n\n남산 아래에서 만나는 네 가지 낭만을 소개합니다.",
+      "scheduleNote": "시간은 하루 여행을 제안하는 편집 구성이며, 실제 영업시간이나 예약 가능 시간을 보장하지 않습니다. 무장애 동선 인증도 아닙니다. 공개 휴무 정보상 수~일 방문을 우선 고려하되 모든 장소의 실제 운영 및 이동 경로는 사전 확인하세요."
+    }
+  ],
+  "originals": [
+    {
+      "id": "namsan-today",
+      "label": "서울路 ORIGINALS",
+      "number": "PHOTO ESSAY 001",
+      "title": "서울의 오늘을 마주하는 곳, 남산",
+      "kicker": "LOCAL EDITOR'S PHOTO ESSAY",
+      "credit": "서울路 로컬 에디터",
+      "status": "published",
+      "_사진안내": "기획자가 직접 찍고 공개 서비스와 홍보 사용에 동의한 사진. 촬영일은 확인되지 않아 적지 않는다. 실시간이나 최근 사진이라고 표시하지 않는다. 이용자가 건넨 공동 콘텐츠가 아니며 7일 자동 삭제 대상이 아니다. caption 은 사진 묶음의 설명(manifest) 그대로다.",
+      "photos": [
+        {
+          "id": "alley-tower",
+          "src": "/photos/originals/alley-tower.webp",
+          "width": 922,
+          "height": 1536,
+          "caption": "골목 너머 남산",
+          "alt": "붉은 벽돌 다세대주택과 전봇대 너머, 파란 하늘 아래 남산 꼭대기에 선 타워."
+        },
+        {
+          "id": "fog-tower",
+          "src": "/photos/originals/fog-tower.webp",
+          "width": 1152,
+          "height": 1536,
+          "caption": "안개 속 타워",
+          "alt": "짙은 안개 속에 윗부분만 드러난 타워와 송신탑, 그 아래로 보이는 건물 옥상."
+        },
+        {
+          "id": "glasses",
+          "src": "/photos/originals/glasses.webp",
+          "width": 1152,
+          "height": 1536,
+          "caption": "가로등의 안경",
+          "alt": "밤의 남산 순환로. 78번 가로등 번호판에 누군가 걸어 둔 안경."
+        },
+        {
+          "id": "purple-tower",
+          "src": "/photos/originals/purple-tower.webp",
+          "width": 1152,
+          "height": 1536,
+          "caption": "보랏빛 타워",
+          "alt": "밤의 나무들 사이로 올려다본, 보랏빛 조명이 켜진 타워. 아래 길에는 자전거를 세운 사람과 걷는 사람의 뒷모습이 작게 보인다."
+        },
+        {
+          "id": "blue-tower",
+          "src": "/photos/originals/blue-tower.webp",
+          "width": 865,
+          "height": 1536,
+          "caption": "푸른 타워",
+          "alt": "잎이 진 나무들 사이로 파란 조명이 켜진 타워와, 조명을 받은 성곽."
+        },
+        {
+          "id": "pink-tower",
+          "src": "/photos/originals/pink-tower.webp",
+          "width": 1152,
+          "height": 1536,
+          "caption": "흐릿한 분홍빛 타워",
+          "alt": "어두운 밤, 초점이 흐릿하게 찍힌 분홍빛 타워."
+        },
+        {
+          "id": "moon-tower",
+          "src": "/photos/originals/moon-tower.webp",
+          "width": 1536,
+          "height": 1312,
+          "caption": "달과 타워",
+          "alt": "공사장 가림막이 이어진 밤거리 위로, 구름 사이의 달과 푸른빛 타워."
+        },
+        {
+          "id": "red-moon-city",
+          "src": "/photos/originals/red-moon-city.webp",
+          "width": 1536,
+          "height": 1152,
+          "caption": "붉은 달과 서울",
+          "alt": "불 켜진 서울의 밤 위로 떠오른 붉은 달."
+        }
+      ],
+      "spreads": [
+        {
+          "layout": "cover",
+          "photos": [
+            "alley-tower"
+          ]
+        },
+        {
+          "text": "누군가의 산책과 누군가의 휴식, 책을 읽는 시간과 사랑을 약속하는 순간."
+        },
+        {
+          "layout": "pair",
+          "photos": [
+            "fog-tower",
+            "glasses"
+          ]
+        },
+        {
+          "text": "서울의 수많은 일상이 남산을 오갑니다."
+        },
+        {
+          "layout": "tall",
+          "photos": [
+            "purple-tower"
+          ]
+        },
+        {
+          "layout": "pair",
+          "photos": [
+            "blue-tower",
+            "pink-tower"
+          ]
+        },
+        {
+          "text": "계절이 바뀌고 도시의 풍경이 달라지는 동안, 남산은 언제나 서울의 오늘과 함께합니다."
+        },
+        {
+          "layout": "wide",
+          "photos": [
+            "moon-tower"
+          ]
+        },
+        {
+          "layout": "wide",
+          "photos": [
+            "red-moon-city"
+          ]
+        },
+        {
+          "text": "남산 곁에서 보낸 7년.\n일상 속에서 마주한 서울의 오늘을 건넵니다.",
+          "closing": true
+        }
+      ]
     }
   ],
   "editorialNote": "지역 구분은 행정구역이 아니라 서비스의 큐레이션 권역이다. 운영 정보는 공개 자료 기준이며 방문 전 확인이 필요하다. 실제 방문 후기나 접근성 실측 결과를 작성한 것이 아니다. 후암동에서 7년을 살아온 에디터가 소개하는 애정 어린 공간들. 여행자의 시선으로는 미처 발견하지 못했던 서울을 지역민의 시선으로 소개합니다. 거주 기간과 장소에 대한 애정은 기획자 제공 정보이며, 운영 정보 및 접근성의 검증을 의미하지 않는다.",

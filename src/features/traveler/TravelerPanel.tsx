@@ -52,6 +52,7 @@ export function TravelerPanel() {
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="돌아가기">
       <h1>{BRAND.traveler}</h1>
+      <p className="page-kicker">{BRAND.storyLines[1]}</p>
       <p className="page-lead">{BRAND.collectionCopy}</p>
 
       <div className="traveler-stage">

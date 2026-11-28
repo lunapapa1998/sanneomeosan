@@ -97,7 +97,7 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     if (playing) {
       if (input.lookDX !== 0 || input.lookDY !== 0) {
         if (shot) {
-          c.shotYaw = clamp(c.shotYaw - input.lookDX * 0.004, -(shot.yawRange ?? 0), shot.yawRange ?? 0);
+          c.shotYaw = c.shotYaw - input.lookDX * 0.004;
           c.shotPitch = clamp(c.shotPitch - input.lookDY * 0.0035, -(shot.pitchRange ?? 0), shot.pitchRange ?? 0);
         } else {
           c.yaw -= input.lookDX * 0.0052;
@@ -145,6 +145,16 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     const floor = runtime.heightAt(followPos.x, followPos.z) + 0.9;
     if (followPos.y < floor) followPos.y = floor;
     followLook.set(c.tx, c.ty + LOOK_LIFT, c.tz);
+
+    if (shot) {
+      // 좌우로 돌릴 수 있는 범위. 사진 원경처럼 볼 수 있는 폭이 정해진 구도는 화면 폭만큼 덜 돌아간다.
+      let yawLimit = shot.yawRange ?? 0;
+      if (shot.viewSpan) {
+        const shown = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * aspect);
+        yawLimit = Math.min(yawLimit || Infinity, Math.max(0, (shot.viewSpan - shown) / 2));
+      }
+      c.shotYaw = clamp(c.shotYaw, -yawLimit, yawLimit);
+    }
 
     // 활동 구도: 기준점의 [오른쪽, 위, 앞] 좌표를 세계 좌표로 옮긴다.
     c.blend = lerp(c.blend, shot ? 1 : 0, damp(shot ? 2.6 : 4, dt));

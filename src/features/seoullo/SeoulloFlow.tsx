@@ -2,8 +2,8 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { EXHIBITIONS, getRegion, isExhibitionOpen, REGIONS, regionOfPlace } from "@/features/regions/content";
-import { ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
+import { EXHIBITIONS, getRegion, isExhibitionOpen, MAGAZINE_THEME, ORIGINALS, REGIONS, regionOfPlace } from "@/features/regions/content";
+import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal } from "@/lib/journal";
@@ -17,12 +17,13 @@ type View =
   | { name: "invite"; id: string }
   | { name: "region"; id: string }
   | { name: "place"; id: string; from?: View }
-  | { name: "exhibition"; id: string };
+  | { name: "exhibition"; id: string }
+  | { name: "essay"; id: string };
 
 function parseArg(arg: string | null): View {
   if (!arg) return { name: "home" };
   const [name, id] = arg.split(":");
-  if ((name === "record" || name === "invite" || name === "region" || name === "place" || name === "exhibition") && id) {
+  if ((name === "record" || name === "invite" || name === "region" || name === "place" || name === "exhibition" || name === "essay") && id) {
     return { name, id } as View;
   }
   return { name: "home" };
@@ -132,6 +133,14 @@ export function SeoulloFlow() {
     );
   }
 
+  if (view.name === "essay") {
+    return (
+      <Cover title={`${BRAND.seoullo} 매거진`} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
+        <EssayView essayId={view.id} />
+      </Cover>
+    );
+  }
+
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
       <h1>
@@ -143,6 +152,7 @@ export function SeoulloFlow() {
           BRAND.seoullo
         )}
       </h1>
+      <p className="brand-message">{BRAND.messages.seoullo}</p>
       <p className="brand-lines">
         {BRAND.seoulloLines.map((line) => (
           <span key={line}>{line}</span>
@@ -184,6 +194,16 @@ export function SeoulloFlow() {
 
       <section aria-labelledby="seoullo-magazine" className="home-section">
         <h2 id="seoullo-magazine">{BRAND.seoullo} 매거진</h2>
+        {MAGAZINE_THEME && (
+          <div className="mag-theme">
+            <p className="mag-theme-title">{MAGAZINE_THEME.title}</p>
+            <p className="mag-theme-lines">
+              {MAGAZINE_THEME.lines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </p>
+          </div>
+        )}
         <ul className="region-list">
           {REGIONS.map((r) => {
             const published = r.status === "published";
@@ -214,6 +234,25 @@ export function SeoulloFlow() {
               <span className="region-name">{e.title}</span>
               <span className="region-title">에디터 기획전. {e.lead}</span>
               <span className="region-state">{open ? "열림" : `${names}의 초대장을 모두 받으면 열립니다`}</span>
+            </button>
+          );
+        })}
+        {ORIGINALS.map((essay) => {
+          const cover = essay.photos.find((p) => p.id === essay.spreads[0]?.photos?.[0]);
+          return (
+            <button key={essay.id} type="button" className="original-card" onClick={() => setView({ name: "essay", id: essay.id })}>
+              {cover && (
+                // 화보의 첫 사진. 칸에 맞춰 가운데를 보여 줄 뿐 사진 자체는 손대지 않는다.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={cover.src} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />
+              )}
+              <span className="original-text">
+                <span className="region-volume">
+                  {essay.label}, {essay.number}
+                </span>
+                <span className="region-name">{essay.title}</span>
+                <span className="region-state">{essay.credit}의 사진 화보. 누구나 볼 수 있습니다.</span>
+              </span>
             </button>
           );
         })}

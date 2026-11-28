@@ -3,15 +3,20 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { create } from "zustand";
 import { ActivityPanel, HideUiButton } from "@/components/ActivityPanel";
+import { useFeed } from "@/features/shared/api";
 import { SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { useGame } from "@/game/core/store";
+import { BRAND } from "@/lib/brand";
 import { LIMITS, useJournal, type LoveLock } from "@/lib/journal";
-import { DEFAULT_LOCK_COLOR, LOCK_COLORS, LOCK_MAX, lockColorName, SUMMIT_TEXT as T } from "./content";
+import { sharedContentOn } from "@/lib/travel";
+import { DEFAULT_LOCK_COLOR, LOCK_COLORS, LOCK_MAX, lockColorName, NOW_SEOUL, SUMMIT_TEXT as T } from "./content";
+import { useLockFocus, usePublicLocks } from "./publicLocks";
 
 /**
  * 사랑의 자물쇠를 쓰고, 내가 남긴 자물쇠를 다시 보고 지우는 화면.
  * 3D 화면의 활동 창과 글로 둘러보기가 같은 부품을 쓴다.
- * 기록은 journal(이 기기의 브라우저)에만 저장되고, 다른 사람의 자물쇠는 어디에도 보여 주지 않는다.
+ * 사랑의 자물쇠 기록은 journal(이 기기의 브라우저)에만 저장되고, 공동 콘텐츠로 넘어가지 않는다.
+ * "함께 남긴 마음"은 그와 따로, 여행자가 동의하고 건넨 공개 자물쇠(서버의 승인된 목록)를 읽어 보여 준다.
  */
 
 interface DraftState {
@@ -20,7 +25,7 @@ interface DraftState {
   nameB: string;
   message: string;
   /** 활동 창에서 보고 있던 쪽. */
-  tab: "write" | "mine";
+  tab: "write" | "mine" | "public";
   /** 방금 남긴 자물쇠(목록에서 표시해 준다). */
   freshId: string | null;
   patch: (values: Partial<Pick<DraftState, "color" | "nameA" | "nameB" | "message" | "tab" | "freshId">>) => void;
@@ -43,6 +48,48 @@ const useLockDraft = create<DraftState>((set) => ({
 function formatDay(at: string): string {
   const d = new Date(at);
   return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+/**
+ * 난간에 걸린 공개 자물쇠의 목록. 하나를 고르면 난간에서 그 자물쇠를 크게 보여 준다.
+ * 건네기, 신고, 내 것 지우기는 원래의 공개 목록 화면(우리가 남긴 마음)에서 한다.
+ */
+export function PublicLocks() {
+  const posts = usePublicLocks();
+  const loaded = useFeed((s) => s.lists.lock !== undefined);
+  const focusId = useLockFocus((s) => s.id);
+  const focus = useLockFocus((s) => s.focus);
+
+  return (
+    <div className="summit-mine summit-public">
+      <p className="note">{T.locks.publicNote}</p>
+      {!loaded ? (
+        <p className="note">불러오는 중</p>
+      ) : posts.length === 0 ? (
+        <p className="note">{T.locks.publicEmpty}</p>
+      ) : (
+        <>
+          <ul className="summit-locks">
+            {[...posts].reverse().map((post) => (
+              <li key={post.id}>
+                <button type="button" className="summit-lock summit-pick" aria-pressed={focusId === post.id} onClick={() => focus(focusId === post.id ? null : post.id)}>
+                  <span className="summit-lock-chip" style={{ background: post.lockColor ?? DEFAULT_LOCK_COLOR }} aria-hidden="true" />
+                  <span className="summit-lock-text">
+                    <span className="summit-lock-message">{post.body}</span>
+                    <span className="note">
+                      {post.nickname}, {formatDay(post.createdOn)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="note">{T.locks.publicPick}</p>
+        </>
+      )}
+      <SharedDoor kind="lock" label={T.locks.publicMore} />
+    </div>
+  );
 }
 
 /** 남산 너머의 서울로 이어지는 길. 남산탈출기를 이미 봤다면 서울路로 바로 간다. */
@@ -256,6 +303,8 @@ function LockFencePanel() {
   // 저장 직후에만 목록으로 초점을 옮긴다(탭을 직접 눌렀을 때는 누른 버튼에 그대로 둔다).
   const [justSaved, setJustSaved] = useState(false);
   const row = useRef<HTMLDivElement>(null);
+  const shared = sharedContentOn();
+  const publicCount = usePublicLocks().length;
 
   // 쓰기와 목록은 길이가 달라서, 바꿀 때마다 창을 맨 위로 되돌려 제목과 접기 버튼이 보이게 한다.
   useEffect(() => {
@@ -288,8 +337,24 @@ function LockFencePanel() {
           {T.locks.tabMine}
           {count > 0 ? ` ${count}` : ""}
         </button>
+        {shared && (
+          <button
+            type="button"
+            className="choice"
+            aria-pressed={tab === "public"}
+            onClick={() => {
+              setJustSaved(false);
+              patch({ tab: "public" });
+            }}
+          >
+            {T.locks.tabPublic}
+            {publicCount > 0 ? ` ${publicCount}` : ""}
+          </button>
+        )}
       </div>
-      {tab === "write" ? (
+      {tab === "public" && shared ? (
+        <PublicLocks />
+      ) : tab === "write" ? (
         <LockComposer
           onSaved={() => {
             showToast(T.locks.savedToast);
@@ -307,20 +372,46 @@ function LockFencePanel() {
           }}
         />
       )}
-      <SharedOnly>
-        <p className="note">
-          여기에 건 자물쇠는 나만 봅니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
-        </p>
-      </SharedOnly>
+      {tab !== "public" && (
+        <SharedOnly>
+          <p className="note">
+            여기에 건 자물쇠는 나만 봅니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
+          </p>
+        </SharedOnly>
+      )}
       <HideUiButton />
     </ActivityPanel>
+  );
+}
+
+/** 지금, 서울. 공식 링크가 확보되기 전에는 소개만 보여 주고 연결은 보류한다. */
+function NowSeoul() {
+  return (
+    <section className="now-seoul" aria-label={BRAND.nowSeoul.title}>
+      <p className="now-seoul-title">{BRAND.nowSeoul.title}</p>
+      <p>
+        {BRAND.nowSeoul.lines.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </p>
+      {NOW_SEOUL.url ? (
+        <a className="button-quiet is-small" href={NOW_SEOUL.url} target="_blank" rel="noopener noreferrer">
+          {BRAND.nowSeoul.button}(새 창)
+        </a>
+      ) : (
+        <p className="note">{NOW_SEOUL.pending}</p>
+      )}
+    </section>
   );
 }
 
 function NightViewPanel() {
   return (
     <ActivityPanel title={T.view.title}>
+      <p className="summit-stay">{T.view.stay}</p>
       <p>{T.view.line}</p>
+      <p className="note">{T.view.credit}</p>
+      <NowSeoul />
       <HideUiButton />
     </ActivityPanel>
   );
@@ -366,9 +457,11 @@ export function SummitTour() {
         </li>
       </ol>
 
+      <NowSeoul />
+
       <SharedOnly>
         <h3>우리가 남긴 마음</h3>
-        <p>다른 여행자와 함께 보는 자물쇠입니다. 아래의 사랑의 자물쇠는 나만 보는 기록이고, 여기로 넘어오지 않습니다.</p>
+        <p>다른 여행자와 함께 보는 자물쇠입니다. 아래의 사랑의 자물쇠는 나만 보는 기록이고, 여기로 넘어오지 않습니다. {T.locks.publicTour}</p>
         <p>
           <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" />
         </p>

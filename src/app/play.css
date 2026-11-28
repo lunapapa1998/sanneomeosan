@@ -698,3 +698,69 @@
   font-size: 0.85rem;
   color: var(--san);
 }
+
+/* ---------- 세 브랜드 소개(서비스 이야기 안에서만) ---------- */
+.brand-family {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-family li {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.brand-family img {
+  width: 100%;
+  height: auto;
+}
+
+.brand-family-text {
+  display: grid;
+  line-height: 1.5;
+}
+
+.entry2-story .brand-family-message,
+.brand-family-message {
+  font-family: var(--round);
+  font-size: 1rem;
+  color: var(--san, #345443);
+}
+
+.brand-family-role {
+  font-size: 0.86rem;
+  color: #586b5f;
+}
+
+.brand-flow {
+  font-family: var(--round);
+  color: var(--san, #345443);
+}
+
+/* ---------- 지금, 서울 ---------- */
+.now-seoul {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(52, 84, 67, 0.2);
+}
+
+.now-seoul p {
+  margin: 0;
+}
+
+.now-seoul span {
+  display: block;
+}
+
+.now-seoul .now-seoul-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
