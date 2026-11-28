@@ -4,7 +4,7 @@ import { cleanup, TravelError } from "@/server/travel";
 
 /**
  * 예약 작업(Vercel Cron, 하루 한 번)이 부르는 만료 정리.
- * 30일이 지난 게시물과 연결된 사진·썸네일·소리 파일을 함께 지우고, 지난번에 실패한 것을 다시 시도한다.
+ * 보관 기간(7일)이 지난 게시물과 연결된 사진·썸네일·소리 파일을 함께 지우고, 지난번에 실패한 것을 다시 시도한다.
  * 예약 작업만 아는 비밀 값(CRON_SECRET)이 맞아야 실행된다.
  */
 export async function GET(request: Request) {

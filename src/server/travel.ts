@@ -122,7 +122,7 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
   });
 }
 
-/** 공개된 것과(30일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
+/** 공개된 것과(보관 기간 7일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
 export async function listPosts(kind: TravelKind, viewer: string | null): Promise<TravelPost[]> {
   const db = adminClient();
   const now = new Date().toISOString();
@@ -362,7 +362,7 @@ export async function adminOverview() {
     approved: list(approved.data as Row[]),
     hidden: list(hidden.data as Row[]),
     cleanup: {
-      /** 30일이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
+      /** 보관 기간(7일)이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
       expiredWaiting: expired.count ?? 0,
       /** 지우다가 멈춘 수. 다음 정리 때 다시 시도한다. */
       deleting: deleting.count ?? 0,
@@ -394,8 +394,8 @@ export async function adminAct(id: string, action: string): Promise<void> {
 }
 
 /**
- * 만료 정리: 30일이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
- * asOf 와 only 는 검증용이다(시험 게시물 하나만 "30일 뒤"의 시각으로 정리해 보기).
+ * 만료 정리: 보관 기간(7일, 서버가 매긴 만료 시각)이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
+ * asOf 와 only 는 검증용이다(시험 게시물 하나만 만료 직전·직후의 시각으로 정리해 보기).
  */
 export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
   const db = adminClient();

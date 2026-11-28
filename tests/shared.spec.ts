@@ -150,7 +150,7 @@ test("숲의 발견: 사진과 소리 파일을 담아 건네고, 소리를 미�
   test.setTimeout(120_000);
   const story = `점검용 발견 ${randomBytes(3).toString("hex")}`;
   const page = await open(browser, "forest", "점검셋");
-  await expect(page.getByRole("heading", { name: "오늘, 숲에서 만난 것들." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이번 주, 숲에서 만난 것들." })).toBeVisible();
   await page.getByRole("button", { name: "발견 건네기" }).first().click();
 
   // 브라우저가 실제로 읽을 수 있는 사진 한 장(위치정보가 없는 그림)과 2초짜리 소리를 만든다.

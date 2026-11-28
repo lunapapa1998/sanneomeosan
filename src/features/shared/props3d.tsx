@@ -72,7 +72,7 @@ function useBoardTexture(lines: BoardLine[], width = 512, height = 320, backgrou
 export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: number; heading: number }) {
   const board = useBoardTexture([
     { text: "숲의 관찰소", size: 66, y: 96 },
-    { text: "오늘, 숲에서 만난 것들.", size: 34, y: 176, color: "#4E6A58" },
+    { text: "이번 주, 숲에서 만난 것들.", size: 32, y: 176, color: "#4E6A58" },
   ]);
   return (
     <group position={[x, y, z]} rotation={[0, heading, 0]}>

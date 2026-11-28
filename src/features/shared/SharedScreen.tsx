@@ -6,7 +6,7 @@ import { live, useGame } from "@/game/core/store";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
 import {
   categoryName,
-  expiresInThirtyDays,
+  expiresAfterAWeek,
   FOREST_AREAS,
   FOREST_CATEGORIES,
   LOCK_COLORS,
@@ -38,21 +38,21 @@ interface KindText {
   promises: string[];
 }
 
-const KEEP_30 = "관리자가 확인한 뒤 공개되고, 건넨 날부터 30일 뒤에 사진·소리와 함께 지워집니다.";
+const KEEP_WEEK = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 사진·소리와 함께 지워집니다.`;
 const KEEP_LONG = "관리자가 확인한 뒤 공개되어 오래 남습니다. 내가 남긴 것은 언제든 직접 지울 수 있습니다.";
 
 const TEXT: Record<TravelKind, KindText> = {
   forest: {
     place: "남산둘레길, 숲의 관찰소",
     title: "숲의 발견",
-    headline: "오늘, 숲에서 만난 것들.",
+    headline: "이번 주, 숲에서 만난 것들.",
     lead: "무심코 지나쳤던 작은 생명들. 누군가 발견한 남산의 자연을 만나보세요.",
     browse: "발견 둘러보기",
     compose: "발견 건네기",
     composeLead: ["잠시 걸음을 멈추고 귀를 기울여 보세요. 당신이 들은 남산의 소리를 다음 여행자에게 전해주세요.", "새의 이름을 몰라도 괜찮아요. 당신의 발견이면 충분합니다."],
     empty: "아직 공개된 발견이 없어요. 남산에서 만난 것을 처음으로 건네 보세요.",
     send: "발견 건네기",
-    promises: ["직접 찍거나 녹음한 것입니다.", "다른 사람의 얼굴, 개인정보, 대화가 담겨 있지 않습니다.", "둥지나 굴처럼 야생동물이 사는 정확한 자리를 드러내지 않았습니다.", KEEP_30],
+    promises: ["직접 찍거나 녹음한 것입니다.", "다른 사람의 얼굴, 개인정보, 대화가 담겨 있지 않습니다.", "둥지나 굴처럼 야생동물이 사는 정확한 자리를 드러내지 않았습니다.", KEEP_WEEK],
   },
   bookmark: {
     place: "남산도서관",
@@ -88,7 +88,7 @@ const TEXT: Record<TravelKind, KindText> = {
     composeLead: ["최근 남산을 다녀오셨나요?", "당신이 만난 남산의 풍경을 다음 여행자에게 건네주세요."],
     empty: "아직 도착한 사진이 없어요. 당신이 만난 남산을 처음으로 건네 보세요.",
     send: "사진 건네기",
-    promises: ["남산에서 직접 찍은 사진입니다.", "다른 사람의 얼굴, 개인정보가 담겨 있지 않습니다.", KEEP_30],
+    promises: ["남산에서 직접 찍은 사진입니다.", "다른 사람의 얼굴, 개인정보가 담겨 있지 않습니다.", KEEP_WEEK],
   },
 };
 
@@ -604,7 +604,7 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
               ))}
             </ul>
           )}
-          {expiresInThirtyDays(kind) && <p className="note">사진과 소리는 건넨 날부터 30일 동안 보입니다. 실제 남산에서 찍고 녹음했다는 것은 건넨 여행자의 확인에 따릅니다.</p>}
+          {expiresAfterAWeek(kind) && <p className="note">사진과 소리는 건넨 때부터 {L.keepDays}일 동안 보입니다. 실제 남산에서 찍고 녹음했다는 것은 건넨 여행자의 확인에 따릅니다.</p>}
           {kind === "bookmark" && <p className="note">옮긴 문장의 저작권은 각 책의 저자와 출판사에 있습니다.</p>}
         </section>
       )}

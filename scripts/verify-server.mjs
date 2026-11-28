@@ -164,7 +164,7 @@ try {
   if (cardId) {
     const stored = Buffer.from(await (await fetch(card.body.post.photoUrl)).arrayBuffer());
     check("저장된 사진에 위치정보(EXIF)가 남아 있지 않다", stored.length > 100 && !stored.includes("Exif") && !stored.includes("GPSLatitude"));
-    check("30일 뒤에 사라지는 날이 붙는다", !!card.body.post.expiresOn);
+    check("사진 게시물에 사라지는 날이 붙는다", !!card.body.post.expiresOn);
     const publicUrl = `${url}/storage/v1/object/public/travel-media/${cardId}/photo.jpg`;
     check("저장소는 비공개다(주소를 알아도 열리지 않는다)", (await fetch(publicUrl)).status !== 200);
     const authed = await fetch(`${url}/storage/v1/object/authenticated/travel-media/${cardId}/photo.jpg`, { headers: { apikey: publishable, Authorization: `Bearer ${b.token}` } });
@@ -177,47 +177,54 @@ try {
   check("소리만으로 숲의 발견을 건넬 수 있다", find.status === 200 && Math.abs((find.body?.post?.audioSeconds ?? 0) - 2) < 0.1, `status ${find.status} ${find.body?.error ?? ""}`);
   if (findId) check("소리 파일을 잠깐 유효한 주소로 받을 수 있다", (await fetch(find.body.post.audioUrl)).status === 200);
 
-  console.log("\n[5] 지우기와 만료 정리");
+  console.log("\n[5] 지우기와 만료 정리(보관 기간 7일 = 168시간)");
   const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
   const exists = async (id) => !!(await service.from("travel_posts").select("id").eq("id", id).maybeSingle()).data;
 
-  if (findId) {
-    check("건넨 사람이 직접 지운다", (await api(`/api/travel/posts/${findId}`, a.token, { method: "DELETE" })).status === 200);
-    check("지우면 표의 줄과 소리 파일이 함께 없어진다", !(await exists(findId)) && (await folder(findId)) === 0);
+  if (cardId) {
+    check("건넨 사람이 직접 지운다", (await api(`/api/travel/posts/${cardId}`, a.token, { method: "DELETE" })).status === 200);
+    check("지우면 표의 줄과 사진·썸네일 파일이 함께 없어진다", !(await exists(cardId)) && (await folder(cardId)) === 0);
   }
 
   check("비밀 값 없이는 정리를 돌릴 수 없다", (await api("/api/travel/cleanup", null)).status === 403);
-  const later = new Date(Date.now() + 31 * 86400_000).toISOString();
-  if (cardId) {
-    // 서버가 실제로 매긴 만료일을 읽어, 그 하루 전과 하루 뒤를 기준으로 정리를 돌려 본다.
-    const row = (await service.from("travel_posts").select("created_at,expires_at").eq("id", cardId).single()).data;
-    const keptDays = (Date.parse(row.expires_at) - Date.parse(row.created_at)) / 86400_000;
-    check("사진 게시물의 만료일이 건넨 날부터 30일 뒤다", Math.abs(keptDays - 30) < 0.01, `서버가 매긴 보존 기간: ${keptDays.toFixed(2)}일`);
-    const dayBefore = new Date(Date.parse(row.expires_at) - 86400_000).toISOString();
-    const dayAfter = new Date(Date.parse(row.expires_at) + 86400_000).toISOString();
-    const before = await folder(cardId);
-    const early = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(dayBefore)}`, cron);
-    check("만료 하루 전을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(cardId)), JSON.stringify(early.body));
-    const run = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(dayAfter)}`, cron);
-    check("만료 하루 뒤를 기준으로 한 정리가 만료된 사진 게시물을 찾아 지운다", run.status === 200 && run.body.removed === 1, JSON.stringify(run.body));
-    check("표의 줄과 사진·썸네일 파일이 함께 없어진다", before === 2 && !(await exists(cardId)) && (await folder(cardId)) === 0, `정리 전 파일 ${before}개`);
+
+  // 사진·썸네일·소리를 모두 가진 숲의 발견 한 건으로 만료를 확인한다.
+  const full = await api("/api/travel/posts", b.token, {
+    method: "POST",
+    body: form({ kind: "forest", visitedOn: today, category: "flower", area: "야외식물원 근처", body: "점검용: 만료 확인" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"], audio: [wav(1), "audio.wav", "audio/wav"] }),
+  });
+  const fullId = full.body?.post?.id;
+  if (fullId) {
+    made.push(fullId);
+    // 서버가 실제로 매긴 만료 시각을 읽어, 그 한 시간 전과 한 시간 뒤를 기준으로 정리를 돌려 본다.
+    const row = (await service.from("travel_posts").select("created_at,expires_at").eq("id", fullId).single()).data;
+    const keptHours = (Date.parse(row.expires_at) - Date.parse(row.created_at)) / 3600_000;
+    check("숲의 발견의 만료 시각이 건넨 때부터 168시간(7일) 뒤다", Math.abs(keptHours - 168) < 0.001, `서버가 매긴 보관 시간: ${keptHours.toFixed(3)}시간`);
+    const hourBefore = new Date(Date.parse(row.expires_at) - 3600_000).toISOString();
+    const hourAfter = new Date(Date.parse(row.expires_at) + 3600_000).toISOString();
+    const before = await folder(fullId);
+    const early = await api(`/api/travel/cleanup?only=${fullId}&asOf=${encodeURIComponent(hourBefore)}`, cron);
+    check("만료 한 시간 전을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(fullId)) && (await folder(fullId)) === 3, JSON.stringify(early.body));
+    const run = await api(`/api/travel/cleanup?only=${fullId}&asOf=${encodeURIComponent(hourAfter)}`, cron);
+    check("만료 한 시간 뒤를 기준으로 한 정리가 만료된 게시물을 찾아 지운다", run.status === 200 && run.body.removed === 1, JSON.stringify(run.body));
+    check("표의 줄과 사진·썸네일·소리 파일이 함께 없어진다", before === 3 && !(await exists(fullId)) && (await folder(fullId)) === 0, `정리 전 파일 ${before}개`);
+  } else {
+    check("만료 확인용 게시물을 건넬 수 있다", false, `status ${full.status} ${full.body?.error ?? ""}`);
   }
   if (lockId) {
+    const later = new Date(Date.now() + 31 * 86400_000).toISOString();
     const run = await api(`/api/travel/cleanup?only=${lockId}&asOf=${encodeURIComponent(later)}`, cron);
-    check("자물쇠는 30일이 지나도 지워지지 않는다", run.status === 200 && run.body.found === 0 && (await exists(lockId)));
+    check("자물쇠는 한 달 뒤를 기준으로 해도 지워지지 않는다(만료 없음)", run.status === 200 && run.body.found === 0 && (await exists(lockId)));
   }
 
   // 지우다 멈춘 것(파일은 남고 줄은 "지우는 중")을 일부러 만들어, 다음 정리가 다시 처리하는지 본다.
-  const stuck = await api("/api/travel/posts", b.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용: 지우다 멈춘 것" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
-  const stuckId = stuck.body?.post?.id;
-  if (stuckId) {
-    made.push(stuckId);
-    await service.from("travel_posts").update({ status: "deleting", cleanup_attempts: 1, last_cleanup_at: new Date().toISOString() }).eq("id", stuckId);
-    check("지우는 중인 것은 누구에게도 보이지 않는다", !(await api("/api/travel/posts?kind=postcard", b.token)).body.posts.some((p) => p.id === stuckId));
+  if (findId) {
+    await service.from("travel_posts").update({ status: "deleting", cleanup_attempts: 1, last_cleanup_at: new Date().toISOString() }).eq("id", findId);
+    check("지우는 중인 것은 누구에게도 보이지 않는다", !(await api("/api/travel/posts?kind=forest", a.token)).body.posts.some((p) => p.id === findId));
     const overview3 = await api("/api/travel/admin", adminToken);
     check("관리자 화면에 실패한 정리가 드러난다", overview3.body.cleanup.deleting >= 1 && overview3.body.cleanup.failures >= 1);
-    const retry = await api(`/api/travel/cleanup?only=${stuckId}&asOf=${encodeURIComponent(new Date().toISOString())}`, cron);
-    check("다음 정리가 실패했던 것을 다시 처리해 파일까지 지운다", retry.status === 200 && retry.body.removed === 1 && !(await exists(stuckId)) && (await folder(stuckId)) === 0);
+    const retry = await api(`/api/travel/cleanup?only=${findId}&asOf=${encodeURIComponent(new Date().toISOString())}`, cron);
+    check("다음 정리가 실패했던 것을 다시 처리해 소리 파일까지 지운다", retry.status === 200 && retry.body.removed === 1 && !(await exists(findId)) && (await folder(findId)) === 0);
   }
 } catch (error) {
   check("검증 도중 예외가 나지 않는다", false, String(error?.message ?? error));
