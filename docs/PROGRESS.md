@@ -5,7 +5,7 @@
 - 기준 지시: `prompts/05_final_service_completion.md` (5차 FINAL + 토큰 관리 추가 지시)
 - 참고 자료: `sanneomeosan_5th_FINAL_assets/` (저장소와 배포에 넣지 않음. `.gitignore` 처리)
 - 배포: 커밋 후 `bash scripts/deploy-committed.sh`. **미완성 단계는 배포하지 않는다.**
-- 마지막 배포 커밋: `ed55c0f` (5차 A단계 + B단계 중 서버·사진이 필요 없는 부분 전부)
+- 마지막 배포 커밋: `f49e75c` (A단계, B단계 중 서버·사진이 필요 없는 부분, C단계. D단계 코드는 들어 있으나 스위치로 숨김)
 
 ## 완료
 
@@ -24,16 +24,17 @@
 ## 지금 하는 일
 
 - 2026-11-28: 기획자가 산넘어산 전용 Supabase(`lrugxexfyaipwmnwjsdq`)를 만들고 표·저장소·권한을 적용함(이력: `supabase/migrations/`). 다시 실행하지 않는다. 이 도구의 Supabase MCP는 그 프로젝트에 권한이 없으므로 쓰지 않는다(공개 키와 서버 비밀 키로만 접근).
-- **D단계: 코드는 다 썼고(커밋 전 또는 직후), 실제 서버 검증만 남음.** 서버 비밀 키 `SUPABASE_SECRET_KEY` 가 `.env.local` 에 들어오면 아래 순서로 한다.
+- **D단계: 코드는 다 썼고 커밋함(`3be38a2`, `f49e75c`). 실제 서버 검증만 남음.** 운영 주소에는 `NEXT_PUBLIC_SHARED_CONTENT` 를 넣지 않아 숨겨져 있다(로컬 `.env.local` 에는 on). 서버 비밀 키 `SUPABASE_SECRET_KEY` 가 `.env.local` 에 들어오면 아래 순서로 한다.
   1. `node scripts/verify-server.mjs` (권한, 등록, 검수, 신고, 사진 EXIF 제거, 소리 길이, 삭제, 31일째 만료 정리, 실패 재처리). 실패하면 `src/server/travel.ts` 를 고친다
   2. `npx playwright test tests/shared.spec.ts --project=pc` (브라우저로 자물쇠·숲의 발견·관리자 화면)
   3. `node scripts/admin-account.mjs` (관리자 계정 생성, `.admin-login.txt` 에 기록)
   4. Vercel에 비밀 키 등록: `grep "^SUPABASE_SECRET_KEY=" .env.local | cut -d= -f2- | tr -d '
 ' | npx vercel env add SUPABASE_SECRET_KEY production` (공개 주소·공개 키·CRON_SECRET 은 이미 등록함)
-  5. 화면 캡처(공동 콘텐츠 네 화면, 관리자 화면, 엽서), 전체 회귀, 커밋, 배포, 배포판에서 `tests/together.spec.ts` 와 정리 경로(403) 확인
+  5. Vercel에 스위치 등록: `printf on | npx vercel env add NEXT_PUBLIC_SHARED_CONTENT production`
+  6. 화면 캡처(공동 콘텐츠 네 화면, 관리자 화면, 엽서), 전체 회귀, 커밋, 배포, 배포판에서 `tests/together.spec.ts` 와 정리 경로(비밀 값 없이 403) 확인
+  7. 기록 마무리: QA 11절의 "미실시"를 결과로 바꾸기, README 표, 위임 로그 9, DESIGN_REVIEW(새 화면)
 - D단계 파일: `src/lib/travel.ts`(공통 규칙), `src/server/`(supabase, media, travel), `src/app/api/travel/`(경로 7개), `src/features/shared/`(api, media, Sound, SharedScreen, Entry, props3d), `src/features/admin/AdminScreen.tsx`, `src/app/admin/page.tsx`, `src/app/shared.css`, `vercel.json`(하루 한 번 정리), `scripts/admin-account.mjs`, `scripts/verify-server.mjs`, `tests/shared.spec.ts`
 - 자동 점검 브라우저는 서버에 접속하지 않는다. 서버를 쓰는 점검만 주소에 `?server=on` 을 붙인다.
-- 남은 기록: `prompts/06_*.md`(이번 지시 원문), DECISIONS(B63~), AI_WORKLOG, QA 11절, 위임 로그 9, README·CLAUDE.md의 "서버가 없다" 문장 고치기, DEVICE_TEST(녹음·재생·함께 걷기)
 
 ## 다음 할 일 (순서대로)
 
@@ -57,6 +58,8 @@
 ## 검증 결과 (5차)
 
 - 타입 검사, 규칙 검사, 빌드: 통과
-- 전체 자동 점검(회귀): 1차 64/65(휴대전화 흉내의 조이스틱 점검 1건 실패: 테스트가 바뀌기 전 안내 문구를 찾음, 화면 문제 아님) → 테스트를 고치고 다시 돌려 **65/65 통과**(PC 크기 + 휴대전화 흉내, 3.2분). 휴대전화 흉내는 실제 기기 점검이 아니다
-- 실제 휴대전화: 미실시 (안내는 `docs/DEVICE_TEST.md` 의 "5차에서 새로 볼 것")
-- 마지막 배포: `ed55c0f` 을 2026-11-28에 운영 주소로 배포. 운영 주소 대상 자동 점검 65/65 통과, `/review/bawiwi.jpg` 는 404(검토용 사진이 배포판에 없음)
+- 전체 자동 점검(회귀): 67건 통과, 2건 건너뜀(서버 비밀 키가 필요한 `tests/shared.spec.ts`). 휴대전화 흉내는 실제 기기 점검이 아니다
+- C단계: `tests/together.spec.ts` 2건을 로컬과 운영 주소 양쪽에서 통과(실제 서버, 독립된 두 세션)
+- D단계: 실제 서버 검증 미실시(비밀 키 대기). 화면 모양만 샘플 응답으로 확인
+- 실제 휴대전화: 미실시 (안내는 `docs/DEVICE_TEST.md` 의 "5차에서 새로 볼 것"과 9-1~9-11)
+- 마지막 배포: `f49e75c` 을 2026-11-28에 운영 주소로 배포. 운영 주소 대상 점검 15/15 통과(기본 흐름 13 + 함께 걷기 2), 공동 콘텐츠는 숨겨져 있음, `/review/bawiwi.jpg` 는 404
