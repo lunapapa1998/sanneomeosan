@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { defineSpace } from "@/game/core/space";
 import type { EnvironmentPreset } from "@/game/core/types";
 import { prefersReducedMotion } from "@/lib/webgl";
+import { openShared } from "@/features/shared/Entry";
 import { Backdrop } from "./Backdrop";
 import { Forest } from "./Forest";
 import { ForestBed } from "./ForestBed";
@@ -60,6 +61,7 @@ export const dullegil = defineSpace<DullegilWorld>({
   environment: MORNING,
   ambience: "forest",
   Overlay: DullegilOverlay,
+  actions: { "shared-forest": () => openShared("forest") },
   Tour: DullegilTour,
   onLeave: endMeditation,
 });

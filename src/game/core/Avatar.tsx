@@ -31,7 +31,7 @@ export interface AvatarMotion {
 }
 
 /** 손에 드는 행동 소품. 수집품이 아니라 누구나 처음부터 쓰는 것이다. */
-export type HandProp = "book" | "camera";
+export type HandProp = "book" | "camera" | "postcard";
 
 /** 흰지팡이. 본체는 언제나 흰색이고 손잡이와 끝부분의 색만 고른다. */
 export interface CaneColors {
@@ -72,6 +72,22 @@ function Book() {
           <Matte color="#F4F0E7" glow={0.12} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** 엽서: 두 손으로 든 아이보리 색 카드 한 장. 그림이 있는 면이 여행자의 얼굴 쪽을 본다. */
+function Postcard() {
+  return (
+    <group position={[0, 0.72, 0.46]} rotation={[0.9, 0, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.36, 0.25, 0.012]} />
+        <Matte color="#F4F0E7" glow={0.14} />
+      </mesh>
+      <mesh position={[0, 0.02, -0.008]}>
+        <boxGeometry args={[0.3, 0.16, 0.004]} />
+        <Matte color="#91C3E7" glow={0.1} />
+      </mesh>
     </group>
   );
 }
@@ -263,6 +279,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
   const legR = useRef<THREE.Group>(null);
   const book = useRef<THREE.Group>(null);
   const camera = useRef<THREE.Group>(null);
+  const postcard = useRef<THREE.Group>(null);
   /** 소품을 드는 정도(0 = 빈손, 1 = 두 손으로 듦)와 마지막으로 든 소품. */
   const hold = useRef({ amount: 0, last: null as HandProp | null });
 
@@ -308,6 +325,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
     for (const [item, id] of [
       [book.current, "book"],
       [camera.current, "camera"],
+      [postcard.current, "postcard"],
     ] as const) {
       if (!item) continue;
       item.visible = h.last === id && h.amount > 0.03;
@@ -346,6 +364,9 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
         </group>
         <group ref={camera} visible={false}>
           <Camera />
+        </group>
+        <group ref={postcard} visible={false}>
+          <Postcard />
         </group>
 
         {/* 머리 */}

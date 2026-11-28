@@ -81,6 +81,8 @@ export interface DullegilWorld {
   benches: Pose[];
   deck: Pose;
   sign: Pose;
+  /** 숲의 관찰소: 여행자들이 남산에서 만난 것을 건네고 보는 게시대. */
+  watch: Pose;
   cairn: Pose;
   bed: ForestBed;
 }
@@ -502,6 +504,13 @@ export function createDullegilWorld(): DullegilWorld {
     sign.heading = Math.atan2(Math.sin(sign.heading) + (toSpawnX / l) * 0.9, Math.cos(sign.heading) + (toSpawnZ / l) * 0.9);
   }
 
+  // 숲의 관찰소는 안내판을 지나 조금 더 걸으면 길 안쪽에 있다. 판이 길을 바라보게 세운다.
+  const watch = pose(F_SPAWN + step * 2.6, -(PATH_HALF_WIDTH + 2.2));
+  {
+    const onPath = pose(F_SPAWN + step * 2.6, 0);
+    watch.heading = Math.atan2(onPath.x - watch.x, onPath.z - watch.z);
+  }
+
   const lamps: Pose[] = [];
   for (let i = 0; i < 7; i++) lamps.push(pose(F_SPAWN + 0.045 + i / 7, -(PATH_HALF_WIDTH + 0.95), "out"));
 
@@ -535,6 +544,7 @@ export function createDullegilWorld(): DullegilWorld {
   const keepClear: CircleCollider[] = [
     { x: spawnPose.x, z: spawnPose.z, r: 6 },
     { x: sign.x, z: sign.z, r: 3 },
+    { x: watch.x, z: watch.z, r: 3.4 },
     { x: deck.x, z: deck.z, r: 4.2 },
     { x: cairn.x, z: cairn.z, r: 2.6 },
     { x: bedDeck.x, z: bedDeck.z, r: 11 },
@@ -695,6 +705,7 @@ export function createDullegilWorld(): DullegilWorld {
   }
   colliders.push({ x: deck.x, z: deck.z, r: 1.35 });
   colliders.push({ x: sign.x, z: sign.z, r: 0.55 });
+  colliders.push({ x: watch.x, z: watch.z, r: 0.75 });
   colliders.push({ x: cairn.x, z: cairn.z, r: 0.75 });
   // 숲의 침대: 난간은 넘어갈 수 없고, 침대의자는 돌아서 다가간다.
   for (let i = 0; i < railPosts.length - 1; i++) {
@@ -749,6 +760,15 @@ export function createDullegilWorld(): DullegilWorld {
       x: sign.x,
       z: sign.z,
       radius: 4.4,
+    },
+    {
+      id: "forest-watch",
+      kind: "action",
+      action: "shared-forest",
+      label: T.watch.label,
+      x: watch.x,
+      z: watch.z,
+      radius: 3.2,
     },
     {
       id: "bench-sun",
@@ -856,6 +876,7 @@ export function createDullegilWorld(): DullegilWorld {
       rest: anchor(F_REST, -1.2, "in"),
       cairn: anchor(F_CAIRN + 0.006, -2.2, "in"),
       bed: anchor(F_BED, -2.2, "in"),
+      watch: anchor(F_SPAWN + step * 2.6, -0.4, "in"),
     },
   };
 
@@ -874,6 +895,7 @@ export function createDullegilWorld(): DullegilWorld {
     benches,
     deck,
     sign,
+    watch,
     cairn,
     bed,
   };

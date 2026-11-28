@@ -19,6 +19,12 @@ export const DULLEGIL_TEXT = {
     ],
   },
 
+  watch: {
+    label: "숲의 관찰소 둘러보기",
+    place: "숲의 관찰소",
+    text: "길 안쪽에 선 작은 나무 게시대. 여행자들이 실제 남산에서 만난 새와 꽃, 바람 소리를 건네고, 다른 여행자의 발견을 본다.",
+  },
+
   seats: {
     sun: {
       label: "벤치에 앉기",

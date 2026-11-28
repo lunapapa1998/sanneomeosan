@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { enhanceFoliage } from "@/game/core/instancing";
+import { CabinFrame } from "@/features/shared/props3d";
 import { Batch, flat, useSeasonPaint } from "./build";
 import { stepRide, type RideParts } from "./ride";
 import { SEASON_LOOK, type Season } from "./seasons";
@@ -105,10 +106,13 @@ function Cabin({
   assets,
   cabinRef,
   gateRefs,
+  framed,
 }: {
   assets: CabinAssets;
   cabinRef: RefObject<THREE.Group | null>;
   gateRefs?: RefObject<(THREE.Group | null)[]>;
+  /** 방문자가 타는 객차에만 여행자들의 사진 액자를 건다. */
+  framed?: boolean;
 }) {
   return (
     // 바깥 그룹의 원점은 줄을 잡은 자리다. 여기를 축으로 살짝 흔들린다.
@@ -117,6 +121,8 @@ function Cabin({
         {assets.pieces.map((piece, i) => (
           <mesh key={i} geometry={piece.geometry} material={piece.material} castShadow receiveShadow={piece.receive} />
         ))}
+        {/* 가운데 기둥 안쪽, 눈높이 조금 아래. 창은 그대로 뚫려 있다. */}
+        {framed && <CabinFrame position={[-HW + 0.1, CABIN.wall + 0.62, 0]} rotationY={Math.PI / 2} />}
         {GATES.map((gate, i) => (
           <group
             key={i}
@@ -181,7 +187,7 @@ export function Cabins({
 
   return (
     <group>
-      <Cabin assets={assets} cabinRef={cabinA} gateRefs={gates} />
+      <Cabin assets={assets} cabinRef={cabinA} gateRefs={gates} framed />
       <Cabin assets={assets} cabinRef={cabinB} />
     </group>
   );

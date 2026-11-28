@@ -90,7 +90,7 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
         <button type="submit" className="button-go">
           {label(choice)}
         </button>
-        <p className="entry2-note">가입 없이 바로 떠납니다. 이름과 기록은 이 기기에만 저장돼요.</p>
+        <p className="entry2-note">가입 없이 바로 떠납니다. 기록은 이 기기에 저장되고, 이름은 같은 공간을 걷는 여행자에게 보여요.</p>
 
         <details className="entry2-story">
           <summary>{BRAND.service} 이야기</summary>

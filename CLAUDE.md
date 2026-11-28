@@ -24,7 +24,7 @@
 3. **가짜 데이터를 만들지 않는다.** 다른 이용자의 자물쇠·후기·접속 현황, 확인하지 않은 장소 정보, 테스트 결과나 참여 수치를 지어내지 않는다. 임시 내용에는 "기획 검토용 샘플"이라고 적는다.
 4. **가상 튜토리얼과 시연용 기능은 실제 참여와 분리한다.** 가상 발견으로는 아무것도 열리지 않는다. 시연용 기록은 다른 저장 공간을 쓰고 화면에 시연용이라고 표시한다.
 5. **블랙아웃은 시야의 재현이 아니다.** 도시의 보행 장벽을 상징한다. 눈이 없는 아바타는 모든 방문객의 디자인 언어이지 장애의 표시가 아니다. 흰지팡이와 안내견은 동반자다.
-6. **개인정보는 기기에만 둔다.** 서버가 없다. 사진과 위치는 기기 안에서 처리하고, 위치는 자치구 이름과 약 100m 단위 좌표만 저장한다. API 키와 비밀정보를 저장소에 넣지 않는다(`.env*` 는 깃에서 제외됨).
+6. **개인 기록과 서울路의 사진·위치는 기기에만 둔다.** 사진과 위치는 기기 안에서 처리하고, 위치는 자치구 이름과 약 100m 단위 좌표만 저장한다. 서버(Supabase)로 가는 것은 함께 걷기(이름·옷차림·자리, 저장하지 않음)와 방문자가 동의하고 건넨 공동 콘텐츠뿐이다. 서울路의 시민 참여 기록을 공동 콘텐츠로 내보내지 않는다. 브라우저는 표와 저장소에 직접 쓰지 않고 `src/app/api/travel/` 의 서버 경로만 쓴다. 서버 구조(`supabase/migrations/`)는 이미 적용된 이력이므로 다시 실행하거나 재설계하지 않는다. API 키와 비밀정보를 저장소에 넣지 않는다(`.env*` 는 깃에서 제외됨).
 7. **실제 민원을 테스트로 접수하지 않는다.** 자동 테스트는 외부 채널 접속을 가로챈다.
 8. **외부 자원을 쓰면 출처와 라이선스를 기록한다**(README의 "외부 자원" 표). 합성한 소리를 남산의 현장음이라고 하지 않는다.
 9. 첫 화면에서 사회적 메시지를 앞세우지 않는다. 온라인 남산은 참여와 무관하게 누구나 자유롭게 쓴다.
@@ -51,10 +51,15 @@ src/features/escape/        남산탈출기(블랙아웃, 동반자 선택), 튜
 src/features/seoullo/       서울路: 기록 흐름, 사진, 초대장, 발급 기준(policy.ts), 공식 채널(channels.ts)
 src/features/regions/       매거진: 지역, 장소, 기획전, 발자취
 src/features/journey/       나의 서울路
+src/features/shared/        공동 콘텐츠: 화면(SharedScreen), 서버 호출(api), 사진·소리 손보기(media), 녹음·재생(Sound), 3D 사물(props3d)
+src/features/admin/         관리자 화면(/admin)
+src/server/                 서버만 쓰는 코드: 비밀 키 연결, 사진·소리 검증, 등록·검수·삭제·만료 정리
+src/app/api/travel/         공동 콘텐츠의 서버 경로
 src/content/                콘텐츠 데이터(seoullo.json), 서울 자치구 경계(seoul-districts.json)
-src/lib/                    브랜드 문구, 기기 저장(profile, journal, photoStore), 위치(geo), 타이머
+src/lib/                    브랜드 문구, 기기 저장(profile, journal, photoStore), 위치(geo), 타이머, 서버 연결(supabase), 공동 콘텐츠 규칙(travel)
 tests/                      Playwright 자동 점검
-scripts/                    화면 캡처(capture, shot), 배포(deploy-committed.sh), 아이콘
+scripts/                    화면 캡처(capture, shot, capture-together), 배포(deploy-committed.sh), 아이콘, 관리자 계정(admin-account), 서버 검증(verify-server)
+supabase/migrations/        이미 적용된 서버 구조의 이력(다시 실행하지 않는다)
 docs/, prompts/             기록
 ```
 
@@ -89,8 +94,10 @@ docs/, prompts/             기록
 | `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장 |
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."]` | 한 장면만 찍기(`docs/screenshots/work/`) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
+| `node scripts/verify-server.mjs` | 공동 콘텐츠 서버 검증(권한, 등록, 검수, 삭제, 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
+| `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
 
 ## 작업을 마쳤다고 말하기 전에
 

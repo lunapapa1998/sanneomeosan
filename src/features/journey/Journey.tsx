@@ -20,7 +20,7 @@ function day(iso: string): string {
 
 /**
  * 나의 서울路: 개인 여행 기록. 남산에서 보낸 시간, 참여 기록, 초대장, 발자취를 한곳에서 본다.
- * 모든 기록은 이 기기에만 있고, 여기서 직접 지울 수 있다.
+ * 여기의 기록은 이 기기에만 있고, 여기서 직접 지울 수 있다(공동 콘텐츠는 각 공간의 화면에서 지운다).
  */
 export function Journey() {
   const closeOverlay = useGame((s) => s.closeOverlay);
@@ -172,7 +172,7 @@ export function Journey() {
       <section className="home-section" aria-labelledby="j-data">
         <h2 id="j-data">기록의 보관과 삭제</h2>
         <p>
-          모든 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 보내는 정보는 없습니다. 브라우저 데이터를 지우거나 기기를 바꾸면 기록과 초대장이
+          여기에 보이는 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 가는 것은 함께 걷는 동안의 이름·옷차림·자리(저장하지 않음)와, 직접 건넨 숲의 발견·책갈피·자물쇠·사진뿐입니다. 브라우저 데이터를 지우거나 기기를 바꾸면 기록과 초대장이
           사라질 수 있습니다.
         </p>
         {confirming ? (

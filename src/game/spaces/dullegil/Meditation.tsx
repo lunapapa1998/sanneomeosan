@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityPanel, HideUiButton, VolumeControl } from "@/components/ActivityPanel";
 import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
+import { ForestSounds, SharedDoor } from "@/features/shared/Entry";
 import { useJournal } from "@/lib/journal";
 import { CAIRN_MAX } from "@/lib/profile";
 import { createTimer, formatClock, formatMinutes } from "@/lib/timer";
@@ -119,8 +120,9 @@ export function MeditationPanel({ standalone }: { standalone?: boolean }) {
           지금까지 명상 {logs.length}번, 모두 {formatMinutes(total)}.
         </p>
       )}
+      <ForestSounds />
       <VolumeControl id={standalone ? "meditation-volume-text" : "meditation-volume"} />
-      <p className="note">새소리와 바람 소리는 이 기기에서 만든 소리입니다. 실제 남산의 현장음이 아닙니다.</p>
+      <p className="note">기본 숲 소리(새소리와 바람 소리)는 이 기기에서 만든 소리입니다. 실제 남산의 현장음이 아닙니다.</p>
       {!standalone && <HideUiButton />}
     </ActivityPanel>
   );
@@ -165,6 +167,11 @@ export function DullegilTour() {
           </p>
         </li>
       </ol>
+      <h3>{T.watch.place}</h3>
+      <p>{T.watch.text}</p>
+      <p>
+        <SharedDoor kind="forest" label={T.watch.label} />
+      </p>
       <h3>숲의 침대에서 명상하기</h3>
       <MeditationPanel standalone />
     </>

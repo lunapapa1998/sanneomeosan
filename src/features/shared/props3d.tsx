@@ -1,0 +1,233 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { useFeed } from "./api";
+
+/**
+ * 공동 콘텐츠가 3D 공간에 놓이는 자리들: 숲의 관찰소(둘레길), 사진 우체통(케이블카 승강장), 객실의 액자.
+ * 모델 파일 없이 기본 도형으로 만든다.
+ */
+
+const WOOD = "#BC9469";
+const WOOD_DARK = "#7C5E45";
+const IVORY = "#F4F0E7";
+const SAN = "#345443";
+
+interface BoardLine {
+  text: string;
+  size: number;
+  y: number;
+  color?: string;
+}
+
+function drawBoard(texture: THREE.CanvasTexture, lines: BoardLine[], background: string): void {
+  const canvas = texture.image as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+  for (const line of lines) {
+    ctx.font = `600 ${line.size}px ${family}`;
+    ctx.fillStyle = line.color ?? SAN;
+    ctx.fillText(line.text, canvas.width / 2, line.y, canvas.width - 40);
+  }
+  texture.needsUpdate = true;
+}
+
+/** 글자를 그린 작은 판. 화면 글꼴이 준비되면 한 번 더 그린다. */
+function useBoardTexture(lines: BoardLine[], width = 512, height = 320, background = IVORY): THREE.CanvasTexture {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, [width, height]);
+  const sign = JSON.stringify(lines);
+
+  useEffect(() => {
+    let alive = true;
+    const parsed = JSON.parse(sign) as BoardLine[];
+    drawBoard(texture, parsed, background);
+    void document.fonts?.ready.then(() => {
+      if (alive) drawBoard(texture, parsed, background);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [texture, sign, background]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}
+
+/** 숲의 관찰소: 지붕이 있는 작은 나무 게시대. 여행자들이 남산에서 만난 것을 건네고 보는 곳. */
+export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: number; heading: number }) {
+  const board = useBoardTexture([
+    { text: "숲의 관찰소", size: 66, y: 96 },
+    { text: "오늘, 숲에서 만난 것들.", size: 34, y: 176, color: "#4E6A58" },
+  ]);
+  return (
+    <group position={[x, y, z]} rotation={[0, heading, 0]}>
+      {[-0.95, 0.95].map((px) => (
+        <mesh key={px} position={[px, 1.15, 0]} castShadow>
+          <boxGeometry args={[0.13, 2.3, 0.13]} />
+          <meshLambertMaterial color={WOOD_DARK} flatShading />
+        </mesh>
+      ))}
+      {/* 맞배지붕 */}
+      {[0.5, -0.5].map((tilt) => (
+        <mesh key={tilt} position={[0, 2.38, tilt > 0 ? 0.24 : -0.24]} rotation={[tilt, 0, 0]} castShadow>
+          <boxGeometry args={[2.4, 0.07, 0.62]} />
+          <meshLambertMaterial color={WOOD_DARK} flatShading />
+        </mesh>
+      ))}
+      {/* 게시판 */}
+      <mesh position={[0, 1.45, 0]} castShadow>
+        <boxGeometry args={[1.78, 1.2, 0.08]} />
+        <meshLambertMaterial color={WOOD} flatShading />
+      </mesh>
+      <mesh position={[0, 1.66, 0.045]}>
+        <planeGeometry args={[1.62, 0.62]} />
+        <meshLambertMaterial map={board} />
+      </mesh>
+      {/* 아직 아무것도 붙지 않은 빈 쪽지 세 장(다른 여행자의 사진을 흉내 내지 않는다) */}
+      {[
+        { px: -0.52, color: "#91C3E7", spin: 0.05 },
+        { px: 0, color: IVORY, spin: -0.04 },
+        { px: 0.52, color: "#B7A7D8", spin: 0.03 },
+      ].map((card) => (
+        <mesh key={card.px} position={[card.px, 1.1, 0.046]} rotation={[0, 0, card.spin]}>
+          <planeGeometry args={[0.4, 0.3]} />
+          <meshLambertMaterial color={card.color} />
+        </mesh>
+      ))}
+      {/* 선반 */}
+      <mesh position={[0, 0.8, 0.16]} castShadow>
+        <boxGeometry args={[1.78, 0.06, 0.34]} />
+        <meshLambertMaterial color={WOOD} flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+/** 여행자의 사진 우체통: 승강장 대합실 문 옆에 선다. */
+export function Postbox({ x, y, z, heading }: { x: number; y: number; z: number; heading: number }) {
+  const plate = useBoardTexture([{ text: "사진 우체통", size: 58, y: 64 }], 384, 128);
+  return (
+    <group position={[x, y, z]} rotation={[0, heading, 0]}>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <cylinderGeometry args={[0.07, 0.09, 1, 10]} />
+        <meshLambertMaterial color="#5A5F58" flatShading />
+      </mesh>
+      <mesh position={[0, 0.04, 0]}>
+        <cylinderGeometry args={[0.26, 0.3, 0.08, 12]} />
+        <meshLambertMaterial color="#5A5F58" flatShading />
+      </mesh>
+      {/* 몸통과 둥근 지붕 */}
+      <mesh position={[0, 1.24, 0]} castShadow>
+        <boxGeometry args={[0.6, 0.62, 0.46]} />
+        <meshLambertMaterial color={SAN} flatShading />
+      </mesh>
+      <mesh position={[0, 1.55, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.23, 0.23, 0.6, 14, 1, false, 0, Math.PI]} />
+        <meshLambertMaterial color={SAN} flatShading />
+      </mesh>
+      {/* 사진을 넣는 틈과 이름판 */}
+      <mesh position={[0, 1.42, 0.232]}>
+        <planeGeometry args={[0.4, 0.045]} />
+        <meshBasicMaterial color="#1E2D25" />
+      </mesh>
+      <mesh position={[0, 1.2, 0.232]}>
+        <planeGeometry args={[0.46, 0.155]} />
+        <meshLambertMaterial map={plate} />
+      </mesh>
+      {/* 깃발 */}
+      <mesh position={[0.33, 1.4, 0]} castShadow>
+        <boxGeometry args={[0.03, 0.34, 0.03]} />
+        <meshLambertMaterial color={IVORY} />
+      </mesh>
+      <mesh position={[0.33, 1.53, 0.09]}>
+        <boxGeometry args={[0.03, 0.12, 0.18]} />
+        <meshLambertMaterial color="#91C3E7" />
+      </mesh>
+    </group>
+  );
+}
+
+/** 사진이 바뀌는 간격(초). */
+const FRAME_EVERY = 7;
+
+/**
+ * 케이블카 객실의 작은 액자. 여행자들이 건넨 최근 남산 사진을 차례로 보여 준다.
+ * 도착한 사진이 없으면 빈 액자로 둔다. 기둥에 걸어 창밖 풍경을 가리지 않는다.
+ */
+export function CabinFrame({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
+  const list = useFeed((s) => s.lists.postcard);
+  const load = useFeed((s) => s.load);
+  const picture = useRef<THREE.MeshBasicMaterial>(null);
+  const urls = (list ?? [])
+    .filter((p) => p.thumbUrl)
+    .slice(0, 6)
+    .map((p) => p.thumbUrl as string);
+  const key = urls.join("|");
+
+  useEffect(() => {
+    load("postcard");
+  }, [load]);
+
+  const textures = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    return key
+      ? key.split("|").map((url) => {
+          const map = loader.load(url);
+          map.colorSpace = THREE.SRGBColorSpace;
+          return map;
+        })
+      : [];
+  }, [key]);
+  useEffect(() => () => textures.forEach((t) => t.dispose()), [textures]);
+
+  useFrame(({ clock }) => {
+    const material = picture.current;
+    if (!material) return;
+    const ready = textures.filter((t) => t.image);
+    const next = ready.length > 0 ? ready[Math.floor(clock.elapsedTime / FRAME_EVERY) % ready.length] : null;
+    if (material.map !== next) {
+      if (next) {
+        // 사진의 비율이 액자와 달라도 찌그러지지 않게 가운데를 잘라 채운다.
+        const image = next.image as { width: number; height: number };
+        const ratio = image.width / image.height / (0.43 / 0.33);
+        if (ratio > 1) {
+          next.repeat.set(1 / ratio, 1);
+          next.offset.set((1 - 1 / ratio) / 2, 0);
+        } else {
+          next.repeat.set(1, ratio);
+          next.offset.set(0, (1 - ratio) / 2);
+        }
+      }
+      material.map = next;
+      material.color.set(next ? "#ffffff" : IVORY);
+      material.needsUpdate = true;
+    }
+  });
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh>
+        <boxGeometry args={[0.5, 0.4, 0.035]} />
+        <meshLambertMaterial color={WOOD_DARK} flatShading />
+      </mesh>
+      <mesh position={[0, 0, 0.019]}>
+        <planeGeometry args={[0.43, 0.33]} />
+        <meshBasicMaterial ref={picture} color={IVORY} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}

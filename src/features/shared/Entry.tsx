@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useGame } from "@/game/core/store";
+import { categoryName, type TravelKind, type TravelPost } from "@/lib/travel";
+import { useFeed } from "./api";
+import { PostcardView } from "./SharedScreen";
+import { SoundPlayer } from "./Sound";
+
+/** 공간 속의 사물이나 메뉴에서 공동 콘텐츠 화면을 연다. */
+export function openShared(kind: TravelKind): void {
+  useGame.getState().openOverlay("shared", kind);
+}
+
+/** 글로 둘러보기나 활동 화면에 놓는 들어가는 문. */
+export function SharedDoor({ kind, label, small }: { kind: TravelKind; label: string; small?: boolean }) {
+  return (
+    <button type="button" className={small ? "link-button" : "button-quiet is-small"} onClick={() => openShared(kind)}>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * 숲의 침대에서 듣는 소리 고르기. "오늘은 어떤 숲에 머물까요?"
+ * 기기가 만들어 내는 기본 숲 소리와, 여행자가 남산에서 녹음해 건넨 소리를 분명히 나눠 보여 준다.
+ * 녹음을 듣는 동안에는 기본 숲 소리가 멈춰 두 소리가 겹치지 않는다.
+ */
+export function ForestSounds() {
+  const list = useFeed((s) => s.lists.forest);
+  const load = useFeed((s) => s.load);
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  useEffect(() => {
+    load("forest");
+  }, [load]);
+
+  const recordings = (list ?? []).filter((p) => p.audioUrl);
+  const playing = recordings.find((p) => p.id === chosen) ?? null;
+  const name = (p: TravelPost) => [categoryName(p.category), p.area].filter(Boolean).join(", ");
+
+  return (
+    <fieldset className="forest-sounds">
+      <legend>오늘은 어떤 숲에 머물까요?</legend>
+      <label className="forest-sound">
+        <input type="radio" name="forest-sound" checked={!playing} onChange={() => setChosen(null)} />
+        <span>
+          기본 숲 소리 <small>이 기기에서 만든 소리</small>
+        </span>
+      </label>
+      {recordings.slice(0, 6).map((p) => (
+        <label key={p.id} className="forest-sound">
+          <input type="radio" name="forest-sound" checked={chosen === p.id} onChange={() => setChosen(p.id)} />
+          <span>
+            {name(p)} <small>{p.nickname} 여행자가 남산에서 녹음해 건넨 소리</small>
+          </span>
+        </label>
+      ))}
+      {playing?.audioUrl && <SoundPlayer key={playing.id} src={playing.audioUrl} seconds={playing.audioSeconds} label={`${playing.nickname}의 녹음`} loopByDefault />}
+      {list && recordings.length === 0 && <p className="note">아직 여행자가 건넨 숲의 소리가 없어요. 숲의 관찰소에서 처음으로 건넬 수 있습니다.</p>}
+    </fieldset>
+  );
+}
+
+/**
+ * 케이블카 객실의 액자에 걸린 사진을 엽서로 크게 본다.
+ * 큰 화면을 띄우지 않으므로 케이블카는 그대로 움직인다. 도착한 사진이 없으면 아무것도 보이지 않는다.
+ */
+export function FramePhotos() {
+  const list = useFeed((s) => s.lists.postcard);
+  const [opened, setOpened] = useState<TravelPost | null>(null);
+  const photos = (list ?? []).filter((p) => p.photoUrl);
+  if (photos.length === 0) return null;
+  return (
+    <>
+      <button type="button" className="choice" onClick={() => setOpened(photos[0])}>
+        액자 속 사진 보기
+      </button>
+      {opened && (
+        <PostcardView
+          post={opened}
+          onClose={() => setOpened(null)}
+          onNext={photos.length > 1 ? () => setOpened(photos[(photos.indexOf(opened) + 1) % photos.length]) : undefined}
+        />
+      )}
+    </>
+  );
+}

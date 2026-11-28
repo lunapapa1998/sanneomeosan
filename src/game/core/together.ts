@@ -50,7 +50,7 @@ export interface PeerSpot {
   heading: number;
   pose: PeerPose;
   recline: number;
-  prop: "book" | "camera" | null;
+  prop: "book" | "camera" | "postcard" | null;
 }
 
 interface TogetherState {
@@ -63,7 +63,7 @@ export const useTogether = create<TogetherState>(() => ({ status: "off", spaceId
 export const peerSpots = new Map<string, PeerSpot>();
 
 const POSES: PeerPose[] = ["stand", "sit", "lie", "hidden"];
-const PROPS = [null, "book", "camera"] as const;
+const PROPS = [null, "book", "camera", "postcard"] as const;
 
 let channel: RealtimeChannel | null = null;
 let timer: number | null = null;
@@ -118,7 +118,7 @@ function onSpot(payload: unknown): void {
     heading: ph,
     pose: POSES[finite(pose, 0, 3) ?? 0] ?? "stand",
     recline: finite(recline, 0, 1.6) ?? 0,
-    prop: PROPS[finite(prop, 0, 2) ?? 0] ?? null,
+    prop: PROPS[finite(prop, 0, 3) ?? 0] ?? null,
   });
 }
 

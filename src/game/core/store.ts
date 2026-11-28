@@ -8,9 +8,10 @@ export type Phase = "entry" | "playing";
 export type Quality = "high" | "low";
 /**
  * 3D 무대 위에 뜨는 큰 화면.
- * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울路 / journey 나의 서울路
+ * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울路 / journey 나의 서울路 / traveler 나의 여행자
+ * shared 여행자들이 함께 남기는 것(overlayArg 에 종류: forest, bookmark, lock, postcard)
  */
-export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler";
+export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared";
 
 interface GameState {
   phase: Phase;
@@ -157,6 +158,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (target.kind === "seat") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
     else if (target.kind === "activity") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
     else set({ ...CLEARED, nearbyId: target.id });
+    // 사물 앞에 서면 바로 그 일을 한다(예: 숲의 관찰소 앞에 서면 숲의 발견이 열린다).
+    if (target.kind === "action") s.actions[target.action]?.();
   },
 
   enterSpace: (id) => {
@@ -267,9 +270,9 @@ export const live = {
   /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
   hideAvatar: false,
   /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
-  holding: null as "book" | "camera" | null,
+  holding: null as "book" | "camera" | "postcard" | null,
   /** 지금의 자세와 손에 든 것. 함께 걷는 여행자에게 알려 주는 값이다. */
   pose: "stand" as "stand" | "sit" | "lie" | "hidden",
   recline: 0,
-  prop: null as "book" | "camera" | null,
+  prop: null as "book" | "camera" | "postcard" | null,
 };

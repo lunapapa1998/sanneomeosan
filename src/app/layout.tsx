@@ -6,6 +6,7 @@ import "./features.css";
 import "./seoullo.css";
 import "./magazine.css";
 import "./play.css";
+import "./shared.css";
 
 // 제목은 문학적인 명조 계열, 본문은 부드러운 돋움 계열.
 const display = Hahmlet({

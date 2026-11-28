@@ -6,6 +6,8 @@ import type * as THREE from "three";
 import { defineSpace } from "@/game/core/space";
 import { useGame } from "@/game/core/store";
 import { prefersReducedMotion } from "@/lib/webgl";
+import { openShared } from "@/features/shared/Entry";
+import { Postbox } from "@/features/shared/props3d";
 import { Backdrop } from "./Backdrop";
 import { Cabins } from "./Cabins";
 import { Landscape } from "./Landscape";
@@ -14,7 +16,7 @@ import { DEFAULT_SEASON, SEASON_ENV } from "./seasons";
 import { useCablecar } from "./state";
 import { Stations } from "./Stations";
 import { Weather } from "./Weather";
-import { createCablecarWorld, type CablecarWorld } from "./world";
+import { createCablecarWorld, LOWER_Y, type CablecarWorld } from "./world";
 import "./styles.css";
 
 /**
@@ -43,6 +45,7 @@ function CablecarScene({ world }: { world: CablecarWorld }) {
       <Stations world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} />
       <Cabins world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} reducedMotion={reducedMotion} />
       <Weather reducedMotion={reducedMotion} />
+      <Postbox x={world.postbox.x} y={LOWER_Y} z={world.postbox.z} heading={world.postbox.heading} />
     </group>
   );
 }
@@ -53,6 +56,7 @@ export const cablecar = defineSpace<CablecarWorld>({
   environment: SEASON_ENV[DEFAULT_SEASON],
   ambience: "dusk",
   Overlay: CablecarOverlay,
+  actions: { "shared-postcard": () => openShared("postcard") },
   Tour: CablecarTour,
   onLeave: () => {
     // 타던 중에 떠나도 다음에는 승강장에서 다시 시작한다. 덮어쓴 하늘과 빛도 돌려놓는다.

@@ -1,0 +1,610 @@
+/* 여행자들이 함께 남기는 것: 숲의 발견, 여행자의 책갈피, 우리가 남긴 마음, 사진 우체통 */
+
+.shared-tabs {
+  margin: 1.4rem 0 1.2rem;
+}
+
+.shared-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.shared-list.is-forest,
+.shared-list.is-postcard {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.shared-list.is-lock {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.shared-card {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  padding: 1rem;
+  border-radius: 1.2rem;
+  background: #fff;
+  box-shadow: 0 0.4rem 1.2rem rgba(52, 84, 67, 0.08);
+}
+
+.shared-card p {
+  margin: 0;
+}
+
+.shared-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: #e9eddf;
+  cursor: zoom-in;
+}
+
+.shared-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shared-photo.is-sound {
+  display: grid;
+  place-items: center;
+  cursor: default;
+  background: linear-gradient(160deg, rgba(145, 195, 231, 0.35), rgba(183, 167, 216, 0.3));
+  color: #345443;
+  font-size: 0.9rem;
+}
+
+.shared-kind {
+  font-family: var(--round);
+  color: #345443;
+}
+
+.shared-body {
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.shared-meta,
+.shared-source {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* 책갈피: 책장 사이에 꽂힌 종이 한 장처럼 */
+.shared-card.is-bookmark {
+  border-left: 0.45rem solid #b7a7d8;
+  border-radius: 0.4rem 1.2rem 1.2rem 0.4rem;
+}
+
+.shared-card.is-bookmark blockquote {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 자물쇠: 색이 있는 작은 자물쇠와 한 줄의 마음 */
+.shared-card.is-lock {
+  justify-items: start;
+}
+
+.shared-lock {
+  position: relative;
+  width: 2.3rem;
+  height: 1.9rem;
+  margin-top: 1rem;
+  border-radius: 0.5rem;
+}
+
+.shared-lock::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1.25rem;
+  height: 1rem;
+  transform: translateX(-50%);
+  border: 0.28rem solid #8b8f96;
+  border-bottom: 0;
+  border-radius: 0.7rem 0.7rem 0 0;
+}
+
+.shared-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  min-height: 1.6rem;
+  font-size: 0.85rem;
+}
+
+.shared-status {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(145, 195, 231, 0.3);
+  color: #24382e;
+}
+
+.shared-status.is-pending {
+  background: rgba(244, 213, 141, 0.55);
+}
+
+.shared-status.is-hidden {
+  background: rgba(36, 56, 46, 0.12);
+}
+
+.shared-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+}
+
+.shared-ask.is-report .choice {
+  font-size: 0.82rem;
+}
+
+.shared-empty {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+  margin: 0 0 1.2rem;
+  padding: 1.4rem;
+  border: 1.5px dashed rgba(52, 84, 67, 0.3);
+  border-radius: 1.2rem;
+}
+
+.shared-empty p {
+  margin: 0;
+}
+
+/* 건네기 */
+.shared-form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 34rem;
+}
+
+.shared-form > p {
+  margin: 0;
+}
+
+.shared-field {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shared-label,
+.shared-choices legend {
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.shared-form textarea,
+.shared-form select,
+.shared-form input[type="date"] {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.95rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(247, 245, 234, 0.92);
+  font: inherit;
+  color: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.shared-form textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.shared-preview {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  margin: 0;
+}
+
+.shared-preview img {
+  max-width: min(100%, 16rem);
+  border-radius: 0.8rem;
+  display: block;
+}
+
+.shared-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.shared-swatch {
+  position: relative;
+  cursor: pointer;
+}
+
+.shared-swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.shared-swatch > span:first-of-type {
+  display: block;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.shared-swatch input:checked + span {
+  outline: 3px solid #345443;
+  outline-offset: 3px;
+}
+
+.shared-swatch input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.shared-name {
+  margin: 0;
+}
+
+.shared-promises {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 1rem 1rem 1rem 2.1rem;
+  border-radius: 1rem;
+  background: rgba(145, 195, 231, 0.2);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.shared-error {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: rgba(232, 96, 79, 0.14);
+  color: #7a2318;
+}
+
+/* 소리 */
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(52, 84, 67, 0.08);
+  font-size: 0.85rem;
+}
+
+.sound .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.2rem;
+  padding: 0 0.9rem 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: #345443;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sound-icon {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.38rem 0 0.38rem 0.62rem;
+  border-color: transparent transparent transparent #fff;
+}
+
+.sound-icon.is-stop {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 0;
+  background: #fff;
+  border-radius: 0.1rem;
+}
+
+.sound-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.sound-volume input {
+  width: 5.5rem;
+  accent-color: #345443;
+}
+
+.sound-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+.sound-loop input {
+  accent-color: #345443;
+}
+
+.sound-input {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.sound-recording {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sound-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #e8604f;
+  animation: sound-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sound-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-dot {
+    animation: none;
+  }
+}
+
+/* 엽서 */
+.postcard {
+  position: relative;
+  display: grid;
+  gap: 0.9rem;
+  width: min(92vw, 34rem);
+  max-height: 92dvh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 1rem 1rem 1.1rem;
+  border-radius: 0.5rem;
+  background: #f4f0e7;
+  box-shadow: 0 1.4rem 3rem rgba(15, 25, 20, 0.35);
+  color: #24382e;
+}
+
+.postcard-photo {
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  border-radius: 0.2rem;
+  background: #e9eddf;
+  display: block;
+}
+
+.postcard-back {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.postcard-text p {
+  margin: 0;
+}
+
+.postcard-kind {
+  font-family: var(--round);
+  color: #345443;
+}
+
+.postcard-body {
+  margin-top: 0.3rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.postcard-from {
+  margin-top: 0.6rem;
+  font-family: var(--round);
+}
+
+.postcard-from::before {
+  content: "From. ";
+  color: var(--ink-soft);
+  font-family: var(--body);
+}
+
+.postcard-stamp {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px dashed rgba(52, 84, 67, 0.55);
+  border-radius: 0.3rem;
+  font-size: 0.72rem;
+  color: #345443;
+  transform: rotate(3deg);
+}
+
+.postcard-actions {
+  justify-content: space-between;
+}
+
+.postcard-actions .note {
+  margin: 0;
+}
+
+/* 관리자 화면 */
+.admin .admin-tabs {
+  margin: 1.2rem 0;
+  align-items: center;
+}
+
+.admin-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.2rem;
+  background: #fff;
+  box-shadow: 0 0.4rem 1.2rem rgba(52, 84, 67, 0.08);
+}
+
+.admin-media {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.admin-media img {
+  width: 100%;
+  border-radius: 0.6rem;
+  display: block;
+}
+
+.admin-text {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.admin-text p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-kind {
+  font-family: var(--round);
+  color: #345443;
+}
+
+.admin-body {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.admin-reports {
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.6rem 1.8rem;
+  border-radius: 0.8rem;
+  background: rgba(232, 96, 79, 0.12);
+  font-size: 0.9rem;
+}
+
+.admin-state h2 {
+  margin: 1.4rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.admin-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0 1rem;
+}
+
+.admin-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.8rem;
+  background: #fff;
+}
+
+.admin-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 34rem) {
+  .admin-item {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 숲의 침대: 어떤 소리를 들을지 고르기 */
+.forest-sounds {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0.6rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.forest-sounds legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-family: var(--round);
+  color: #345443;
+}
+
+.forest-sound {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.forest-sound input {
+  flex: none;
+  margin-top: 0.25rem;
+  accent-color: #345443;
+}
+
+.forest-sound small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.forest-sounds .note {
+  margin: 0;
+}

@@ -182,7 +182,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       <nav className="hud-bar" aria-label="행동 메뉴">
         {!locked &&
           quick.map((q) => (
-            <button key={q.label} type="button" className="bar-button is-space" onClick={() => visit(q.ids)}>
+            <button key={q.label} type="button" className="bar-button is-space" onClick={() => (q.shared ? openOverlay("shared", q.shared) : visit(q.ids))}>
               {q.label}
             </button>
           ))}

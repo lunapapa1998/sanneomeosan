@@ -1,0 +1,118 @@
+/**
+ * 여행자들이 함께 남기는 공동 콘텐츠의 공통 규칙. 화면과 서버가 같은 값을 쓴다.
+ *
+ * 네 가지: 숲의 발견(둘레길), 여행자의 책갈피(도서관), 우리가 남긴 마음(전망대의 자물쇠), 사진 우체통(케이블카).
+ * 서울路의 시민 참여 기록(사진·위치)은 여기에 들어오지 않는다. 그것은 기기 안에만 있다.
+ */
+
+export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard"] as const;
+export type TravelKind = (typeof TRAVEL_KINDS)[number];
+
+/** 숲에서 만난 것의 종류. 정확한 이름을 몰라도 고를 수 있게 넓게 나눈다. */
+export const FOREST_CATEGORIES = [
+  { id: "bird", name: "새" },
+  { id: "animal", name: "동물" },
+  { id: "flower", name: "꽃" },
+  { id: "tree", name: "나무" },
+  { id: "insect", name: "곤충" },
+  { id: "nature_sound", name: "바람·빗소리" },
+  { id: "other", name: "그 밖의 발견" },
+] as const;
+export type ForestCategory = (typeof FOREST_CATEGORIES)[number]["id"];
+
+/**
+ * 남산 안의 대략적인 장소. 직접 적지 않고 고르게 해서, 야생동물이 사는 정확한 자리가 공개되지 않게 한다.
+ */
+export const FOREST_AREAS = ["북측순환로", "남측순환로", "야외식물원 근처", "팔각정 근처", "백범광장 근처", "남산도서관 근처", "그 밖의 남산"] as const;
+
+/** 공개 자물쇠의 색. 전망대에서 개인 자물쇠에 쓰던 여섯 색과 같다(spaces/summit/content.ts). */
+export const LOCK_COLORS = ["#E8604F", "#F29BB4", "#F2C94C", "#6FBF8B", "#5B9BE0", "#A88BD9"] as const;
+
+export const TRAVEL_LIMITS = {
+  nickname: 10,
+  /** 숲의 발견과 사진 우체통의 짧은 이야기. */
+  story: 200,
+  /** 자물쇠에 적는 마음. */
+  lock: 80,
+  /** 책갈피의 감상(선택). */
+  thought: 200,
+  bookTitle: 60,
+  bookAuthor: 40,
+  /** 인용은 짧게: 저작권을 생각해 한두 문장만 받는다. */
+  quote: 120,
+  /** 녹음 길이(초). */
+  audioSeconds: 30,
+  /** 서버가 받는 파일 크기(바이트). */
+  photoBytes: 1_500_000,
+  thumbBytes: 200_000,
+  audioBytes: 1_500_000,
+  /** 사진의 긴 변(픽셀). */
+  photoSide: 1600,
+  thumbSide: 480,
+  /** 한 여행자가 하루에 건넬 수 있는 수, 검수를 기다릴 수 있는 수. */
+  perDay: 6,
+  pending: 10,
+} as const;
+
+/** 30일 뒤에 사라지는 것. 책갈피와 자물쇠는 오래 남는다. */
+export function expiresInThirtyDays(kind: TravelKind): boolean {
+  return kind === "forest" || kind === "postcard";
+}
+
+export type TravelStatus = "pending" | "approved" | "hidden";
+
+/** 화면에 내어 주는 게시물. 글쓴이의 번호나 관리용 값은 넣지 않는다. */
+export interface TravelPost {
+  id: string;
+  kind: TravelKind;
+  nickname: string;
+  body: string;
+  category: ForestCategory | null;
+  /** YYYY-MM-DD */
+  visitedOn: string | null;
+  area: string | null;
+  bookTitle: string | null;
+  bookAuthor: string | null;
+  quote: string | null;
+  lockColor: string | null;
+  /** YYYY-MM-DD (등록한 날) */
+  createdOn: string;
+  /** 30일 보존 대상이면 사라지는 날(YYYY-MM-DD). */
+  expiresOn: string | null;
+  /** 잠깐만 유효한 주소(약 한 시간). 저장소는 비공개다. */
+  photoUrl: string | null;
+  thumbUrl: string | null;
+  audioUrl: string | null;
+  audioSeconds: number | null;
+  /** 내가 남긴 것인지. */
+  mine: boolean;
+  /** 내가 남긴 것에만 붙는다: 검수 대기, 공개 중, 공개 중단. */
+  status?: TravelStatus;
+}
+
+export const KIND_NAMES: Record<TravelKind, string> = {
+  forest: "숲의 발견",
+  bookmark: "여행자의 책갈피",
+  lock: "우리가 남긴 마음",
+  postcard: "사진 우체통",
+};
+
+export function categoryName(id: string | null): string {
+  return FOREST_CATEGORIES.find((c) => c.id === id)?.name ?? "";
+}
+
+/** 서버가 돌려주는 실패 사유를 방문자의 말로 바꾼다. */
+export const TRAVEL_ERRORS: Record<string, string> = {
+  offline: "지금은 서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요. 적은 내용은 그대로 있습니다.",
+  auth: "여행자 확인에 실패했어요. 화면을 새로 고친 뒤 다시 해 주세요.",
+  invalid: "빠진 내용이 있거나 형식이 맞지 않아요. 적은 내용을 다시 확인해 주세요.",
+  consent: "건네기 전에 아래 확인 사항에 표시해 주세요.",
+  photo: "사진을 읽지 못했어요. 다른 사진으로 다시 해 주세요.",
+  audio: "소리를 읽지 못했어요. 30초 이내의 소리로 다시 해 주세요.",
+  too_many: "오늘은 충분히 건네셨어요. 내일 다시 건네주세요.",
+  too_many_pending: "검수를 기다리는 것이 많아요. 공개된 뒤에 다시 건네주세요.",
+  duplicate: "같은 내용을 이미 건네셨어요.",
+  not_found: "이미 지워졌거나 찾을 수 없어요.",
+  forbidden: "내가 남긴 것만 지울 수 있어요.",
+  server: "서버에서 처리하지 못했어요. 잠시 뒤에 다시 해 주세요.",
+};

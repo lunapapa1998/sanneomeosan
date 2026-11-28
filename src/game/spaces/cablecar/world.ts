@@ -167,6 +167,7 @@ export interface CablecarWorld {
   bench: Placed;
   signLower: Placed;
   signUpper: Placed;
+  postbox: Placed;
   lamps: Placed[];
   viewers: Placed[];
   dispose(): void;
@@ -361,6 +362,8 @@ export function createCablecarWorld(): CablecarWorld {
   // ---------- 승강장 시설 ----------
   const bench: Placed = { x: -6.25, z: -125, heading: Math.atan2(-0.95, -0.3) };
   const signLower: Placed = { x: -4.7, z: 121.4, heading: Math.atan2(0.62, 0.78) };
+  // 여행자의 사진 우체통: 아래 승강장 대합실 문 옆.
+  const postbox: Placed = { x: 1.75, z: 133.55, heading: Math.PI };
   const signUpper: Placed = { x: 5.2, z: -127.6, heading: Math.atan2(-0.6, 0.8) };
   const lamps: Placed[] = [
     // 아래 승강장의 동쪽에는 세우지 않는다. 출발할 때 따라가는 카메라가 그쪽으로 지나간다.
@@ -426,6 +429,15 @@ export function createCablecarWorld(): CablecarWorld {
       radius: 3.2,
     },
     {
+      id: "photo-postbox",
+      kind: "action",
+      action: "shared-postcard",
+      label: "사진 우체통 열어 보기",
+      x: postbox.x,
+      z: postbox.z - 0.5,
+      radius: 2.4,
+    },
+    {
       id: "sign-upper",
       kind: "sign",
       label: T.signUpper.label,
@@ -455,6 +467,7 @@ export function createCablecarWorld(): CablecarWorld {
     { x: 7.5, z: -WHEEL_Z, r: 0.5 },
     { x: signLower.x, z: signLower.z, r: 0.6 },
     { x: signUpper.x, z: signUpper.z, r: 0.6 },
+    { x: postbox.x, z: postbox.z, r: 0.45 },
     ...lamps.map((l) => ({ x: l.x, z: l.z, r: 0.24 })),
     ...viewers.map((v) => ({ x: v.x, z: v.z, r: 0.34 })),
   ];
@@ -494,6 +507,7 @@ export function createCablecarWorld(): CablecarWorld {
       upper: { x: -0.5, z: -123, heading: 0 },
       upperboard: { x: RIDE_X, z: -(DECK.edge + 2.4), heading: 0 },
       bench: { x: -4.3, z: -124.4, heading: bench.heading },
+      postbox: { x: postbox.x - 0.6, z: postbox.z - 3.2, heading: 0.15 },
     },
   };
 
@@ -508,6 +522,7 @@ export function createCablecarWorld(): CablecarWorld {
     bench,
     signLower,
     signUpper,
+    postbox,
     lamps,
     viewers,
     dispose: () => terrain.dispose(),

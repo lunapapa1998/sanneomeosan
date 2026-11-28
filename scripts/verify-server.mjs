@@ -1,0 +1,234 @@
+// 공동 콘텐츠 서버를 실제로 검증한다(로컬 서버 + 실제 Supabase).
+//
+//   node scripts/verify-server.mjs [http://localhost:3000]
+//
+// 시험용 익명 여행자 두 명과 시험용 관리자 한 명을 만들어, 등록·검수·신고·삭제·만료 정리와
+// 접근 권한을 확인하고, 끝나면 만든 것을 모두 지운다. 실제 여행자의 게시물은 건드리지 않는다.
+// 결과는 "통과/실패" 목록으로 찍는다. 하나라도 실패하면 종료 코드 1.
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+
+const base = process.argv[2] ?? "http://localhost:3000";
+function env(name) {
+  const line = readFileSync(".env.local", "utf8")
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`${name}=`));
+  return line ? line.slice(name.length + 1).trim() : "";
+}
+const url = env("NEXT_PUBLIC_SUPABASE_URL");
+const publishable = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+const secret = env("SUPABASE_SECRET_KEY");
+const cron = env("CRON_SECRET");
+if (!url || !publishable || !secret || !cron) {
+  console.error(".env.local 에 Supabase 주소, 공개 키, 비밀 키, CRON_SECRET 이 모두 있어야 합니다.");
+  process.exit(1);
+}
+
+const service = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+const results = [];
+function check(name, pass, detail = "") {
+  results.push({ name, pass });
+  console.log(`${pass ? "통과" : "실패"}  ${name}${detail ? `  (${detail})` : ""}`);
+}
+
+async function anonymous() {
+  const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await client.auth.signInAnonymously();
+  if (error) throw error;
+  return { client, id: data.user.id, token: data.session.access_token };
+}
+
+async function api(path, token, init = {}) {
+  const response = await fetch(`${base}${path}`, { ...init, headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  return { status: response.status, body: await response.json().catch(() => null) };
+}
+
+// 구조가 올바른 아주 작은 JPEG(8x8). 위치정보가 든 것처럼 꾸민 EXIF 덩어리를 일부러 끼워 넣어, 서버가 걷어 내는지 본다.
+// (그림으로 열리는 사진은 브라우저 점검에서 실제로 올려 본다. 여기서는 서버의 형식 검사와 부가 정보 제거만 본다.)
+function segment(marker, payload) {
+  return Buffer.concat([Buffer.from([0xff, marker, (payload.length + 2) >> 8, (payload.length + 2) & 0xff]), payload]);
+}
+const TINY_JPEG = Buffer.concat([
+  Buffer.from([0xff, 0xd8]),
+  segment(0xe0, Buffer.from([0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0])),
+  segment(0xdb, Buffer.alloc(65, 1)),
+  segment(0xc0, Buffer.from([8, 0, 8, 0, 8, 1, 1, 0x11, 0])),
+  segment(0xc4, Buffer.alloc(17, 0)),
+  segment(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
+  Buffer.from([0x00, 0xff, 0xd9]),
+]);
+function jpegWithExif() {
+  const payload = Buffer.concat([Buffer.from("Exif\0\0"), Buffer.from("GPSLatitude=37.5512;GPSLongitude=126.9882;Make=TestPhone")]);
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 0xff]), payload]);
+  return Buffer.concat([TINY_JPEG.subarray(0, 2), app1, TINY_JPEG.subarray(2)]);
+}
+function wav(seconds) {
+  const rate = 22050;
+  const count = Math.floor(seconds * rate);
+  const buffer = Buffer.alloc(44 + count * 2);
+  buffer.write("RIFF", 0);
+  buffer.writeUInt32LE(36 + count * 2, 4);
+  buffer.write("WAVEfmt ", 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(rate, 24);
+  buffer.writeUInt32LE(rate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write("data", 36);
+  buffer.writeUInt32LE(count * 2, 40);
+  for (let i = 0; i < count; i++) buffer.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 880) * 6000), 44 + i * 2);
+  return buffer;
+}
+function form(fields, files = {}) {
+  const data = new FormData();
+  for (const [k, v] of Object.entries({ nickname: "점검여행자", consent: "yes", ...fields })) data.set(k, v);
+  for (const [k, [bytes, name, type]] of Object.entries(files)) data.set(k, new Blob([bytes], { type }), name);
+  return data;
+}
+const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+const made = [];
+const users = [];
+
+try {
+  const a = await anonymous();
+  const b = await anonymous();
+  users.push(a.id, b.id);
+
+  // 관리자: 시험용 계정을 만들어 관리자 표에 올린다.
+  const adminEmail = `verify-${randomBytes(5).toString("hex")}@sanneomeosan.invalid`;
+  const adminPassword = randomBytes(18).toString("base64url");
+  const createdAdmin = await service.auth.admin.createUser({ email: adminEmail, password: adminPassword, email_confirm: true });
+  if (createdAdmin.error) throw createdAdmin.error;
+  users.push(createdAdmin.data.user.id);
+  await service.from("travel_admins").insert({ user_id: createdAdmin.data.user.id });
+  const adminClient = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const adminToken = (await adminClient.auth.signInWithPassword({ email: adminEmail, password: adminPassword })).data.session.access_token;
+
+  console.log("\n[1] 브라우저에서 표와 저장소에 직접 쓸 수 없다");
+  const direct = await a.client.from("travel_posts").insert({ author_id: a.id, kind: "lock", nickname: "직접", body: "직접 쓰기", lock_color: "#E8604F", consent_at: new Date().toISOString() });
+  check("표에 직접 쓰기가 거부된다", !!direct.error, direct.error?.code ?? "오류 없음");
+  const directFile = await a.client.storage.from("travel-media").upload(`${randomBytes(8).toString("hex")}/photo.jpg`, TINY_JPEG, { contentType: "image/jpeg" });
+  check("저장소에 직접 올리기가 거부된다", !!directFile.error);
+  const admins = await a.client.from("travel_admins").select("*");
+  check("관리자 표를 읽을 수 없다", !!admins.error || (admins.data ?? []).length === 0);
+  const reportsRead = await a.client.from("travel_reports").select("*");
+  check("신고 표를 읽을 수 없다", !!reportsRead.error || (reportsRead.data ?? []).length === 0);
+
+  console.log("\n[2] 등록과 검수");
+  check("익명 번호 없이는 건넬 수 없다", (await api("/api/travel/posts", null, { method: "POST", body: form({ kind: "lock", lockColor: "#E8604F", body: "x" }) })).status === 401);
+  const lock = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "lock", lockColor: "#E8604F", body: `점검용 자물쇠 ${randomBytes(3).toString("hex")}` }) });
+  check("자물쇠를 건네면 확인 대기로 저장된다", lock.status === 200 && lock.body?.post?.status === "pending", `status ${lock.status} ${lock.body?.error ?? ""}`);
+  const lockId = lock.body?.post?.id;
+  if (lockId) made.push(lockId);
+  check("응답에 글쓴이 번호가 없다", lock.body?.post && !("author_id" in lock.body.post) && !JSON.stringify(lock.body).includes(a.id));
+  const feedB = await api("/api/travel/posts?kind=lock", b.token);
+  check("승인 전에는 다른 여행자에게 보이지 않는다", feedB.status === 200 && !feedB.body.posts.some((p) => p.id === lockId));
+  const feedA = await api("/api/travel/posts?kind=lock", a.token);
+  check("건넨 사람에게는 확인 대기로 보인다", feedA.body.posts.some((p) => p.id === lockId && p.mine && p.status === "pending"));
+  const directRead = await b.client.from("travel_posts").select("id").eq("id", lockId);
+  check("승인 전의 글은 표를 직접 읽어도 다른 여행자에게 안 나온다", (directRead.data ?? []).length === 0);
+
+  check("여행자는 관리자 화면의 내용을 받을 수 없다", (await api("/api/travel/admin", a.token)).status === 403);
+  check("여행자는 승인할 수 없다", (await api(`/api/travel/admin/posts/${lockId}`, a.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })).status === 403);
+  check("다른 여행자의 글을 지울 수 없다", (await api(`/api/travel/posts/${lockId}`, b.token, { method: "DELETE" })).status === 403);
+
+  const overview = await api("/api/travel/admin", adminToken);
+  check("관리자에게 확인 대기 목록이 보인다", overview.status === 200 && overview.body.pending.some((p) => p.id === lockId));
+  check("관리자가 승인한다", (await api(`/api/travel/admin/posts/${lockId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })).status === 200);
+  const feedB2 = await api("/api/travel/posts?kind=lock", b.token);
+  check("승인 뒤에는 다른 여행자에게 보인다", feedB2.body.posts.some((p) => p.id === lockId && !p.mine && p.status === undefined));
+  check("익명 번호 없이도 공개된 것은 읽을 수 있다", (await api("/api/travel/posts?kind=lock", null)).body.posts.some((p) => p.id === lockId));
+
+  console.log("\n[3] 신고와 공개 중단");
+  check("신고를 받는다", (await api(`/api/travel/posts/${lockId}/report`, b.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "점검용 신고" }) })).status === 200);
+  check("같은 신고를 두 번 해도 오류가 아니다", (await api(`/api/travel/posts/${lockId}/report`, b.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "점검용 신고" }) })).status === 200);
+  const overview2 = await api("/api/travel/admin", adminToken);
+  check("관리자에게 신고된 까닭이 보인다", overview2.body.approved.some((p) => p.id === lockId && p.reports.includes("점검용 신고")));
+  await api(`/api/travel/admin/posts/${lockId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "hide" }) });
+  check("공개를 멈추면 다른 여행자에게 안 보인다", !(await api("/api/travel/posts?kind=lock", b.token)).body.posts.some((p) => p.id === lockId));
+
+  console.log("\n[4] 사진과 소리");
+  check("JPEG가 아닌 파일은 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today }, { photo: [Buffer.from("not a jpeg at all"), "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) })).body?.error === "photo");
+  check("30초가 넘는 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [wav(31), "audio.wav", "audio/wav"] }) })).body?.error === "audio");
+  check("WAV가 아닌 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [Buffer.from("ID3 fake mp3 data ".repeat(10)), "audio.mp3", "audio/mpeg"] }) })).body?.error === "audio");
+  check("목록에 없는 장소는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "둥지가 있는 정확한 자리" }, { audio: [wav(1), "audio.wav", "audio/wav"] }) })).body?.error === "invalid");
+  check("동의 표시가 없으면 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "lock", lockColor: "#E8604F", body: "동의 없음", consent: "no" }) })).body?.error === "consent");
+
+  const card = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용 사진" }, { photo: [jpegWithExif(), "photo.jpg", "image/jpeg"], thumb: [jpegWithExif(), "thumb.jpg", "image/jpeg"] }) });
+  const cardId = card.body?.post?.id;
+  if (cardId) made.push(cardId);
+  check("사진을 건네면 저장된다", card.status === 200 && !!card.body?.post?.photoUrl, `status ${card.status} ${card.body?.error ?? ""}`);
+  if (cardId) {
+    const stored = Buffer.from(await (await fetch(card.body.post.photoUrl)).arrayBuffer());
+    check("저장된 사진에 위치정보(EXIF)가 남아 있지 않다", stored.length > 100 && !stored.includes("Exif") && !stored.includes("GPSLatitude"));
+    check("30일 뒤에 사라지는 날이 붙는다", !!card.body.post.expiresOn);
+    const publicUrl = `${url}/storage/v1/object/public/travel-media/${cardId}/photo.jpg`;
+    check("저장소는 비공개다(주소를 알아도 열리지 않는다)", (await fetch(publicUrl)).status !== 200);
+    const authed = await fetch(`${url}/storage/v1/object/authenticated/travel-media/${cardId}/photo.jpg`, { headers: { apikey: publishable, Authorization: `Bearer ${b.token}` } });
+    check("다른 여행자가 저장소에서 직접 내려받을 수 없다", authed.status !== 200);
+  }
+
+  const find = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로", body: "점검용 소리" }, { audio: [wav(2), "audio.wav", "audio/wav"] }) });
+  const findId = find.body?.post?.id;
+  if (findId) made.push(findId);
+  check("소리만으로 숲의 발견을 건넬 수 있다", find.status === 200 && Math.abs((find.body?.post?.audioSeconds ?? 0) - 2) < 0.1, `status ${find.status} ${find.body?.error ?? ""}`);
+  if (findId) check("소리 파일을 잠깐 유효한 주소로 받을 수 있다", (await fetch(find.body.post.audioUrl)).status === 200);
+
+  console.log("\n[5] 지우기와 만료 정리");
+  const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
+  const exists = async (id) => !!(await service.from("travel_posts").select("id").eq("id", id).maybeSingle()).data;
+
+  if (findId) {
+    check("건넨 사람이 직접 지운다", (await api(`/api/travel/posts/${findId}`, a.token, { method: "DELETE" })).status === 200);
+    check("지우면 표의 줄과 소리 파일이 함께 없어진다", !(await exists(findId)) && (await folder(findId)) === 0);
+  }
+
+  const later = new Date(Date.now() + 31 * 86400_000).toISOString();
+  check("비밀 값 없이는 정리를 돌릴 수 없다", (await api("/api/travel/cleanup", null)).status === 403);
+  if (cardId) {
+    const before = await folder(cardId);
+    const early = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(new Date(Date.now() + 29 * 86400_000).toISOString())}`, cron);
+    check("29일째에는 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(cardId)));
+    const run = await api(`/api/travel/cleanup?only=${cardId}&asOf=${encodeURIComponent(later)}`, cron);
+    check("31일째의 정리가 만료된 사진 게시물을 찾아 지운다", run.status === 200 && run.body.removed === 1, JSON.stringify(run.body));
+    check("표의 줄과 사진·썸네일 파일이 함께 없어진다", before === 2 && !(await exists(cardId)) && (await folder(cardId)) === 0, `정리 전 파일 ${before}개`);
+  }
+  if (lockId) {
+    const run = await api(`/api/travel/cleanup?only=${lockId}&asOf=${encodeURIComponent(later)}`, cron);
+    check("자물쇠는 30일이 지나도 지워지지 않는다", run.status === 200 && run.body.found === 0 && (await exists(lockId)));
+  }
+
+  // 지우다 멈춘 것(파일은 남고 줄은 "지우는 중")을 일부러 만들어, 다음 정리가 다시 처리하는지 본다.
+  const stuck = await api("/api/travel/posts", b.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용: 지우다 멈춘 것" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
+  const stuckId = stuck.body?.post?.id;
+  if (stuckId) {
+    made.push(stuckId);
+    await service.from("travel_posts").update({ status: "deleting", cleanup_attempts: 1, last_cleanup_at: new Date().toISOString() }).eq("id", stuckId);
+    check("지우는 중인 것은 누구에게도 보이지 않는다", !(await api("/api/travel/posts?kind=postcard", b.token)).body.posts.some((p) => p.id === stuckId));
+    const overview3 = await api("/api/travel/admin", adminToken);
+    check("관리자 화면에 실패한 정리가 드러난다", overview3.body.cleanup.deleting >= 1 && overview3.body.cleanup.failures >= 1);
+    const retry = await api(`/api/travel/cleanup?only=${stuckId}&asOf=${encodeURIComponent(new Date().toISOString())}`, cron);
+    check("다음 정리가 실패했던 것을 다시 처리해 파일까지 지운다", retry.status === 200 && retry.body.removed === 1 && !(await exists(stuckId)) && (await folder(stuckId)) === 0);
+  }
+} catch (error) {
+  check("검증 도중 예외가 나지 않는다", false, String(error?.message ?? error));
+} finally {
+  // 시험으로 만든 것을 모두 지운다.
+  for (const id of made) {
+    const files = ((await service.storage.from("travel-media").list(id)).data ?? []).map((f) => `${id}/${f.name}`);
+    if (files.length) await service.storage.from("travel-media").remove(files);
+    await service.from("travel_posts").delete().eq("id", id);
+  }
+  for (const id of users) {
+    await service.from("travel_posts").delete().eq("author_id", id);
+    await service.from("travel_admins").delete().eq("user_id", id);
+    await service.auth.admin.deleteUser(id);
+  }
+}
+
+const failed = results.filter((r) => !r.pass).length;
+console.log(`\n${results.length}건 가운데 ${results.length - failed}건 통과, ${failed}건 실패`);
+process.exit(failed ? 1 : 0);

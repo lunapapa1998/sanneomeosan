@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { HideUiButton } from "@/components/ActivityPanel";
 import { useGame } from "@/game/core/store";
+import { FramePhotos, SharedDoor } from "@/features/shared/Entry";
 import { CABLECAR_TEXT as T } from "./content";
 import { SEASONS } from "./seasons";
 import { rideLive, useCablecar } from "./state";
@@ -90,6 +91,7 @@ function RideBar() {
         <button type="button" className="choice" onClick={() => setView(view === "inside" ? "outside" : "inside")}>
           {view === "inside" ? T.ride.viewOutside : T.ride.viewInside}
         </button>
+        <FramePhotos />
         <HideUiButton />
       </div>
     </section>
@@ -120,6 +122,11 @@ export function CablecarTour() {
           </li>
         ))}
       </ol>
+      <h3>여행자의 사진 우체통</h3>
+      <p>아래 승강장 대합실 문 옆에 우체통이 있습니다. 먼저 남산을 다녀온 여행자들이 건넨 사진을 보고, 내가 만난 남산을 건넬 수 있습니다. 객실 안의 작은 액자에도 그 사진들이 차례로 걸립니다.</p>
+      <p>
+        <SharedDoor kind="postcard" label="사진 우체통 열어 보기" />
+      </p>
       <h3>{T.tour.seasonsTitle}</h3>
       <p>{T.tour.seasonsIntro}</p>
       <dl className="cablecar-tour-seasons">

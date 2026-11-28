@@ -38,6 +38,20 @@ export function getSupabase(): SupabaseClient | null {
   return client;
 }
 
+let adminAuth: SupabaseClient | null = null;
+
+/**
+ * 관리자 화면 전용 로그인 연결. 여행자의 익명 번호와 섞이지 않게 따로 보관한다.
+ * 여기서 로그인해도 관리자 권한이 생기는 것은 아니다. 권한은 서버가 관리자 표를 보고 판단한다.
+ */
+export function getAdminAuth(): SupabaseClient | null {
+  if (!URL || !KEY || typeof window === "undefined") return null;
+  adminAuth ??= createClient(URL, KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "sanneomeosan:v1:admin-auth" },
+  });
+  return adminAuth;
+}
+
 async function signIn(supabase: SupabaseClient): Promise<Session | null> {
   try {
     const current = await supabase.auth.getSession();

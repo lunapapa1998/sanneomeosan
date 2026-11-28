@@ -1,0 +1,314 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { SoundPlayer } from "@/features/shared/Sound";
+import { getAdminAuth } from "@/lib/supabase";
+import { categoryName, KIND_NAMES, type TravelPost } from "@/lib/travel";
+
+/**
+ * 관리자 화면: 여행자들이 건넨 것을 확인해 공개하거나, 공개를 멈추거나, 지운다.
+ * 이 화면은 버튼만 보여 줄 뿐이고, 누가 관리자인지와 실제 처리는 모두 서버가 판단한다.
+ */
+
+interface AdminPost extends Omit<TravelPost, "status"> {
+  status?: string;
+  reports: string[];
+}
+
+interface Overview {
+  pending: AdminPost[];
+  approved: AdminPost[];
+  hidden: AdminPost[];
+  cleanup: { expiredWaiting: number; deleting: number; failures: number; lastFailureAt: string | null };
+  storage: { files: number; bytes: number; counted: number };
+}
+
+type Tab = "pending" | "reported" | "approved" | "hidden" | "state";
+type Gate = "checking" | "signed-out" | "not-admin" | "ready" | "offline";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "pending", label: "확인 기다림" },
+  { id: "reported", label: "신고된 것" },
+  { id: "approved", label: "공개 중" },
+  { id: "hidden", label: "공개 멈춤" },
+  { id: "state", label: "저장과 정리" },
+];
+
+function megabytes(bytes: number): string {
+  return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 2 : 1)}MB`;
+}
+
+async function request<T>(path: string, token: string, init: RequestInit = {}): Promise<{ status: number; body: T | null }> {
+  try {
+    const response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` }, cache: "no-store" });
+    return { status: response.status, body: (await response.json().catch(() => null)) as T | null };
+  } catch {
+    return { status: 0, body: null };
+  }
+}
+
+function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (id: string, action: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <li className="admin-item">
+      <div className="admin-media">
+        {post.thumbUrl && post.photoUrl && (
+          <a href={post.photoUrl} target="_blank" rel="noreferrer" aria-label="사진을 새 창에서 크게 보기">
+            {/* 서버가 잠깐만 내어 주는 주소라 일반 img 를 쓴다. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.thumbUrl} alt={post.body || "건넨 사진"} />
+          </a>
+        )}
+        {post.audioUrl && <SoundPlayer src={post.audioUrl} seconds={post.audioSeconds} label="녹음" />}
+      </div>
+      <div className="admin-text">
+        <p className="admin-kind">
+          {KIND_NAMES[post.kind]}
+          {post.kind === "forest" ? `, ${categoryName(post.category)}, ${post.area}` : ""}
+        </p>
+        {post.quote && (
+          <p>
+            “{post.quote}” ({post.bookAuthor}, 《{post.bookTitle}》)
+          </p>
+        )}
+        {post.body && <p className="admin-body">{post.body}</p>}
+        <p className="note">
+          {post.nickname}, 건넨 날 {post.createdOn}
+          {post.visitedOn ? `, 다녀온 날 ${post.visitedOn}` : ""}
+          {post.expiresOn ? `, ${post.expiresOn}에 사라짐` : ", 오래 보존"}
+        </p>
+        {post.reports.length > 0 && (
+          <ul className="admin-reports" aria-label="신고된 까닭">
+            {post.reports.map((reason, index) => (
+              <li key={`${reason}-${index}`}>{reason}</li>
+            ))}
+          </ul>
+        )}
+        <div className="row">
+          {post.status !== "approved" && (
+            <button type="button" className="button-primary is-small" disabled={busy} onClick={() => onAct(post.id, "approve")}>
+              공개 승인
+            </button>
+          )}
+          {post.status === "approved" && post.reports.length > 0 && (
+            <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "dismiss")}>
+              문제없음(신고 닫기)
+            </button>
+          )}
+          {post.status !== "hidden" && (
+            <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "hide")}>
+              {post.status === "approved" ? "공개 멈추기" : "공개하지 않기"}
+            </button>
+          )}
+          {asking ? (
+            <>
+              <span className="note">파일까지 지워지고 되돌릴 수 없어요.</span>
+              <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "delete")}>
+                지울게요
+              </button>
+              <button type="button" className="link-button" onClick={() => setAsking(false)}>
+                그만두기
+              </button>
+            </>
+          ) : (
+            <button type="button" className="link-button" disabled={busy} onClick={() => setAsking(true)}>
+              삭제
+            </button>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export function AdminScreen() {
+  const [gate, setGate] = useState<Gate>("checking");
+  const [token, setToken] = useState("");
+  const [data, setData] = useState<Overview | null>(null);
+  const [tab, setTab] = useState<Tab>("pending");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const load = useCallback(async (bearer: string) => {
+    const result = await request<Overview & { error?: string }>("/api/travel/admin", bearer);
+    if (result.status === 200 && result.body) {
+      setData(result.body);
+      setGate("ready");
+    } else if (result.status === 403) setGate("not-admin");
+    else if (result.status === 401) setGate("signed-out");
+    else setGate("offline");
+  }, []);
+
+  useEffect(() => {
+    const auth = getAdminAuth();
+    let alive = true;
+    void (async () => {
+      const session = auth ? (await auth.auth.getSession()).data.session : null;
+      if (!alive) return;
+      if (!auth) setGate("offline");
+      else if (!session) setGate("signed-out");
+      else {
+        setToken(session.access_token);
+        await load(session.access_token);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [load]);
+
+  const signIn = async (e: FormEvent) => {
+    e.preventDefault();
+    const auth = getAdminAuth();
+    if (!auth || busy) return;
+    setBusy(true);
+    setMessage("");
+    const result = await auth.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    setPassword("");
+    if (result.error || !result.data.session) {
+      setMessage("로그인하지 못했어요. 아이디와 비밀번호를 다시 확인해 주세요.");
+      return;
+    }
+    setToken(result.data.session.access_token);
+    setGate("checking");
+    await load(result.data.session.access_token);
+  };
+
+  const signOut = async () => {
+    await getAdminAuth()?.auth.signOut();
+    setToken("");
+    setData(null);
+    setGate("signed-out");
+  };
+
+  const act = async (id: string, action: string) => {
+    setBusy(true);
+    setMessage("");
+    const result = await request(`/api/travel/admin/posts/${id}`, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    if (result.status !== 200) setMessage("처리하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
+    await load(token);
+    setBusy(false);
+  };
+
+  const runCleanup = async () => {
+    setBusy(true);
+    const result = await request<{ found: number; removed: number; failed: number }>("/api/travel/admin/cleanup", token, { method: "POST" });
+    setMessage(result.status === 200 && result.body ? `정리할 것 ${result.body.found}건 가운데 ${result.body.removed}건을 지웠고, ${result.body.failed}건은 실패했어요.` : "정리를 돌리지 못했어요.");
+    await load(token);
+    setBusy(false);
+  };
+
+  const reported = data ? data.approved.filter((p) => p.reports.length > 0) : [];
+  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: data?.pending ?? [], reported, approved: data?.approved ?? [], hidden: data?.hidden ?? [] };
+
+  return (
+    <main className="page admin">
+      <div className="page-inner">
+        <p className="page-brand">산넘어산 관리</p>
+        <h1>여행자들이 건넨 것</h1>
+
+        {gate === "checking" && <p className="note">확인하는 중</p>}
+        {gate === "offline" && <p className="notice">서버에 연결하지 못했어요. 잠시 뒤에 화면을 새로 고쳐 주세요.</p>}
+
+        {gate === "signed-out" && (
+          <form className="shared-form" onSubmit={signIn}>
+            <p>관리자 계정으로 로그인해 주세요. 여행자는 이 화면을 쓸 수 없습니다.</p>
+            <label className="field">
+              <span>아이디(이메일 형식)</span>
+              <input type="email" value={email} autoComplete="username" onChange={(e) => setEmail(e.target.value)} required />
+            </label>
+            <label className="field">
+              <span>비밀번호</span>
+              <input type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} required />
+            </label>
+            {message && (
+              <p className="shared-error" role="alert">
+                {message}
+              </p>
+            )}
+            <button type="submit" className="button-primary" disabled={busy}>
+              {busy ? "확인하는 중" : "로그인"}
+            </button>
+          </form>
+        )}
+
+        {gate === "not-admin" && (
+          <>
+            <p className="notice">이 계정에는 관리자 권한이 없습니다.</p>
+            <button type="button" className="button-quiet is-small" onClick={signOut}>
+              로그아웃
+            </button>
+          </>
+        )}
+
+        {gate === "ready" && data && (
+          <>
+            <div className="choice-row admin-tabs" role="group" aria-label="보기">
+              {TABS.map((t) => (
+                <button key={t.id} type="button" className="choice" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+                  {t.label}
+                  {t.id !== "state" ? ` ${lists[t.id].length}` : ""}
+                </button>
+              ))}
+              <button type="button" className="link-button" onClick={() => load(token)}>
+                새로 고침
+              </button>
+              <button type="button" className="link-button" onClick={signOut}>
+                로그아웃
+              </button>
+            </div>
+            {message && (
+              <p className="notice" role="status">
+                {message}
+              </p>
+            )}
+
+            {tab !== "state" &&
+              (lists[tab].length === 0 ? (
+                <p className="note">여기에는 지금 아무것도 없습니다.</p>
+              ) : (
+                <ul className="admin-list">
+                  {lists[tab].map((post) => (
+                    <Item key={post.id} post={post} busy={busy} onAct={act} />
+                  ))}
+                </ul>
+              ))}
+
+            {tab === "state" && (
+              <section className="admin-state">
+                <h2>저장 용량</h2>
+                <p>
+                  사진·소리 파일 {data.storage.files}개, 모두 {megabytes(data.storage.bytes)} (파일이 있는 게시물 {data.storage.counted}건 기준)
+                </p>
+                <h2>만료 정리</h2>
+                <p>숲의 발견과 사진 우체통은 건넨 날부터 30일이 지나면 공개 화면에서 바로 빠지고, 매일 새벽 3시 30분에 사진·소리 파일과 함께 지워집니다. 책갈피와 자물쇠는 지우지 않습니다.</p>
+                <dl className="admin-facts">
+                  <div>
+                    <dt>30일이 지나 지워지기를 기다리는 것</dt>
+                    <dd>{data.cleanup.expiredWaiting}건</dd>
+                  </div>
+                  <div>
+                    <dt>지우다가 멈춘 것(다음 정리 때 다시 시도)</dt>
+                    <dd>{data.cleanup.deleting}건</dd>
+                  </div>
+                  <div>
+                    <dt>지우기에 실패한 적이 있는 것</dt>
+                    <dd>
+                      {data.cleanup.failures}건{data.cleanup.lastFailureAt ? ` (마지막 실패 ${data.cleanup.lastFailureAt.slice(0, 16).replace("T", " ")} UTC)` : ""}
+                    </dd>
+                  </div>
+                </dl>
+                <button type="button" className="button-quiet is-small" disabled={busy} onClick={runCleanup}>
+                  지금 정리하기
+                </button>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

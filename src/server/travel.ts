@@ -1,0 +1,415 @@
+import "server-only";
+
+import {
+  FOREST_AREAS,
+  FOREST_CATEGORIES,
+  LOCK_COLORS,
+  TRAVEL_KINDS,
+  TRAVEL_LIMITS as L,
+  type ForestCategory,
+  type TravelKind,
+  type TravelPost,
+  type TravelStatus,
+} from "@/lib/travel";
+import { cleanJpeg, readWav } from "./media";
+import { adminClient, BUCKET } from "./supabase";
+
+/**
+ * 공동 콘텐츠의 서버 처리: 등록, 열람, 삭제, 신고, 검수, 만료 정리.
+ * 네 종류가 같은 표와 같은 저장소, 같은 규칙을 쓴다.
+ */
+
+/** 표의 한 줄. 화면에 내어 줄 때는 toPost 로 필요한 것만 고른다. */
+export interface Row {
+  id: string;
+  author_id: string;
+  kind: TravelKind;
+  status: "draft" | "pending" | "approved" | "hidden" | "deleting";
+  nickname: string;
+  body: string;
+  category: ForestCategory | null;
+  visited_on: string | null;
+  area: string | null;
+  book_title: string | null;
+  book_author: string | null;
+  quote: string | null;
+  lock_color: string | null;
+  photo_path: string | null;
+  thumbnail_path: string | null;
+  audio_path: string | null;
+  audio_seconds: number | null;
+  created_at: string;
+  expires_at: string | null;
+  reviewed_at: string | null;
+  delete_requested_at: string | null;
+  cleanup_attempts: number;
+  last_cleanup_at: string | null;
+}
+
+const SIGNED_FOR = 60 * 60;
+const FEED_LIMIT = 60;
+
+export class TravelError extends Error {
+  constructor(
+    public code: string,
+    public status = 400,
+  ) {
+    super(code);
+  }
+}
+
+function clean(value: FormDataEntryValue | null, max: number): string {
+  if (typeof value !== "string") return "";
+  // 보이지 않는 제어 문자를 걷어 내고 앞뒤 공백을 없앤다.
+  const text = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+  if (text.length > max) throw new TravelError("invalid");
+  return text;
+}
+
+/** 서울 기준 오늘 날짜(YYYY-MM-DD). */
+function today(): string {
+  return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+}
+
+function visitedOn(value: FormDataEntryValue | null): string {
+  const text = typeof value === "string" ? value : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(Date.parse(text))) throw new TravelError("invalid");
+  const earliest = new Date(Date.now() - 366 * 86400_000).toISOString().slice(0, 10);
+  if (text > today() || text < earliest) throw new TravelError("invalid");
+  return text;
+}
+
+async function bytesOf(value: FormDataEntryValue | null, max: number, code: string): Promise<Uint8Array | null> {
+  if (!value || typeof value === "string") return null;
+  if (value.size === 0) return null;
+  if (value.size > max) throw new TravelError(code);
+  return new Uint8Array(await value.arrayBuffer());
+}
+
+/** 화면에 내어 주는 모양으로 바꾼다. 글쓴이 번호와 관리용 값은 빠진다. */
+export async function toPosts(rows: Row[], viewer: string | null): Promise<TravelPost[]> {
+  const paths = rows.flatMap((r) => [r.photo_path, r.thumbnail_path, r.audio_path]).filter((p): p is string => !!p);
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data } = await adminClient().storage.from(BUCKET).createSignedUrls(paths, SIGNED_FOR);
+    for (const item of data ?? []) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+  }
+  const url = (path: string | null) => (path ? (urls.get(path) ?? null) : null);
+  return rows.map((r) => {
+    const mine = !!viewer && r.author_id === viewer;
+    const post: TravelPost = {
+      id: r.id,
+      kind: r.kind,
+      nickname: r.nickname,
+      body: r.body,
+      category: r.category,
+      visitedOn: r.visited_on,
+      area: r.area,
+      bookTitle: r.book_title,
+      bookAuthor: r.book_author,
+      quote: r.quote,
+      lockColor: r.lock_color,
+      createdOn: r.created_at.slice(0, 10),
+      expiresOn: r.expires_at ? r.expires_at.slice(0, 10) : null,
+      photoUrl: url(r.photo_path),
+      thumbUrl: url(r.thumbnail_path),
+      audioUrl: url(r.audio_path),
+      audioSeconds: r.audio_seconds === null ? null : Number(r.audio_seconds),
+      mine,
+    };
+    if (mine && (r.status === "pending" || r.status === "approved" || r.status === "hidden")) post.status = r.status as TravelStatus;
+    return post;
+  });
+}
+
+/** 공개된 것과(30일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
+export async function listPosts(kind: TravelKind, viewer: string | null): Promise<TravelPost[]> {
+  const db = adminClient();
+  const now = new Date().toISOString();
+  const open = db
+    .from("travel_posts")
+    .select("*")
+    .eq("kind", kind)
+    .eq("status", "approved")
+    .or(`expires_at.is.null,expires_at.gt."${now}"`)
+    .order("created_at", { ascending: false })
+    .limit(FEED_LIMIT);
+  const own = viewer
+    ? db
+        .from("travel_posts")
+        .select("*")
+        .eq("kind", kind)
+        .eq("author_id", viewer)
+        .in("status", ["pending", "hidden"])
+        .or(`expires_at.is.null,expires_at.gt."${now}"`)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    : null;
+  const [a, b] = await Promise.all([open, own]);
+  if (a.error || b?.error) throw new TravelError("server", 500);
+  return toPosts([...((b?.data ?? []) as Row[]), ...((a.data ?? []) as Row[])], viewer);
+}
+
+/**
+ * 새 게시물을 받는다. 내용과 파일을 모두 서버에서 다시 확인하고, 검수 대기 상태로 저장한다.
+ * 공개는 관리자가 승인한 뒤에 된다.
+ */
+export async function createPost(author: string, form: FormData): Promise<TravelPost> {
+  const kind = form.get("kind");
+  if (typeof kind !== "string" || !TRAVEL_KINDS.includes(kind as TravelKind)) throw new TravelError("invalid");
+  if (form.get("consent") !== "yes") throw new TravelError("consent");
+  const nickname = clean(form.get("nickname"), L.nickname);
+  if (!nickname) throw new TravelError("invalid");
+
+  const row: Record<string, unknown> = { author_id: author, kind, status: "draft", nickname, consent_at: new Date().toISOString() };
+  let photo: Uint8Array | null = null;
+  let thumb: Uint8Array | null = null;
+  let audio: Uint8Array | null = null;
+  let audioSeconds: number | null = null;
+
+  if (kind === "forest" || kind === "postcard") {
+    row.body = clean(form.get("body"), L.story);
+    row.visited_on = visitedOn(form.get("visitedOn"));
+    const rawPhoto = await bytesOf(form.get("photo"), L.photoBytes, "photo");
+    const rawThumb = await bytesOf(form.get("thumb"), L.thumbBytes, "photo");
+    if (rawPhoto) {
+      const big = cleanJpeg(rawPhoto);
+      const small = rawThumb ? cleanJpeg(rawThumb) : null;
+      if (!big || !small) throw new TravelError("photo");
+      if (Math.max(big.width, big.height) > L.photoSide || Math.max(small.width, small.height) > L.thumbSide) throw new TravelError("photo");
+      photo = big.bytes;
+      thumb = small.bytes;
+    }
+    if (kind === "forest") {
+      const category = form.get("category");
+      const area = form.get("area");
+      if (!FOREST_CATEGORIES.some((c) => c.id === category)) throw new TravelError("invalid");
+      if (!FOREST_AREAS.some((a) => a === area)) throw new TravelError("invalid");
+      row.category = category;
+      row.area = area;
+      const rawAudio = await bytesOf(form.get("audio"), L.audioBytes, "audio");
+      if (rawAudio) {
+        const wav = readWav(rawAudio);
+        // 30초에서 반올림 여유만 둔다.
+        if (!wav || wav.seconds > L.audioSeconds + 0.3) throw new TravelError("audio");
+        audio = rawAudio;
+        audioSeconds = Math.min(L.audioSeconds, Math.max(0.1, Math.round(wav.seconds * 100) / 100));
+      }
+      if (!photo && !audio) throw new TravelError("invalid");
+    } else if (!photo) {
+      throw new TravelError("photo");
+    }
+  } else if (kind === "bookmark") {
+    row.book_title = clean(form.get("bookTitle"), L.bookTitle);
+    row.book_author = clean(form.get("bookAuthor"), L.bookAuthor);
+    row.quote = clean(form.get("quote"), L.quote);
+    row.body = clean(form.get("body"), L.thought);
+    if (!row.book_title || !row.book_author || !row.quote) throw new TravelError("invalid");
+  } else {
+    const color = form.get("lockColor");
+    if (!LOCK_COLORS.some((c) => c === color)) throw new TravelError("invalid");
+    row.lock_color = color;
+    row.body = clean(form.get("body"), L.lock);
+    if (!row.body) throw new TravelError("invalid");
+  }
+
+  const db = adminClient();
+
+  // 올리는 횟수 제한과 같은 내용 거르기.
+  const since = new Date(Date.now() - 86400_000).toISOString();
+  const recent = await db.from("travel_posts").select("kind,status,body,quote,created_at").eq("author_id", author).neq("status", "deleting").order("created_at", { ascending: false }).limit(40);
+  if (recent.error) throw new TravelError("server", 500);
+  const mineRecent = recent.data ?? [];
+  if (mineRecent.filter((r) => r.created_at > since).length >= L.perDay) throw new TravelError("too_many", 429);
+  if (mineRecent.filter((r) => r.status === "pending").length >= L.pending) throw new TravelError("too_many_pending", 429);
+  const sameText = (r: { kind: string; body: string; quote: string | null }) => r.kind === kind && r.body === (row.body ?? "") && (r.quote ?? "") === ((row.quote as string | undefined) ?? "");
+  if ((kind === "bookmark" || kind === "lock") && mineRecent.some(sameText)) throw new TravelError("duplicate", 409);
+
+  const created = await db.from("travel_posts").insert(row).select("*").single();
+  if (created.error || !created.data) throw new TravelError("server", 500);
+  const id = (created.data as Row).id;
+
+  try {
+    const store = db.storage.from(BUCKET);
+    const patch: Record<string, unknown> = { status: "pending" };
+    if (photo && thumb) {
+      const a = await store.upload(`${id}/photo.jpg`, photo, { contentType: "image/jpeg", upsert: true });
+      const b = await store.upload(`${id}/thumb.jpg`, thumb, { contentType: "image/jpeg", upsert: true });
+      if (a.error || b.error) throw new TravelError("server", 500);
+      patch.photo_path = `${id}/photo.jpg`;
+      patch.thumbnail_path = `${id}/thumb.jpg`;
+    }
+    if (audio) {
+      const c = await store.upload(`${id}/audio.wav`, audio, { contentType: "audio/wav", upsert: true });
+      if (c.error) throw new TravelError("server", 500);
+      patch.audio_path = `${id}/audio.wav`;
+      patch.audio_seconds = audioSeconds;
+    }
+    const saved = await db.from("travel_posts").update(patch).eq("id", id).select("*").single();
+    if (saved.error || !saved.data) throw new TravelError("server", 500);
+    return (await toPosts([saved.data as Row], author))[0];
+  } catch (error) {
+    // 반쯤 올라간 것은 남기지 않는다. 지우는 데 실패하면 정리 작업이 다시 시도한다.
+    await purge(id);
+    throw error instanceof TravelError ? error : new TravelError("server", 500);
+  }
+}
+
+/**
+ * 게시물 하나를 파일과 함께 지운다. 파일을 먼저 지우고, 다 지워진 것을 확인한 뒤에 표의 줄을 지운다.
+ * 중간에 실패하면 줄을 "지우는 중"으로 남겨 두어 다음 정리 때 다시 시도한다(파일만 남는 일이 없게).
+ */
+export async function purge(id: string): Promise<boolean> {
+  const db = adminClient();
+  const now = new Date().toISOString();
+  const found = await db.from("travel_posts").select("id,delete_requested_at,cleanup_attempts").eq("id", id).maybeSingle();
+  if (found.error) return false;
+  if (!found.data) return true;
+  const marked = await db
+    .from("travel_posts")
+    .update({ status: "deleting", delete_requested_at: found.data.delete_requested_at ?? now })
+    .eq("id", id);
+  if (marked.error) return false;
+
+  const noteFailure = async () => {
+    await db.from("travel_posts").update({ cleanup_attempts: (found.data?.cleanup_attempts ?? 0) + 1, last_cleanup_at: new Date().toISOString() }).eq("id", id);
+    return false;
+  };
+  try {
+    const store = db.storage.from(BUCKET);
+    const listed = await store.list(id, { limit: 100 });
+    if (listed.error) return noteFailure();
+    const names = (listed.data ?? []).map((f) => `${id}/${f.name}`);
+    if (names.length > 0) {
+      const removed = await store.remove(names);
+      if (removed.error) return noteFailure();
+      const again = await store.list(id, { limit: 100 });
+      if (again.error || (again.data ?? []).length > 0) return noteFailure();
+    }
+    const gone = await db.from("travel_posts").delete().eq("id", id);
+    if (gone.error) return noteFailure();
+    return true;
+  } catch {
+    return noteFailure();
+  }
+}
+
+/** 글쓴이 본인(또는 관리자)만 지울 수 있다. */
+export async function deletePost(id: string, user: string, admin: boolean): Promise<void> {
+  const found = await adminClient().from("travel_posts").select("author_id").eq("id", id).maybeSingle();
+  if (found.error) throw new TravelError("server", 500);
+  if (!found.data) throw new TravelError("not_found", 404);
+  if (!admin && found.data.author_id !== user) throw new TravelError("forbidden", 403);
+  if (!(await purge(id))) throw new TravelError("server", 500);
+}
+
+export async function reportPost(id: string, reporter: string, form: { reason?: unknown }): Promise<void> {
+  const reason = typeof form.reason === "string" ? form.reason.trim().slice(0, 300) : "";
+  if (!reason) throw new TravelError("invalid");
+  const db = adminClient();
+  const post = await db.from("travel_posts").select("id").eq("id", id).eq("status", "approved").maybeSingle();
+  if (post.error) throw new TravelError("server", 500);
+  if (!post.data) throw new TravelError("not_found", 404);
+  const since = new Date(Date.now() - 86400_000).toISOString();
+  const count = await db.from("travel_reports").select("id", { count: "exact", head: true }).eq("reporter_id", reporter).gt("created_at", since);
+  if ((count.count ?? 0) >= 10) throw new TravelError("too_many", 429);
+  const saved = await db.from("travel_reports").insert({ post_id: id, reporter_id: reporter, reason });
+  // 같은 사람이 같은 것을 두 번 신고하면 이미 받은 것으로 본다.
+  if (saved.error && saved.error.code !== "23505") throw new TravelError("server", 500);
+}
+
+/** 관리자 화면에 필요한 것. 검수를 기다리는 것, 신고된 것, 공개 중인 것, 공개를 멈춘 것, 정리 상태, 저장 용량. */
+export async function adminOverview() {
+  const db = adminClient();
+  const now = new Date().toISOString();
+  const pick = (status: string, limit: number, ascending: boolean) => db.from("travel_posts").select("*").eq("status", status).order("created_at", { ascending }).limit(limit);
+  const [pending, approved, hidden, reports, deleting, expired, failed] = await Promise.all([
+    pick("pending", 100, true),
+    pick("approved", 100, false),
+    pick("hidden", 100, false),
+    db.from("travel_reports").select("id,post_id,reason,created_at").is("resolved_at", null).order("created_at", { ascending: true }).limit(200),
+    db.from("travel_posts").select("id", { count: "exact", head: true }).eq("status", "deleting"),
+    db.from("travel_posts").select("id", { count: "exact", head: true }).lt("expires_at", now),
+    db.from("travel_posts").select("id,cleanup_attempts,last_cleanup_at").gt("cleanup_attempts", 0).order("last_cleanup_at", { ascending: false }).limit(20),
+  ]);
+  if (pending.error || approved.error || hidden.error || reports.error) throw new TravelError("server", 500);
+
+  const rows = [...(pending.data as Row[]), ...(approved.data as Row[]), ...(hidden.data as Row[])];
+  const posts = await toPosts(rows, null);
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  const status = new Map(rows.map((r) => [r.id, r.status]));
+  const reasons = new Map<string, string[]>();
+  for (const r of reports.data ?? []) reasons.set(r.post_id, [...(reasons.get(r.post_id) ?? []), r.reason]);
+  const list = (source: Row[]) => source.map((r) => ({ ...byId.get(r.id)!, status: status.get(r.id), reports: reasons.get(r.id) ?? [] }));
+
+  // 저장 용량: 파일이 있는 게시물의 폴더를 하나씩 세어 본다(이 규모에서는 충분히 빠르다).
+  const withFiles = rows.filter((r) => r.photo_path || r.audio_path);
+  let files = 0;
+  let bytes = 0;
+  const store = db.storage.from(BUCKET);
+  await Promise.all(
+    withFiles.map(async (r) => {
+      const listed = await store.list(r.id, { limit: 100 });
+      for (const f of listed.data ?? []) {
+        files += 1;
+        bytes += Number((f.metadata as { size?: number } | null)?.size ?? 0);
+      }
+    }),
+  );
+
+  return {
+    pending: list(pending.data as Row[]),
+    approved: list(approved.data as Row[]),
+    hidden: list(hidden.data as Row[]),
+    cleanup: {
+      /** 30일이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
+      expiredWaiting: expired.count ?? 0,
+      /** 지우다가 멈춘 수. 다음 정리 때 다시 시도한다. */
+      deleting: deleting.count ?? 0,
+      failures: (failed.data ?? []).length,
+      lastFailureAt: failed.data?.[0]?.last_cleanup_at ?? null,
+    },
+    storage: { files, bytes, counted: withFiles.length },
+  };
+}
+
+export async function adminAct(id: string, action: string): Promise<void> {
+  const db = adminClient();
+  const now = new Date().toISOString();
+  if (action === "delete") {
+    if (!(await purge(id))) throw new TravelError("server", 500);
+    return;
+  }
+  if (action === "approve" || action === "hide") {
+    const found = await db.from("travel_posts").select("status").eq("id", id).maybeSingle();
+    if (found.error) throw new TravelError("server", 500);
+    if (!found.data || found.data.status === "draft" || found.data.status === "deleting") throw new TravelError("not_found", 404);
+    const saved = await db.from("travel_posts").update({ status: action === "approve" ? "approved" : "hidden", reviewed_at: now }).eq("id", id);
+    if (saved.error) throw new TravelError("server", 500);
+  } else if (action !== "dismiss") {
+    throw new TravelError("invalid");
+  }
+  // 승인, 공개 중단, 문제없음 모두 그 게시물에 쌓인 신고를 처리한 것으로 닫는다.
+  await db.from("travel_reports").update({ resolved_at: now }).eq("post_id", id).is("resolved_at", null);
+}
+
+/**
+ * 만료 정리: 30일이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
+ * asOf 와 only 는 검증용이다(시험 게시물 하나만 "30일 뒤"의 시각으로 정리해 보기).
+ */
+export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
+  const db = adminClient();
+  const asOf = (options.asOf ?? new Date()).toISOString();
+  const stale = new Date(Date.now() - 3600_000).toISOString();
+  let query = db.from("travel_posts").select("id").or(`expires_at.lt."${asOf}",status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`).order("created_at", { ascending: true }).limit(100);
+  if (options.only) query = query.eq("id", options.only);
+  const found = await query;
+  if (found.error) throw new TravelError("server", 500);
+  let removed = 0;
+  let failed = 0;
+  for (const row of found.data ?? []) {
+    if (await purge(row.id)) removed++;
+    else failed++;
+  }
+  return { found: (found.data ?? []).length, removed, failed };
+}
