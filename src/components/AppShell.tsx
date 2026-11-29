@@ -7,6 +7,7 @@ import { getSpaceInfo, getSpaceModule, isSpaceId } from "@/game/spaces/registry"
 import { EscapeFlow } from "@/features/escape/EscapeFlow";
 import { Journey } from "@/features/journey/Journey";
 import { TravelerPanel } from "@/features/traveler/TravelerPanel";
+import { CairnPanel } from "@/features/traveler/CairnPanel";
 import { isTravelKind, SharedScreen } from "@/features/shared/SharedScreen";
 import { sharedContentOn } from "@/lib/travel";
 import { resumeTarget, SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
@@ -114,6 +115,8 @@ export default function AppShell() {
       <Journey />
     ) : overlay === "traveler" ? (
       <TravelerPanel />
+    ) : overlay === "cairn" ? (
+      <CairnPanel />
     ) : overlay === "shared" && isTravelKind(overlayArg) && sharedContentOn() ? (
       <SharedScreen key={overlayArg} kind={overlayArg} />
     ) : null;
