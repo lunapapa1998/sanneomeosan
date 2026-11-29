@@ -34,6 +34,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
   const outfit = useGame((s) => s.profile.outfit);
   const hat = useGame((s) => s.profile.hat);
   const heart = useGame((s) => s.profile.heart);
+  const nickname = useGame((s) => s.profile.nickname);
   const stamps = useJournal((s) => s.stamps);
   const visited = useJournal((s) => s.visited);
   // 옷과 눈 모양은 받은 스탬프로, 왕돈까스 장식은 다녀온 공간으로 정해진다. 하트 색은 여행자가 고른다.
@@ -196,6 +197,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
           hat={look.hat}
           heart={look.heart}
           word={look.word}
+          nickname={nickname}
           motion={motion}
           cane={companion?.type === "cane" ? { handle: companion.handle, tip: companion.tip } : null}
         />
