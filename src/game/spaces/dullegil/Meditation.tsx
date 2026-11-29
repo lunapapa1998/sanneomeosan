@@ -6,7 +6,6 @@ import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
 import { ForestSounds, SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { useJournal } from "@/lib/journal";
-import { CAIRN_MAX } from "@/lib/profile";
 import { createTimer, formatClock, formatMinutes } from "@/lib/timer";
 import { SPACES } from "../info";
 import { DULLEGIL_TEXT as T } from "./content";
@@ -137,7 +136,6 @@ export function DullegilOverlay() {
 /** 글로 둘러보기: 남산둘레길. */
 export function DullegilTour() {
   const stones = useGame((s) => s.profile.cairnStones);
-  const updateProfile = useGame((s) => s.updateProfile);
   const places = [T.bed, T.seats.sun, T.seats.view, T.seats.rest, T.seats.peak];
   return (
     <>
@@ -154,17 +152,8 @@ export function DullegilTour() {
         <li>
           <h3>{T.cairn.place}</h3>
           <p>{T.cairn.text}</p>
-          <p>
-            <button
-              type="button"
-              className="button-quiet is-small"
-              disabled={stones >= CAIRN_MAX}
-              onClick={() => updateProfile({ cairnStones: Math.min(CAIRN_MAX, stones + 1) })}
-            >
-              {T.cairn.label}
-            </button>{" "}
-            <span role="status">{stones > 0 ? `지금까지 ${stones}개를 올렸어요.` : "아직 올린 돌이 없어요."}</span>
-          </p>
+          <p>돌은 ${stones}개를 올렸습니다. 소원은 다른 사람에게 공개되지 않고 이 기기에만 저장됩니다.</p>
+          <p><button type="button" className="button-quiet is-small" onClick={() => useGame.getState().openOverlay("cairn")}>나의 소원 적기 / 보기</button></p>
         </li>
       </ol>
       <SharedOnly>
