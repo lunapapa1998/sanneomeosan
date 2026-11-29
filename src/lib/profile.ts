@@ -18,6 +18,8 @@ export interface Profile {
   volume: number;
   /** 돌탑에 올린 돌의 수. */
   cairnStones: number;
+  /** 돌탑에 담은 개인 소원. 이 기기에만 저장한다. */
+  cairnWish: string;
   /** 입장한 횟수. */
   visits: number;
   /** 함께 걷기: 같은 공간의 다른 여행자와 서로 보인다. 끄면 혼자 걷는다. */
@@ -32,6 +34,7 @@ export const DEFAULT_PROFILE: Profile = {
   soundOn: true,
   volume: 0.8,
   cairnStones: 0,
+  cairnWish: "",
   visits: 0,
   together: true,
 };
@@ -51,6 +54,7 @@ function sanitize(raw: unknown): Profile {
   p.heart = heartColor(r.heart);
   if (typeof r.soundOn === "boolean") p.soundOn = r.soundOn;
   if (typeof r.volume === "number" && Number.isFinite(r.volume)) p.volume = Math.max(0, Math.min(1, r.volume));
+  if (typeof r.cairnWish === "string") p.cairnWish = r.cairnWish.slice(0, 240);
   if (typeof r.cairnStones === "number" && Number.isFinite(r.cairnStones)) {
     p.cairnStones = Math.max(0, Math.min(CAIRN_MAX, Math.floor(r.cairnStones)));
   }
