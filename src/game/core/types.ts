@@ -43,6 +43,8 @@ export interface SignInteractable extends InteractableBase {
   kind: "sign";
   title: string;
   body: string[];
+  /** 읽던 글을 덮는 버튼의 이름. 없으면 "안내판 덮기". */
+  closeLabel?: string;
 }
 
 /** 방문자가 남긴 흔적이 기기에 저장되는 대상. */

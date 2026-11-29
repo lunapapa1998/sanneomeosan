@@ -132,8 +132,8 @@ function useSignTexture(): THREE.CanvasTexture | null {
   useEffect(() => {
     if (!texture) return;
     const styles = getComputedStyle(document.documentElement);
-    const display = styles.getPropertyValue("--font-display").trim() || "serif";
-    const body = styles.getPropertyValue("--font-body").trim() || "sans-serif";
+    const display = styles.getPropertyValue("--font-round").trim() || "sans-serif";
+    const body = styles.getPropertyValue("--font-sans-kr").trim() || "sans-serif";
     let cancelled = false;
     drawSign(texture, display, body);
     // 글꼴이 늦게 도착하면 한 번 더 그린다.

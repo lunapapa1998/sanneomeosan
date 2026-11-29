@@ -66,7 +66,8 @@ const NEXT = "click:다음,wait:250";
 const SHOTS = [
   ["00-entry-pc", PC, "quality=high", ""],
   ["00-entry-phone", PHONE, "quality=high", ""],
-  ["02-entry-story-phone", PHONE_TALL, "quality=low", "text:산넘어산 이야기,wait:700"],
+  ["02-entry-story-phone", PHONE_TALL, "quality=low", "text:선넘어선 이야기,wait:700"],
+  ["02-entry-full-phone", PHONE_TALL, "quality=low", "wait:500"],
   ["01-spaces-pc", PC, "quality=high", "click:남산으로 떠나기,wait:900"],
   ["01-spaces-phone", PHONE, "quality=high", "click:남산으로 떠나기,wait:900"],
   // 장소 이동과 더보기: 남산 너머의 지역은 늘어놓지 않고 한 줄로 둔다.
@@ -78,7 +79,8 @@ const SHOTS = [
   ["05-more-together-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:함께 여행하는 사람들,wait:500"],
   ["05-more-settings-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:환경 설정,wait:500"],
   ["05-more-settings-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,text:환경 설정,wait:500"],
-  ["05-more-story-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:산넘어산 이야기,wait:500"],
+  ["05-more-story-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:선넘어선 이야기,wait:500"],
+  ["05-more-story-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,text:선넘어선 이야기,wait:500"],
 
   ["10-dullegil-pc", PC, "space=dullegil&quality=high", ""],
   ["10-dullegil-phone", PHONE, "space=dullegil&quality=high", ""],
@@ -113,6 +115,14 @@ const SHOTS = [
   ["17-forest-browse-sample-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
   ["17-forest-photo-large-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
   ["17-forest-photo-large-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
+
+  // 14차: 둘레길 안내판의 확정 원고, 숲길의 작은 발견.
+  ["19-sign-text-pc", PC, "space=dullegil&quality=high", "W:1500,A:500,wait:400,E,wait:800"],
+  ["19-sign-text-phone", PHONE, "space=dullegil&quality=high", "W:1500,A:500,wait:400,click:안내판 읽기,wait:800"],
+  ["19-find-bird-pc", PC, "space=dullegil&spawn=bird&quality=high", "E,wait:700"],
+  ["19-find-stump-pc", PC, "space=dullegil&spawn=stump&quality=high", "E,wait:700"],
+  ["19-find-stump-phone", PHONE, "space=dullegil&spawn=stump&quality=high", "wait:500"],
+  ["19-find-flowers-pc", PC, "space=dullegil&spawn=flowers&quality=high", "E,wait:700"],
 
   // 13차: 남산둘레길의 시설과 상호작용, 공통 메뉴와 공간별 메뉴.
   ["18-rest-bench-pc", PC, "space=dullegil&quality=high", "click:쉬어가기,wait:2800"],

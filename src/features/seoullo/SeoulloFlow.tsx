@@ -149,15 +149,14 @@ export function SeoulloFlow() {
 
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
-      <h1>
-        {BRAND_ASSETS.seoulloLogo ? (
-          // 확정 로고 원본을 그대로 보여 준다.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="brand-logo" src={BRAND_ASSETS.seoulloLogo} alt={BRAND.seoullo} />
-        ) : (
-          BRAND.seoullo
-        )}
-      </h1>
+      {/* 14차: 장소 이동의 "남산 너머의 서울로" 카드로 들어오는 독립된 지역 고르기 화면. 제목과 설명은 그 카드와 같다. */}
+      <h1>{BRAND.beyondCard}</h1>
+      <p className="page-lead beyond-lead">{BRAND.beyondLead}</p>
+      {BRAND_ASSETS.seoulloLogo && (
+        // 확정 로고 원본이 연결되어 있으면 그대로 보여 준다.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="brand-logo" src={BRAND_ASSETS.seoulloLogo} alt={BRAND.seoullo} />
+      )}
       <p className="brand-message">{BRAND.seoulloCopy}</p>
       {/* 서울로의 핵심 경험(기획자의 확정 문구). 화살표는 읽는 순서를 뜻한다. */}
       <p className="brand-flow seoullo-experience">{BRAND.seoulloFlow.join(" → ")}</p>

@@ -39,11 +39,11 @@ test("더보기는 걷던 공간 위에 열리고, 바깥을 누르거나 닫기
   await expect(items.nth(1)).toContainText("모은 스탬프와 남긴 기록");
   await expect(items.nth(2)).toContainText("남산 너머의 서울");
   await expect(items.nth(2)).toContainText("서울로의 지역과 매거진");
-  // 지역 목록은 메뉴 안에 펼치지 않는다.
-  await expect(menu).not.toContainText("후암동");
+  // 지역 목록은 메뉴 안에 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
+  await expect(menu.locator(".more-list")).not.toContainText("후암동");
   // 접어 둔 세 영역.
   const folds = menu.locator("details.more-fold > summary");
-  await expect(folds).toHaveText(["함께 여행하는 사람들", "환경 설정", "산넘어산 이야기"]);
+  await expect(folds).toHaveText(["함께 여행하는 사람들", "환경 설정", "선넘어선 이야기"]);
 
   // 바깥(어두운 바탕)을 눌러 닫는다.
   await page.locator(".scrim").click({ position: { x: 6, y: 6 } });
@@ -79,8 +79,9 @@ test("더보기의 환경 설정에는 소리, 걷는 법, 글로 둘러보기, 
   await toggle.click();
   await expect(menu.getByRole("button", { name: "함께 걷기" })).toHaveAttribute("aria-pressed", "false");
 
-  await menu.getByText("산넘어산 이야기", { exact: true }).click();
-  for (const line of ["서울의 오늘을 마주하다.", "서울의 내일을 만들어가다.", "새로운 서울을 만나다.", "마음껏 남산을 즐기세요.", "더 많은 사람도 누릴 수 있도록!"]) {
+  // 14차: "산넘어산 이야기"는 "선넘어선 이야기"가 되었고, 기획자가 준 원고만 싣는다.
+  await menu.getByText("선넘어선 이야기", { exact: true }).click();
+  for (const line of ["일상에서 발견한 이야기를 콘텐츠로 만듭니다.", "기획자 이필의 시선이 담겨 있습니다.", "제가 사랑하는 남산이 모두에게 조금 더 가까워지면 좋겠습니다."]) {
     await expect(menu).toContainText(line);
   }
 });

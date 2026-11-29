@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Jua, Noto_Sans_KR } from "next/font/google";
+import { Noto_Sans_KR } from "next/font/google";
+import localFont from "next/font/local";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 import "./features.css";
@@ -8,24 +9,26 @@ import "./magazine.css";
 import "./play.css";
 import "./shared.css";
 
-// 통합 글꼴(10차): 서비스의 모든 화면이 같은 두 글꼴을 쓴다.
-// 제목은 둥글고 부드러운 고딕(Jua), 본문은 읽기 편한 고딕(Noto Sans KR). 글꼴을 다섯 개에서 두 개로 줄여 처음 뜨는 시간도 줄었다.
+// 통합 글꼴: 서비스의 모든 화면이 같은 두 글꼴을 쓴다.
+// 제목과 강조는 서울알림체(14차, 기획자 확정. 서울남산체가 아니다), 본문은 얇은 고딕(Noto Sans KR).
+// 서울알림체는 서울특별시가 배포한 원본 파일(SeoulAlrim-Bold.otf)을 고치지 않고 그대로 싣는다(README의 "외부 자원").
 const sansKr = Noto_Sans_KR({
   subsets: ["latin"],
   weight: ["400", "700"],
   variable: "--font-sans-kr",
   display: "swap",
 });
-const round = Jua({
-  subsets: ["latin"],
-  weight: "400",
+// 제목용 한 굵기(Bold)만 싣는다. 화면의 제목이 요청하는 굵기(400~800)를 모두 이 파일이 맡아, 브라우저가 억지로 굵게 만들지 않는다.
+const round = localFont({
+  src: "./fonts/SeoulAlrim-Bold.otf",
+  weight: "400 800",
   variable: "--font-round",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sanneomeosan.vercel.app"),
-  title: "산넘어산 | 작은 서울을 여행하고, 진짜 서울을 만나다",
+  title: "산넘어산 | 일상 너머, 당신만의 남산으로",
   description: "일상 너머, 당신만의 남산으로. 숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요.",
   applicationName: "산넘어산",
   appleWebApp: { capable: true, title: "산넘어산", statusBarStyle: "default" },

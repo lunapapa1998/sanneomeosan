@@ -58,6 +58,12 @@ export interface ScatterSpec extends Pose {
   tint: number;
 }
 
+/** 숲길의 작은 발견 하나(14차): 울타리 위의 작은 새, 이끼 낀 그루터기, 길가의 들꽃. */
+export interface FindSpec extends Pose {
+  id: string;
+  kind: "bird" | "stump" | "flowers";
+}
+
 export interface RailSpec {
   x: number;
   y: number;
@@ -88,6 +94,8 @@ export interface DullegilWorld {
   bed: ForestBed;
   /** 관찰소를 옮기며 걷어 낸 나무의 수(점검용 기록). */
   treesMovedForWatch: number;
+  /** 숲길의 작은 발견. */
+  finds: FindSpec[];
 }
 
 /** 숲의 침대: 나무 데크 위에 침대의자 세 개가 놓인 쉼터. */
@@ -724,6 +732,24 @@ export function createDullegilWorld(): DullegilWorld {
     }
   }
 
+  // ---------- 숲길의 작은 발견(14차) ----------
+  // 길에서 한두 걸음 벗어나야 눈에 들어오는 자리에 둔다. 나무를 심는 순서와 무관하게, 나무가 서지 않는 띠(길에서 3.4m 안)와 울타리 위에만 놓는다.
+  const birdPost = fencePosts[Math.round(((((F_SPAWN + step * 4.4) % 1) + 1) % 1) * POSTS) % POSTS];
+  const finds: FindSpec[] = [
+    { id: "find-bird", kind: "bird", x: birdPost.x, y: birdPost.y, z: birdPost.z, heading: birdPost.heading + Math.PI },
+    { id: "find-stump", kind: "stump", ...pose(F_SPAWN + step * 9.5, -(PATH_HALF_WIDTH + 1.1)) },
+    { id: "find-flowers", kind: "flowers", ...pose(F_CAIRN - 0.035, PATH_HALF_WIDTH + 1.3) },
+  ];
+
+  /** 작은 발견을 길 쪽에서 바라보는 자리. 여행자의 머리가 가리지 않게 한 걸음 옆에 선다(점검과 캡처용). */
+  const besideFind = (f: FindSpec, back: number) => {
+    nearest(f.x, f.z, hit);
+    const l = Math.hypot(f.x - hit.cx, f.z - hit.cz) || 1;
+    const nx2 = (f.x - hit.cx) / l;
+    const nz2 = (f.z - hit.cz) / l;
+    return { x: f.x - nx2 * back + nz2 * 0.75, z: f.z - nz2 * back - nx2 * 0.75, heading: Math.atan2(nx2, nz2) };
+  };
+
   // ---------- 충돌·상호작용 ----------
   for (const b of benches) {
     const sideX = Math.cos(b.heading);
@@ -735,6 +761,7 @@ export function createDullegilWorld(): DullegilWorld {
   colliders.push({ x: sign.x, z: sign.z, r: 0.55 });
   if (sharedContentOn()) colliders.push({ x: watch.x, z: watch.z, r: 0.75 });
   colliders.push({ x: cairn.x, z: cairn.z, r: 0.75 });
+  for (const f of finds) if (f.kind === "stump") colliders.push({ x: f.x, z: f.z, r: 0.34 });
   // 숲의 침대: 난간은 넘어갈 수 없고, 침대의자는 돌아서 다가간다.
   for (let i = 0; i < railPosts.length - 1; i++) {
     const a = railPosts[i];
@@ -861,6 +888,22 @@ export function createDullegilWorld(): DullegilWorld {
         heading: deck.heading,
       },
     },
+    // 숲길의 작은 발견: 가까이 가면 짧은 글을 읽을 수 있다(안내판과 같은 방식). 아래 메뉴에는 넣지 않는다.
+    ...finds.map((f): Interactable => {
+      const t = T.finds[f.kind];
+      return {
+        id: f.id,
+        kind: "sign",
+        label: t.label,
+        title: t.title,
+        body: sharedContentOn() ? [t.text, t.toWatch] : [t.text],
+        closeLabel: "덮기",
+        x: f.x,
+        z: f.z,
+        // 새는 걸어 들어갈 수 없는 울타리 위에 있어, 울타리 가까이에 서면 닿게 넓게 준다.
+        radius: f.kind === "bird" ? 3.4 : 2.2,
+      };
+    }),
     {
       id: "cairn",
       kind: "cairn",
@@ -942,6 +985,10 @@ export function createDullegilWorld(): DullegilWorld {
       // 관찰소를 열 수 있는 거리 안(게시판에서 약 2.7m)에, 게시판을 보고 선다.
       watch: watchStand,
       squirrel: squirrelView,
+      // 숲길의 작은 발견 앞(점검과 캡처용).
+      bird: besideFind(finds[0], 2.3),
+      stump: besideFind(finds[1], 1.7),
+      flowers: besideFind(finds[2], 1.7),
     },
   };
 
@@ -964,5 +1011,6 @@ export function createDullegilWorld(): DullegilWorld {
     cairn,
     bed,
     treesMovedForWatch,
+    finds,
   };
 }

@@ -6,6 +6,7 @@ import type { EnvironmentPreset } from "@/game/core/types";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { openShared } from "@/features/shared/Entry";
 import { Backdrop } from "./Backdrop";
+import { Finds } from "./Finds";
 import { Forest } from "./Forest";
 import { ForestBed } from "./ForestBed";
 import { DullegilOverlay, DullegilTour, endMeditation } from "./Meditation";
@@ -49,6 +50,7 @@ function DullegilScene({ world }: { world: DullegilWorld }) {
       </mesh>
       <Forest world={world} />
       <Props world={world} />
+      <Finds finds={world.finds} />
       <ForestBed bed={world.bed} reducedMotion={reducedMotion} />
       <Backdrop reducedMotion={reducedMotion} />
     </group>

@@ -96,9 +96,65 @@
 }
 
 .entry2-note {
-  margin: -0.7rem 0 0;
+  margin: 0;
   font-size: 0.84rem;
+  line-height: 1.6;
   color: #586b5f;
+}
+
+/* 떠나기 버튼과 그 아래 한 줄을 한 덩어리로 묶어 아래에 붙인다. 바탕이 불투명해 지나가는 카드가 비치지 않고, 아래 글이 잘리지 않는다. */
+.entry2-go {
+  position: sticky;
+  bottom: -1.6rem;
+  z-index: 1;
+  display: grid;
+  gap: 0.55rem;
+  margin: 0 -0.4rem -0.4rem;
+  padding: 0.7rem 0.4rem 0.9rem;
+  background: var(--ivory);
+  box-shadow: 0 -0.9rem 0.9rem -0.3rem var(--ivory);
+}
+
+/* 안내판의 글은 원고의 한 줄이 한 줄에 들어오도록 조금 넓게 연다(좁은 화면에서는 화면 너비에 맞춰 줄어든다). */
+.sheet.is-sign {
+  width: min(33rem, calc(100vw - 2rem));
+}
+
+/* 좁은 화면에서는 왼쪽 위의 공간 이름과 겹치지 않게 조금 내려 연다. */
+@media (max-width: 34rem) {
+  .sheet.is-sign {
+    top: calc(5.4rem + var(--safe-top));
+  }
+}
+
+/* 원고의 줄바꿈을 그대로 보여 준다(안내판, 글로 둘러보기). */
+.sheet-lines {
+  white-space: pre-line;
+}
+
+.sheet-caution {
+  margin-top: 0.9rem;
+}
+
+/* 선넘어선 이야기 */
+.team-story p {
+  margin: 0.8rem 0 0;
+}
+
+.team-story-head {
+  font-family: var(--round);
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: var(--san);
+}
+
+.team-story-credit {
+  font-size: 0.8rem;
+  color: #586b5f;
+}
+
+.beyond-lead {
+  margin-top: -0.3rem;
 }
 
 .entry2-story {
@@ -723,13 +779,9 @@
   text-decoration: none;
 }
 
-/* 떠나기 버튼은 창을 내려 보는 동안에도 아래에 붙어 있다(첫 화면에서 들어가는 길이 늘 보이게). */
+/* 떠나기 버튼은 창을 내려 보는 동안에도 아래에 붙어 있다(.entry2-go 가 버튼과 아래 한 줄을 함께 붙인다). */
 .entry2-panel .button-go {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  /* 아래로 지나가는 카드 글자가 버튼 밑으로 비치지 않게 아이보리로 덮는다. */
-  box-shadow: 0 0 0 0.7rem var(--ivory), 0 -1.2rem 1rem 0.2rem var(--ivory), 0 2.4rem 0 0.7rem var(--ivory);
+  width: 100%;
 }
 
 /* ---------- 함께 걷기 ---------- */

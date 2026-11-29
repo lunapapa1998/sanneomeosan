@@ -1696,5 +1696,110 @@
    "game/spaces/library/world.ts",
    "game/spaces/summit/world.ts"
   ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "선넘어선 이야기",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "일상에서 발견한 이야기를 콘텐츠로 만듭니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "선넘어선은 우리가 살아가는 도시와 일상에 관심을 기울이며, 익숙한 풍경 속에서 새로운 이야기를 발견하는 작업을 합니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "산넘어산에는 남산 아래 동네 후암동에서 7년을 살아온 기획자 이필의 시선이 담겨 있습니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "일상 속에서 누려온 남산의 여유와 낭만을 더 많은 사람에게 건네고 싶어 이 공간을 만들었습니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 선넘어선 이야기",
+  "text": "제가 사랑하는 남산이 모두에게 조금 더 가까워지면 좋겠습니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 장소 이동",
+  "text": "남산 너머의 서울로",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 장소 이동",
+  "text": "더 넓은 서울 둘러보기",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "숲을 크게 한 바퀴 도는 길입니다.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "어느 방향으로 걸어도 다시 이 자리로 돌아옵니다.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "둥글게 이어진 이 길 위에서는",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "앞서갈 필요도, 뒤처질 걱정도, 누군가와 경쟁할 이유도 없습니다.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "길가의 벤치와 숲속 평상에서 잠시 여유를 즐겨도 좋습니다.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "온전히 당신만의 속도로 이 길을 걸어보세요.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "14차 둘레길 안내판",
+  "text": "※ 길 바깥쪽 울타리 너머는 비탈입니다. 울타리 안쪽으로 걸어 주세요.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
  }
 ]

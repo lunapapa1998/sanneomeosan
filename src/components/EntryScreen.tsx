@@ -5,7 +5,7 @@ import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
-import { BrandFamily } from "./BrandFamily";
+import { TeamStory } from "./TeamStory";
 import { useJournal } from "@/lib/journal";
 import { NICKNAME_MAX } from "@/lib/profile";
 import { randomNickname } from "@/lib/traveler";
@@ -62,8 +62,8 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
           ) : (
             <p className="entry2-brand">{BRAND.service}</p>
           )}
-          <h1 className="entry2-title">{BRAND.tagline}</h1>
-          <p className="entry2-sub">{BRAND.entryTitle}</p>
+          {/* 14차: 태그라인("작은 서울을 여행하고, …")은 첫 화면에 내놓지 않는다. 확정된 입장 제목과 소개문만 둔다. */}
+          <h1 className="entry2-title">{BRAND.entryTitle}</h1>
           <p className="entry2-body">{BRAND.entryBody}</p>
         </header>
 
@@ -81,27 +81,17 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
           </div>
         )}
 
-        <button type="submit" className="button-go">
-          {label(choice)}
-        </button>
-        <p className="entry2-note">가입 없이 바로 떠납니다. 기록은 이 기기에 저장되고, 이름은 같은 공간을 걷는 여행자에게 보여요.</p>
+        {/* 떠나기 버튼과 그 아래의 한 줄은 한 덩어리로 아래에 붙는다(예전에는 버튼의 바탕이 아래 글을 덮어 잘려 보였다). */}
+        <div className="entry2-go">
+          <button type="submit" className="button-go">
+            {label(choice)}
+          </button>
+          <p className="entry2-note">가입 없이 바로 떠납니다. 기록은 이 기기에 저장되고, 이름은 같은 공간을 걷는 여행자에게 보여요.</p>
+        </div>
 
         <details className="entry2-story">
-          <summary>{BRAND.service} 이야기</summary>
-          <p className="entry2-concept">{BRAND.concept}</p>
-          <BrandFamily />
-          <p className="brand-flow">{BRAND.flow.join(" → ")}</p>
-          <p>
-            {BRAND.declaration.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </p>
-          <p>
-            {BRAND.storyLines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            <span>{BRAND.campaignCopy}</span>
-          </p>
+          <summary>{BRAND.teamStory.title}</summary>
+          <TeamStory />
         </details>
       </form>
     </div>

@@ -142,7 +142,9 @@ export function DullegilTour() {
   return (
     <>
       {T.sign.body.map((line) => (
-        <p key={line}>{line}</p>
+        <p key={line} className={line.startsWith("※") ? "note" : "sheet-lines"}>
+          {line}
+        </p>
       ))}
       <ol className="page-list">
         {places.map((p) => (

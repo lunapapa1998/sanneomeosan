@@ -4,7 +4,7 @@
 
 온라인 남산을 걷는 반응형 웹 PWA이자, 자신의 일상에서 길을 발견하면 궁금했던 서울의 지역 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
 
-**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/13_trail_and_common_menu.md`(남산둘레길과 공통 메뉴, 13차)이고, 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 13차가 앞의 것과 다르면 13차를 따른다.
+**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/14_missing_items.md`(누락사항 일괄 반영, 14차)와 `prompts/13_trail_and_common_menu.md`(남산둘레길과 공통 메뉴, 13차)이고, 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 서로 다르면 뒤의 것을 따른다. **14차는 서버 API·인증·데이터베이스·관리자·만료 정책·환경변수를 "절대 변경 금지"로 정했다.**
 
 작업 전에 읽을 것: `PRD.md`(요구사항), `docs/DECISIONS.md`(결정과 열린 질문), `docs/QA.md`(점검 상태).
 
@@ -76,7 +76,7 @@ docs/, prompts/             기록
 - 상호작용 종류: `seat`(앉기), `sign`(읽기), `activity`(자세 + 기준점 + 카메라 구도, 공간의 `Overlay` 가 `activity` 이름을 보고 화면을 띄움), `action`(공간이 등록한 함수 호출).
 - 활동 중 화면은 `ActivityPanel` 안에 넣는다(풍경을 가리지 않게 구석에 작게, 접을 수 있음).
 - 큰 화면(`Cover` 를 쓰는 화면)은 3D 공간 위에 창으로 뜬다. 새 화면으로 넘기는 흐름을 만들지 않는다.
-- 글꼴은 `--display`(제목)와 `--body`(본문) 두 변수만 쓴다. 화면마다 다른 글꼴을 들이지 않는다.
+- 글꼴은 `--display`(제목)와 `--body`(본문) 두 변수만 쓴다. 화면마다 다른 글꼴을 들이지 않는다. 제목과 강조는 서울알림체(14차 확정, 원본 파일을 고치지 않고 싣는다), 본문은 얇은 고딕이다. 모든 글자를 서울알림체로 바꾸지 않는다.
 - `Tour` 는 글로 둘러보기에 들어간다. 3D 없이도 핵심 기능을 쓸 수 있게 한다.
 - 기록은 `src/lib/journal.ts` 에 저장한다. 새 저장소를 만들지 않는다.
 - 공간 폴더에서 `registry.ts` 를 import 하지 않는다(순환 참조). 공간 소개는 `info.ts` 에서 가져온다.
@@ -106,7 +106,7 @@ docs/, prompts/             기록
 | `node scripts/verify-server.mjs [주소]` | 공동 콘텐츠 서버 검증 53건(권한, 등록, 검수, 삭제, 네 종류 모두의 7일 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench|sign|uppersign`. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(날다람쥐가 있는 해맞이 벤치 곁), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대).
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench|sign|uppersign`. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(날다람쥐가 있는 해맞이 벤치 곁), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대), `?spawn=bird|stump|flowers`(숲길의 작은 발견).
 
 ## 작업을 마쳤다고 말하기 전에
 

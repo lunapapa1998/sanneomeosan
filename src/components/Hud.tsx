@@ -5,7 +5,7 @@ import { useGame } from "@/game/core/store";
 import { useTogether } from "@/game/core/together";
 import type { SpaceInfo } from "@/game/core/types";
 import { VolumeControl } from "./ActivityPanel";
-import { BrandFamily } from "./BrandFamily";
+import { TeamStory } from "./TeamStory";
 import { Joystick } from "./Joystick";
 import { SquirrelTalk } from "./SquirrelTalk";
 import { useSquirrel } from "@/game/core/squirrelState";
@@ -129,7 +129,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const locked = held?.kind === "activity" && held.locked;
   let actionLabel: string | null = null;
   if (held) actionLabel = locked ? null : held.exitLabel;
-  else if (target?.kind === "sign") actionLabel = sign ? "안내판 덮기" : target.label;
+  else if (target?.kind === "sign") actionLabel = sign ? (target.closeLabel ?? "안내판 덮기") : target.label;
   else if (target) actionLabel = target.label;
 
   if (uiHidden) {
@@ -238,15 +238,18 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       </div>
 
       {sign && (
-        <div ref={signRef} className="sheet" role="dialog" aria-label={sign.title} tabIndex={-1}>
+        <div ref={signRef} className="sheet is-sign" role="dialog" aria-label={sign.title} tabIndex={-1}>
           <div className="sheet-head">
             <h2>{sign.title}</h2>
             <button type="button" className="round-button is-plain" onClick={closeSign} aria-label="안내판 덮기">
               <Icon name="close" />
             </button>
           </div>
+          {/* 원고의 줄바꿈을 그대로 보여 준다. "※"로 시작하는 줄은 안전 안내라 본문과 구분해 작게 적는다. */}
           {sign.body.map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line} className={line.startsWith("※") ? "sheet-note sheet-caution" : "sheet-lines"}>
+              {line}
+            </p>
           ))}
         </div>
       )}
@@ -363,17 +366,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
             </details>
 
             <details className="more-fold">
-              <summary>{BRAND.service} 이야기</summary>
-              <p className="more-concept">{BRAND.concept}</p>
-              <p>{BRAND.tagline}</p>
-              <BrandFamily />
-              <p className="brand-flow">{BRAND.flow.join(" → ")}</p>
-              <p>
-                {BRAND.declaration.map((line) => (
-                  <span key={line}>{line} </span>
-                ))}
-              </p>
-              <p>{BRAND.campaignCopy}</p>
+              <summary>{BRAND.teamStory.title}</summary>
+              <TeamStory />
             </details>
           </div>
         </div>

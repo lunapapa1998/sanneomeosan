@@ -35,7 +35,7 @@ async function walk(page: Page, ms: number) {
 test("입장 화면에서 가입 없이 남산둘레길로 들어간다 @all", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/?quality=low");
-  await expect(page.getByRole("heading", { name: "작은 서울을 여행하고, 진짜 서울을 만나다." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "일상 너머, 당신만의 남산으로." })).toBeVisible();
   await expect(page.getByText("오늘은 어디에 머물까요?")).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
   // 네 공간은 조건 없이 고를 수 있고, 남산둘레길이 처음부터 골라져 있다. 옷 고르기는 없다.
@@ -72,7 +72,11 @@ test("안내판에 다가가 읽고, Esc로 덮는다", async ({ page }) => {
   await page.keyboard.press("KeyE");
   const sheet = page.getByRole("dialog", { name: "남산둘레길" });
   await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText("숲을 한 바퀴 도는 길입니다");
+  // 14차에 확정한 원고(문장과 문단 그대로).
+  await expect(sheet).toContainText("숲을 크게 한 바퀴 도는 길입니다.");
+  await expect(sheet).toContainText("앞서갈 필요도, 뒤처질 걱정도, 누군가와 경쟁할 이유도 없습니다.");
+  await expect(sheet).toContainText("온전히 당신만의 속도로 이 길을 걸어보세요.");
+  await expect(sheet).toContainText("※ 길 바깥쪽 울타리 너머는 비탈입니다. 울타리 안쪽으로 걸어 주세요.");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 });
@@ -128,8 +132,9 @@ test("더보기에서 조작법을 보고, 소리를 끌 수 있다", async ({ p
   const more = page.getByRole("dialog", { name: "더보기" });
   await expect(more).toBeVisible();
   for (const name of ["나의 여행자", "나의 서울로", "남산 너머의 서울"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
-  // 지역 목록을 더보기 안에 길게 펼치지 않는다.
-  await expect(more.getByText("후암동")).toHaveCount(0);
+  // 지역 목록을 더보기 안에 길게 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
+  await expect(more.locator(".more-list")).not.toContainText("후암동");
+  await expect(more.locator(".more-item")).toHaveCount(3);
   await more.getByText("환경 설정").click();
   await expect(more.getByRole("heading", { name: "걷는 법" })).toBeVisible();
   // 접속 인원은 서버에 연결되기 전에는 숫자를 보여 주지 않는다.

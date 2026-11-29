@@ -266,3 +266,23 @@ test("돌탑은 아홉 개까지 쌓이고, 다 쌓이면 충분히 높아졌다
   const stones = await page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:profile") ?? "{}").cairnStones);
   expect(stones).toBe(9);
 });
+
+test("숲길의 작은 발견은 가까이 가야 읽을 수 있고, 아래 메뉴나 기록에는 아무것도 생기지 않는다", async ({ page }) => {
+  await openSpace(page, "dullegil", "&squirrel=home");
+  // 세 가지가 길가에 있다. 아래 메뉴에는 없다.
+  const finds = (await things(page)).filter((t) => t.id.startsWith("find-"));
+  expect(finds.map((f) => f.id).sort()).toEqual(["find-bird", "find-flowers", "find-stump"]);
+  await expect(bar(page).getByRole("button")).toHaveText(["쉬어가기", "명상하기", "숲의 발견"]);
+  // 들머리에서는 아무 안내도 뜨지 않는다(찾으라고 시키지 않는다).
+  await expect(page.getByRole("button", { name: /살펴보기|바라보기|들여다보기/ })).toHaveCount(0);
+
+  const before = await page.evaluate(() => window.localStorage.getItem("sanneomeosan:v1:journal"));
+  await openSpace(page, "dullegil", "&spawn=stump&squirrel=home");
+  await page.getByRole("button", { name: "그루터기 살펴보기" }).click();
+  const sheet = page.getByRole("dialog", { name: "이끼 낀 그루터기" });
+  await expect(sheet).toContainText("오래된 그루터기에 이끼가 앉고, 밑동에 작은 버섯이 돋았어요.");
+  await page.getByRole("button", { name: "덮기", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  // 읽어도 기록이나 스탬프가 생기지 않는다.
+  expect(await page.evaluate(() => window.localStorage.getItem("sanneomeosan:v1:journal"))).toBe(before);
+});

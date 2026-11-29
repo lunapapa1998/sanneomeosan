@@ -18,7 +18,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   /*
-   * 통합 글꼴(10차). 서비스의 모든 화면이 같은 두 글꼴을 쓴다: 제목은 둥근 고딕(Jua), 본문은 고딕(Noto Sans KR).
+   * 통합 글꼴. 서비스의 모든 화면이 같은 두 글꼴을 쓴다: 제목과 강조는 서울알림체(14차), 본문은 얇은 고딕(Noto Sans KR).
    * 걷는 화면, 더보기, 설정, 나의 여행자, 서울로 매거진이 모두 이 두 변수에서 글꼴을 가져온다.
    * 제목 글꼴을 바꾸려면 --round 한 줄만 고치면 된다.
    */

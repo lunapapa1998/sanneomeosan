@@ -2,7 +2,7 @@
 //
 //   node scripts/copy-audit.mjs            결과를 docs/screenshots/work/copy-audit.json 에 적고 요약을 출력한다
 //
-// 문구 목록(scripts/confirmed-copy.json)은 11차 정정본 v2에 실린 기획자의 확정 문구다. 고치지 않는다.
+// 문구 목록(scripts/confirmed-copy.json)은 11차 정정본 v2에 실린 기획자의 확정 문구에, 14차에 받은 원고(선넘어선 이야기, 둘레길 안내판, 장소 이동)를 더한 것이다. 고치지 않는다.
 // "코드에 있다"와 "화면에 보인다"는 다른 일이라, 화면을 하나씩 열어 보이는 글을 모은 뒤 문구마다 어느 화면에서 보였는지 적는다.
 // 줄바꿈과 공백만 무시하고 글자와 문장부호는 그대로 비교한다.
 // PC의 Chrome으로 여는 것이며 실제 휴대전화의 확인이 아니다. 서버에는 아무것도 보내지 않는다(공동 콘텐츠의 응답은 빈 목록으로 바꿔 끼운다).
@@ -56,15 +56,16 @@ const many = (n) => Array.from({ length: n }, () => NEXT).join(",");
 /** [화면 이름, 주소 옵션, 동작, 스탬프가 있는 기록을 넣을지] */
 const SCREENS = [
   ["첫 화면", "quality=low", "wait:600"],
-  ["첫 화면 > 산넘어산 이야기", "quality=low", "text:산넘어산 이야기,wait:700"],
+  ["첫 화면 > 선넘어선 이야기", "quality=low", "text:선넘어선 이야기,wait:700"],
   ["장소 고르기", "quality=low", "click:남산으로 떠나기,wait:900"],
   ["둘레길", "space=dullegil&quality=low", "wait:800"],
   ["둘레길 > 장소 이동", "space=dullegil&quality=low", "click:장소 이동,wait:700"],
   ["둘레길 > 더보기", "space=dullegil&quality=low", "click:더보기,wait:600"],
-  ["둘레길 > 더보기 > 산넘어산 이야기", "space=dullegil&quality=low", "click:더보기,wait:400,text:산넘어산 이야기,wait:600"],
+  ["둘레길 > 더보기 > 선넘어선 이야기", "space=dullegil&quality=low", "click:더보기,wait:400,text:선넘어선 이야기,wait:600"],
+  ["둘레길 > 안내판", "space=dullegil&quality=low", "W:1500,A:500,wait:400,E,wait:800"],
   ["둘레길 > 숲의 관찰소", "space=dullegil&spawn=watch&quality=low", "E,wait:1500"],
   ["숲의 발견(공동 콘텐츠 화면)", "open=shared:forest&server=on", "wait:1500"],
-  ["둘레길 > 날다람쥐", "space=dullegil&spawn=watch&quality=low&squirrel=greet", "wait:7000"],
+  ["둘레길 > 날다람쥐", "space=dullegil&spawn=squirrel&quality=low&squirrel=greet", "wait:7000"],
   ["도서관 > 책 읽기", "space=library&quality=low", "click:책 읽기,wait:3200"],
   ["도서관 > 책 읽기 > 문장 남기기", "space=library&quality=low", "click:책 읽기,wait:3200,click:문장 남기기,wait:400"],
   ["도서관 > 집중하기", "space=library&quality=low", "click:집중하기,wait:3200"],

@@ -23,7 +23,7 @@ test.beforeEach(async ({ context }) => {
 
 test("지역을 먼저 고르면 소개와 미션이 나오고, 그 지역에 가지 않아도 된다고 알려 준다 @all", async ({ page }) => {
   await page.goto("/?open=seoullo");
-  await expect(page.getByRole("heading", { name: "서울로", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "남산 너머의 서울로", exact: true })).toBeVisible();
   await expect(page.getByText("당신의 발견으로 남산 너머의 서울을 만나보세요.")).toBeVisible();
   // 미션을 시작하는 버튼은 지역을 고르기 전에는 없다.
   await expect(page.getByRole("button", { name: "미션 시작하기" })).toHaveCount(0);
