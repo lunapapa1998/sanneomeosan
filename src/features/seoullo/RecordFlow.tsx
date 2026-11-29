@@ -80,6 +80,8 @@ export function RecordFlow({ recordId, onExit, onFinished }: { recordId: string;
   const go = (next: number) => {
     patch({ step: next });
     window.scrollTo?.(0, 0);
+    // 창으로 뜬 화면에서는 창 안쪽이, 한 화면을 다 쓸 때는 바깥이 스크롤된다.
+    document.querySelector(".page.is-cover .page-inner")?.scrollTo?.(0, 0);
     document.querySelector(".page.is-cover")?.scrollTo?.(0, 0);
   };
 

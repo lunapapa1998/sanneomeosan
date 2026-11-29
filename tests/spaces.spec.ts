@@ -3,7 +3,7 @@ import { hold, KEYS, openSpace, readStore, watchErrors } from "./helpers";
 
 /** 공간 선택, 숲의 침대와 명상, 남산탈출기, 남산 너머의 길(가상 튜토리얼). */
 
-test("장소 이동은 언제든 열 수 있고, 잠긴 지역도 고를 수 있다", async ({ page }) => {
+test("장소 이동은 언제든 열 수 있고, 남산 너머의 지역은 늘어놓지 않고 한 줄로 둔다", async ({ page }) => {
   await openSpace(page, "dullegil");
   await page.getByRole("button", { name: "장소 이동" }).click();
   const menu = page.getByRole("dialog", { name: "장소 이동" });
@@ -12,7 +12,10 @@ test("장소 이동은 언제든 열 수 있고, 잠긴 지역도 고를 수 있
     await expect(menu.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
   }
   await expect(menu.getByText("지금 여기")).toBeVisible();
-  await expect(menu.getByText("잠겨 있어요")).toHaveCount(2);
+  // 지역 목록은 여기에 펼치지 않는다. "남산 너머의 서울" 하나만 있고, 고르면 지역을 고르는 창이 따로 열린다.
+  await expect(menu.getByRole("radio")).toHaveCount(5);
+  await expect(menu.getByRole("radio", { name: /남산 너머의 서울/ })).toBeEnabled();
+  await expect(menu.getByText("후암동")).toHaveCount(0);
   await expect(menu.getByRole("button", { name: "지금 머무는 곳이에요" })).toBeDisabled();
   await menu.getByRole("radio", { name: /남산도서관/ }).check({ force: true });
   await menu.getByRole("button", { name: "이곳으로 이동하기" }).click();
@@ -73,18 +76,88 @@ test("3D 없이 글로 둘러보기에서도 명상 타이머를 쓸 수 있다 
   await expect(page.getByRole("button", { name: "명상 마치기" })).toBeVisible();
 });
 
-test("남산탈출기: 문장이 순서대로 나오고, 글로 한 번에 확인하거나 건너뛸 수 있다 @all", async ({ page }) => {
+test("남산탈출기: 익숙한 남산에서 시작해 여덟 장면이 순서대로 이어진다 @all", async ({ page }) => {
   await page.goto("/?open=escape");
-  await expect(page.getByText("누군가에게 남산은")).toBeVisible();
+  const story = page.getByRole("main", { name: "남산탈출기" });
+  const next = story.getByRole("button", { name: "다음" });
+
+  // 1. 익숙한 남산: 기획자가 직접 찍은 사진과 함께.
+  await expect(story.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toBeVisible();
+  await expect(story.getByText("왕돈까스와 케이블카.")).toBeVisible();
+  await expect(story.getByText("우리가 사랑하는 남산의 익숙한 풍경입니다.")).toBeVisible();
+  await expect(story.getByText("사진: 서울로 로컬 에디터")).toBeVisible();
+  const photo = story.locator(".story-photo img");
+  await expect(photo).toHaveJSProperty("complete", true);
+  expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // 문장은 한 줄에 하나씩 놓인다.
+  await expect(story.locator(".story-lines p")).toHaveCount(3);
+  await next.click();
+
+  // 2. 낯선 풍경
+  await expect(story.getByRole("heading", { name: "그런데 남산에는 또 하나의 풍경이 있습니다." })).toBeVisible();
+  await expect(story.getByText("시각장애인들이 남산을 찾는 이유는 무엇일까요?")).toBeVisible();
+  await next.click();
+
+  // 3. 반전: 한 문장만 혼자 선다.
+  await expect(story).toHaveClass(/is-solo/);
+  await expect(story.locator(".story-lines p")).toHaveCount(1);
+  await expect(story.getByText("그저, 걷기 위해서입니다.")).toBeVisible();
+  await next.click();
+  await expect(story.getByText("남산에는 '배려의 길'이라 불리는 길이 있습니다.")).toBeVisible();
+  await expect(story.getByText("우리가 남산에서 누리는 평범한 일상을 그들도 누리고 있습니다.")).toBeVisible();
+  await next.click();
+
+  // 4. 질문: 남산 밖의 길(어둠).
+  await expect(story).toHaveClass(/is-dark/);
+  await expect(story.getByRole("heading", { name: "그런데 왜, 걷기 위해 산을 찾아야 할까요?" })).toBeVisible();
+  await next.click();
+
+  // 처음부터 있던 문장은 앞의 이야기를 들은 뒤에 만난다.
+  await expect(story.getByText("누군가에게 남산은")).toBeVisible();
+  await expect(story.getByText("모든 길이 산입니다.")).toBeVisible();
+  await expect(story.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toBeVisible();
+  await expect(story.getByText(/누군가의 시야를 재현한 것이 아닙니다/)).toBeVisible();
+  await next.click();
+
+  // 5. 핵심 메시지: 혼자 선다.
+  await expect(story).toHaveClass(/is-solo/);
+  await expect(story.getByText("누군가에게 남산은 특별한 여행지이지만,")).toBeVisible();
+  await expect(story.getByText("누군가에게 남산은 평범한 일상을 누릴 수 있는 소중한 장소입니다.")).toBeVisible();
+  await next.click();
+
+  // 6. 행동으로: 남산 너머의 서울.
+  await expect(story.getByRole("heading", { name: "이제 남산 너머의 서울을 만나보세요." })).toBeVisible();
+  await expect(story.getByText("당신의 발견으로 남산 너머의 서울을 만나보세요.")).toBeVisible();
+  await expect(story.getByText("서울의 모든 길이 남산이 될 때까지.")).toBeVisible();
+  await expect(story.getByText("8 / 8")).toBeVisible();
+  // 이전으로 돌아갈 수 있다.
+  await story.getByRole("button", { name: "이전" }).click();
+  await expect(story.getByText("7 / 8")).toBeVisible();
+  await next.click();
+  await story.getByRole("button", { name: "함께 걸을 동반자 고르기" }).click();
+  await expect(page.getByRole("heading", { name: "누구와 함께 걸을까요?" })).toBeVisible();
+});
+
+test("남산탈출기: 글로 한 번에 읽거나 건너뛸 수 있다 @all", async ({ page }) => {
+  await page.goto("/?open=escape");
   await page.getByRole("button", { name: "글로 확인하기" }).click();
-  await expect(page.getByText("모든 길이 산입니다.")).toBeVisible();
+  for (const text of [
+    "당신은 남산을 얼마나 알고 있나요?",
+    "그저, 걷기 위해서입니다.",
+    "그런데 왜, 걷기 위해 산을 찾아야 할까요?",
+    "이제 남산 너머의 서울을 만나보세요.",
+  ]) {
+    await expect(page.getByRole("heading", { name: text })).toBeVisible();
+  }
+  await expect(page.getByText("누군가에게 남산은 오르고 싶은 산이지만, 누군가에게는 남산 밖의 모든 길이 산입니다.")).toBeVisible();
   await expect(page.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "남산탈출기" })).toBeVisible();
-  await expect(page.getByText(/누군가의 시야를 재현한 것이 아닙니다/)).toBeVisible();
 
   await page.goto("/?open=escape");
   await page.getByRole("button", { name: "건너뛰기" }).click();
   await expect(page.getByRole("heading", { name: "누구와 함께 걸을까요?" })).toBeVisible();
+  // 동반자 설명은 문장마다 줄을 바꾼다. 안내견은 꾸미거나 모으는 대상이 아니다.
+  await expect(page.locator(".walk-desc.is-lines").nth(0).locator("span")).toHaveText(["길의 모양을 먼저 읽어 주는 도구.", "본체는 흰색이고, 손잡이와 끝부분의 색을 고릅니다."]);
+  await expect(page.locator(".walk-desc.is-lines").nth(1).locator("span")).toHaveText(["곁에서 반걸음 앞서 걷는 동반자.", "꾸미거나 모으는 대상이 아닙니다."]);
 });
 
 test("흰지팡이의 색을 고르거나 안내견을 고르면 저장된다", async ({ page }) => {
@@ -107,11 +180,11 @@ test("흰지팡이의 색을 고르거나 안내견을 고르면 저장된다", 
 test("남산에서 남산 너머의 길로 공간을 옮겨도 3D 화면이 이어진다", async ({ page }) => {
   const errors = watchErrors(page);
   await openSpace(page, "dullegil");
-  // 잠긴 지역을 고르면 남산탈출기로 이어진다.
+  // 남산 너머의 서울을 고르면 남산탈출기가 먼저 시작된다.
   await page.getByRole("button", { name: "장소 이동" }).click();
-  await page.getByRole("radio", { name: /후암동/ }).check({ force: true });
-  await page.getByRole("button", { name: "남산 너머로 떠나기" }).click();
-  await expect(page.getByText("어! 아무것도 보이지 않아.")).toBeVisible();
+  await page.getByRole("radio", { name: /남산 너머의 서울/ }).check({ force: true });
+  await page.getByRole("button", { name: "남산 너머의 서울로 떠나기" }).click();
+  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toBeVisible();
   await page.getByRole("button", { name: "건너뛰기" }).click();
   await page.getByRole("button", { name: "흰지팡이와 함께 걷기" }).click();
   await page.getByRole("button", { name: "남산 너머의 길 걸어 보기" }).click();

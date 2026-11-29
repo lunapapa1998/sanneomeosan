@@ -1,36 +1,36 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import type { SpaceId } from "@/game/core/types";
-import { PUBLISHED_REGIONS } from "@/features/regions/content";
 import { PUBLIC_SPACES } from "@/game/spaces/info";
 import { BRAND } from "@/lib/brand";
 
-/** 고른 곳: 온라인 남산의 공간, 또는 남산 너머의 지역. */
-export type PlaceChoice = { kind: "space"; id: SpaceId } | { kind: "region"; id: string };
+/** 고른 곳: 온라인 남산의 공간, 또는 남산 너머의 서울. */
+export type PlaceChoice = { kind: "space"; id: SpaceId } | { kind: "beyond" };
 
 /**
  * 장소 고르기. 첫 화면과 "장소 이동"이 같은 모양을 쓴다.
- * 네 개의 공간은 조건 없이 고를 수 있다. 남산 너머의 지역은 스탬프가 없어도 고를 수 있고,
- * 고르면 그 지역의 소개와 미션으로 이어진다(처음에는 남산탈출기를 먼저 만난다).
+ * 네 개의 공간은 조건 없이 고를 수 있다.
+ * 남산 너머의 지역들은 여기에 늘어놓지 않는다. "남산 너머의 서울" 하나만 두고, 고르면 지역을 고르는 창이 따로 열린다
+ * (지역이 늘어나도 이 목록이 길어지지 않게 하기 위함이다).
  */
 export function PlacePicker({
   value,
   onChange,
-  unlocked,
+  stampCount,
   current,
   can3D = true,
   name,
 }: {
   value: PlaceChoice;
   onChange: (choice: PlaceChoice) => void;
-  /** 스탬프를 받은 지역. */
-  unlocked: string[];
+  /** 지금까지 받은 지역 스탬프의 수. */
+  stampCount: number;
   /** 지금 머무는 공간(장소 이동에서만). */
   current?: SpaceId | null;
   can3D?: boolean;
   name: string;
 }) {
+  const beyond = value.kind === "beyond";
   return (
     <div className="picker">
       <fieldset className="picker-group">
@@ -55,24 +55,11 @@ export function PlacePicker({
           })}
         </div>
         {!can3D && <p className="note">이 기기에서는 3D 공간을 열 수 없어요. 글로 둘러보기는 그대로 쓸 수 있습니다.</p>}
-      </fieldset>
-
-      <fieldset className="picker-group">
-        <legend>{BRAND.beyondTitle}</legend>
-        <div className="picker-regions">
-          {PUBLISHED_REGIONS.map((region) => {
-            const on = value.kind === "region" && value.id === region.id;
-            const open = unlocked.includes(region.id);
-            return (
-              <label key={region.id} className={`region-card2${on ? " is-on" : ""}${open ? " is-open" : ""}`} style={{ "--tone": region.color ?? "#345443" } as CSSProperties}>
-                <input type="radio" name={name} checked={on} onChange={() => onChange({ kind: "region", id: region.id })} />
-                <span className="region-card2-vol">{region.volume}</span>
-                <span className="region-card2-name">{region.pickerName ?? region.name}</span>
-                <span className="region-card2-state">{open ? "스탬프 받음" : "소개와 미션 보기"}</span>
-              </label>
-            );
-          })}
-        </div>
+        <label className={`region-card2 is-beyond${beyond ? " is-on" : ""}`}>
+          <input type="radio" name={name} checked={beyond} onChange={() => onChange({ kind: "beyond" })} />
+          <span className="region-card2-name">{BRAND.beyondTitle}</span>
+          <span className="region-card2-state">{stampCount > 0 ? `${BRAND.seoullo}, 모은 스탬프 ${stampCount}개` : `${BRAND.seoullo}에서 지역 고르기`}</span>
+        </label>
       </fieldset>
     </div>
   );

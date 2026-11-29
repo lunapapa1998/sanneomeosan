@@ -28,7 +28,15 @@ export interface BookmarkDraft {
   memo: string;
 }
 
+/** 창가 자리에서 하는 두 가지 일. 책 읽기는 쉬며 감상하는 일, 집중하기는 공부와 업무를 위한 타이머다. */
+export type SeatMode = "read" | "focus";
+/** 책 읽기 안의 화면: 쉬는 중 / 문장 남기기 / 내 책갈피. */
+export type ReadView = "rest" | "write" | "mine";
+
 interface StudyUiState {
+  /** 지금 창가 자리에서 하는 일. 그냥 앉으면 책 읽기다. */
+  mode: SeatMode;
+  readView: ReadView;
   /** 방금 일어난 일을 알리는 한 줄(패널 안에 보인다). */
   notice: string;
   /** 타이머가 도는 동안 화면이 꺼지지 않게 잡아 두었는지. */
@@ -40,6 +48,8 @@ interface StudyUiState {
 }
 
 export const useStudyUi = create<StudyUiState>(() => ({
+  mode: "read",
+  readView: "rest",
   notice: "",
   awake: false,
   choice: 25 * 60,
@@ -87,8 +97,8 @@ export function finishStudy(reason: "button" | "leave" | "unload"): void {
   const seconds = timer.stop();
   if (seconds >= MIN_RECORD_SECONDS) {
     record(seconds, planned);
-    if (reason === "leave") notify(`도서관을 나서며 ${formatSpan(seconds)} 공부를 기록했어요.`, true);
-    else if (reason === "button") notify(`${formatSpan(seconds)} 공부를 기록했어요.`);
+    if (reason === "leave") notify(`도서관을 나서며 ${formatSpan(seconds)} 집중한 시간을 기록했어요.`, true);
+    else if (reason === "button") notify(`${formatSpan(seconds)} 집중한 시간을 기록했어요.`);
   } else if (reason === "button") {
     notify(`${MIN_RECORD_SECONDS}초가 안 되는 시간은 기록하지 않았어요.`);
   }

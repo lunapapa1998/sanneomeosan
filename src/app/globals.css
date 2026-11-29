@@ -17,8 +17,15 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  --display: var(--font-display), var(--font-serif-kr), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
-  --body: var(--font-body), var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  /*
+   * 통합 글꼴(10차). 서비스의 모든 화면이 같은 두 글꼴을 쓴다: 제목은 둥근 고딕(Jua), 본문은 고딕(Noto Sans KR).
+   * 걷는 화면, 더보기, 설정, 나의 여행자, 서울로 매거진이 모두 이 두 변수에서 글꼴을 가져온다.
+   * 제목 글꼴을 바꾸려면 --round 한 줄만 고치면 된다.
+   */
+  --round: var(--font-round), var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --plain: var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --display: var(--round);
+  --body: var(--plain);
 }
 
 *,
@@ -37,6 +44,8 @@ body {
   background: var(--mist);
   color: var(--ink);
   font-family: var(--body);
+  /* 제목 글꼴(Jua)은 굵기가 하나뿐이다. 굵게 지정된 제목을 브라우저가 억지로 덧칠해 뭉개지 않게 한다. */
+  font-synthesis-weight: none;
   font-size: 1rem;
   line-height: 1.7;
   /* 한글은 낱말 중간에서 줄이 바뀌지 않게 한다. */

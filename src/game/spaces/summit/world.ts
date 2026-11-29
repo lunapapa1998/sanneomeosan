@@ -520,6 +520,17 @@ export function createSummitWorld(): SummitWorld {
   const spawn = { x: 13, z: -6, heading: -1.08 };
 
   const runtime: SpaceRuntime = {
+    // 날다람쥐는 팔각정 마루의 광장 쪽 가장자리, 기둥 사이에 앉아 있다.
+    // 정자는 걸어서 갈 수 없는 곳이라, 광장에 들어서면 정자에서 날아와 한 번 말을 걸고, 그 뒤에는 정자 쪽 광장에서 부르면 다시 날아온다.
+    squirrel: {
+      x: PAVILION.x + Math.sin(Math.PI * 0.375) * 3.1,
+      y: PAVILION.y + 0.52,
+      z: PAVILION.z + Math.cos(Math.PI * 0.375) * 3.1,
+      heading: Math.PI * 0.375,
+      rest: "sit",
+      range: 46,
+      callRange: 22,
+    },
     // 광장은 평평하다. 카메라도 이 높이를 기준으로 바닥 아래로 내려가지 않는다.
     heightAt: () => 0,
     constrain,

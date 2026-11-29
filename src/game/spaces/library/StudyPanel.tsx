@@ -6,20 +6,14 @@ import { LIMITS, useJournal } from "@/lib/journal";
 import { formatClock, type TimerStatus } from "@/lib/timer";
 import { LIBRARY_TEXT as T } from "./content";
 import { SharedDoor, SharedOnly } from "@/features/shared/Entry";
-import { DURATIONS, finishStudy, formatSpan, studyTimer, useStudyUi, type BookmarkDraft } from "./study";
+import { DURATIONS, finishStudy, formatSpan, studyTimer, useStudyUi, type BookmarkDraft, type SeatMode } from "./study";
 
 /**
- * 창가 자리의 작은 화면: 공부 타이머, 문장 남기기, 내 기록.
- * 3D의 창가 자리와 "글로 둘러보기"가 같은 화면을 쓴다.
- * 풍경을 가리지 않도록 한 번에 한 가지만 보여 주고, 통째로 접어 둘 수 있다.
+ * 창가 자리의 작은 화면. 서로 다른 두 가지 일을 따로 보여 준다.
+ * - 책 읽기: 쉬며 감상하는 시간. 창밖 풍경이 주인공이고, 마음에 남은 문장을 책갈피로 남긴다. 타이머가 없다.
+ * - 집중하기: 공부와 업무를 위한 타이머. 시간 고르기와 시계, 기록만 둔다.
+ * 3D의 창가 자리와 "글로 둘러보기"가 같은 화면을 쓴다. 풍경을 가리지 않도록 통째로 접어 둘 수 있다.
  */
-
-type View = "timer" | "bookmark" | "records";
-const VIEWS: { id: View; label: string }[] = [
-  { id: "timer", label: T.panel.views.timer },
-  { id: "bookmark", label: T.panel.views.bookmark },
-  { id: "records", label: T.panel.views.records },
-];
 
 const SHORT_LIST = 5;
 
@@ -69,14 +63,14 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
   let line: string;
   if (status === "done") line = planned !== null ? `${formatSpan(planned)}을 채웠어요.` : "";
   else if (status === "paused") line = "잠시 멈췄어요.";
-  else if (planned !== null) line = `${formatSpan(planned)} 동안 공부해요.`;
+  else if (planned !== null) line = `${formatSpan(planned)} 동안 집중해요.`;
   else line = "시간을 정하지 않고 재고 있어요.";
 
   return (
     <>
       {idle ? (
         <fieldset className="library-fieldset">
-          <legend>공부할 시간</legend>
+          <legend>집중할 시간</legend>
           <div className="choice-row">
             {DURATIONS.map((d) => (
               <button
@@ -93,7 +87,7 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
         </fieldset>
       ) : (
         <div className="library-clock">
-          <span className="library-clock-label">{planned !== null ? "남은 시간" : "공부한 시간"}</span>
+          <span className="library-clock-label">{planned !== null ? "남은 시간" : "집중한 시간"}</span>
           <span className="clock" role="timer">
             {formatClock(shown)}
           </span>
@@ -110,7 +104,6 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
           </button>
         )}
       </div>
-      {idle && <p className="note">자유는 시간을 정하지 않고 잽니다. 마치면 공부한 시간이 기록돼요.</p>}
       {awake && <p className="note">타이머가 도는 동안 화면이 꺼지지 않게 해 두었어요.</p>}
     </>
   );
@@ -147,7 +140,7 @@ function BookmarkPane() {
     // 같은 책에서 문장을 이어 남기기 쉽도록 책 제목과 저자는 그대로 둔다.
     useStudyUi.setState({
       draft: { ...draft, sentence: "", memo: "" },
-      notice: `문장을 저장했어요. ‘${T.panel.views.records}’에서 볼 수 있어요.`,
+      notice: `문장을 저장했어요. ‘${T.read.views.mine}’에서 볼 수 있어요.`,
     });
     sentenceRef.current?.focus();
   };
@@ -222,81 +215,79 @@ function BookmarkPane() {
           문장 저장하기
         </button>
       </div>
-      <SharedOnly>
-        <p className="note">
-          여기에 저장한 문장은 나만 봅니다. <SharedDoor kind="bookmark" label="다른 여행자의 책갈피 보기" small />
-        </p>
-      </SharedOnly>
     </form>
   );
 }
 
-function RecordsPane() {
+/** 집중 기록: 날짜와 시간을 그대로 보여 준다. */
+function StudyLogs() {
   const studies = useJournal((s) => s.studies);
+  const [all, setAll] = useState(false);
+  const total = studies.reduce((sum, s) => sum + s.seconds, 0);
+  const today = studies.reduce((sum, s) => sum + (isToday(s.at) ? s.seconds : 0), 0);
+  const shown = all ? studies : studies.slice(0, SHORT_LIST);
+
+  if (studies.length === 0) return <p className="note">아직 집중 기록이 없어요. 타이머를 시작하고 마치면 여기에 쌓입니다.</p>;
+  return (
+    <>
+      <p className="library-total">
+        오늘 {formatSpan(today)} · 지금까지 {formatSpan(total)} ({studies.length}번)
+      </p>
+      <ul className="library-list">
+        {shown.map((s) => (
+          <li key={s.id} className="library-log">
+            <time dateTime={s.at}>{formatDate(whenFormat, s.at)}</time>
+            <span>
+              {formatSpan(s.seconds)}
+              {s.planned === null ? " (자유)" : s.seconds >= s.planned ? " (다 채움)" : ` (${formatSpan(s.planned)} 가운데)`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {studies.length > SHORT_LIST && (
+        <button type="button" className="link-button library-more" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? "최근 기록만 보기" : `집중 기록 모두 보기 (${studies.length}번)`}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 내 책갈피: 내가 남긴 문장과, 다른 여행자의 책갈피에서 담아 온 문장. 날짜를 함께 보여 준다. */
+function MyBookmarks() {
   const bookmarks = useJournal((s) => s.bookmarks);
   const removeBookmark = useJournal((s) => s.removeBookmark);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [returnId, setReturnId] = useState<string | null>(null);
-  const [allStudies, setAllStudies] = useState(false);
-  const [allBookmarks, setAllBookmarks] = useState(false);
-  const bookmarkHeading = useRef<HTMLHeadingElement>(null);
-
-  const total = studies.reduce((sum, s) => sum + s.seconds, 0);
-  const today = studies.reduce((sum, s) => sum + (isToday(s.at) ? s.seconds : 0), 0);
-  const shownStudies = allStudies ? studies : studies.slice(0, SHORT_LIST);
-  const shownBookmarks = allBookmarks ? bookmarks : bookmarks.slice(0, SHORT_LIST);
+  const [all, setAll] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = all ? bookmarks : bookmarks.slice(0, SHORT_LIST);
 
   const remove = (id: string) => {
     removeBookmark(id);
     setConfirmId(null);
     useStudyUi.setState({ notice: "문장을 지웠어요." });
     // 지운 버튼과 함께 초점이 사라지지 않도록 목록 제목으로 옮긴다.
-    bookmarkHeading.current?.focus();
+    heading.current?.focus();
   };
 
   return (
     <>
-      <h3 className="library-h">공부 기록</h3>
-      {studies.length === 0 ? (
-        <p className="note">아직 공부 기록이 없어요. ‘{T.panel.views.timer}’에서 타이머를 시작하고 마치면 여기에 쌓입니다.</p>
-      ) : (
-        <>
-          <p className="library-total">
-            오늘 {formatSpan(today)} · 지금까지 {formatSpan(total)} ({studies.length}번)
-          </p>
-          <ul className="library-list">
-            {shownStudies.map((s) => (
-              <li key={s.id} className="library-log">
-                <time dateTime={s.at}>{formatDate(whenFormat, s.at)}</time>
-                <span>
-                  {formatSpan(s.seconds)}
-                  {s.planned === null ? " (자유)" : s.seconds >= s.planned ? " (다 채움)" : ` (${formatSpan(s.planned)} 가운데)`}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {studies.length > SHORT_LIST && (
-            <button type="button" className="link-button library-more" onClick={() => setAllStudies(!allStudies)} aria-expanded={allStudies}>
-              {allStudies ? "최근 공부 기록만 보기" : `공부 기록 모두 보기 (${studies.length}번)`}
-            </button>
-          )}
-        </>
-      )}
-
-      <h3 ref={bookmarkHeading} className="library-h" tabIndex={-1}>
+      <h3 ref={heading} className="library-h" tabIndex={-1}>
         저장한 문장
       </h3>
       {bookmarks.length === 0 ? (
-        <p className="note">아직 저장한 문장이 없어요. ‘{T.panel.views.bookmark}’에서 책 속 한 줄을 적어 보세요.</p>
+        <p className="note">아직 저장한 문장이 없어요. ‘{T.read.views.write}’에서 책 속 한 줄을 적어 보세요.</p>
       ) : (
         <>
           <ul className="library-list">
-            {shownBookmarks.map((b) => (
+            {shown.map((b) => (
               <li key={b.id} className="library-bookmark">
                 <blockquote>{b.sentence}</blockquote>
                 <p className="library-source">
                   {b.title} · {b.author}
                 </p>
+                {b.from && <p className="note">{b.from} 님의 책갈피에서 담아 온 문장</p>}
                 {b.memo && <p className="note">{b.memo}</p>}
                 <div className="library-row">
                   <time dateTime={b.at}>{formatDate(dayFormat, b.at)}</time>
@@ -337,19 +328,64 @@ function RecordsPane() {
             ))}
           </ul>
           {bookmarks.length > SHORT_LIST && (
-            <button type="button" className="link-button library-more" onClick={() => setAllBookmarks(!allBookmarks)} aria-expanded={allBookmarks}>
-              {allBookmarks ? "최근 문장만 보기" : `저장한 문장 모두 보기 (${bookmarks.length}개)`}
+            <button type="button" className="link-button library-more" onClick={() => setAll(!all)} aria-expanded={all}>
+              {all ? "최근 문장만 보기" : `저장한 문장 모두 보기 (${bookmarks.length}개)`}
             </button>
           )}
         </>
       )}
-      <p className="note">기록은 이 기기에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라져요.</p>
+      <p className="note">내 책갈피는 이 기기에만 저장됩니다.</p>
     </>
   );
 }
 
-export function StudyPanel({ mode }: { mode: "seat" | "tour" }) {
-  const [view, setView] = useState<View>("timer");
+/** 책 읽기: 풍경 곁에서 쉬는 화면이 기본이고, 문장 남기기와 내 책갈피는 고를 때만 펼친다. */
+function ReadPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: boolean }) {
+  const view = useStudyUi((s) => s.readView);
+  const notice = useStudyUi((s) => s.notice);
+  const setView = (readView: "rest" | "write" | "mine") => useStudyUi.setState({ readView, notice: "" });
+  return (
+    <ActivityPanel title={T.read.title}>
+      {mode === "seat" && <p className="library-rest">{T.read.rest}</p>}
+      <div className="choice-row library-views" role="group" aria-label="책 읽기에서 할 일">
+        <button type="button" className="choice" aria-pressed={view === "write"} onClick={() => setView(view === "write" ? "rest" : "write")}>
+          {T.read.views.write}
+        </button>
+        <button type="button" className="choice" aria-pressed={view === "mine"} onClick={() => setView(view === "mine" ? "rest" : "mine")}>
+          {T.read.views.mine}
+        </button>
+        <SharedOnly>
+          <SharedDoor kind="bookmark" label="여행자의 책갈피" small />
+        </SharedOnly>
+      </div>
+      {/* 쓰던 글이 화면을 오가도 지워지지 않게, 글 쓰는 화면은 그려 둔 채 가리기만 한다. */}
+      <div className="library-pane" hidden={view !== "write"}>
+        <BookmarkPane />
+      </div>
+      {view === "mine" && (
+        <div className="library-pane">
+          <MyBookmarks />
+        </div>
+      )}
+      <p className="library-notice" role="status">
+        {notice}
+      </p>
+      {mode === "seat" && (
+        <div className="library-foot">
+          {switchable && (
+            <button type="button" className="link-button" onClick={() => useStudyUi.setState({ mode: "focus", notice: "" })}>
+              {T.read.toFocus}
+            </button>
+          )}
+          <HideUiButton />
+        </div>
+      )}
+    </ActivityPanel>
+  );
+}
+
+/** 집중하기: 시간 고르기와 시계가 전부다. 기록은 접어 둔다. */
+function FocusPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: boolean }) {
   const status = studyTimer((s) => s.status);
   const planned = studyTimer((s) => s.planned);
   // 타이머는 1초에 네 번 갱신되지만 화면은 초가 바뀔 때만 다시 그린다.
@@ -358,39 +394,44 @@ export function StudyPanel({ mode }: { mode: "seat" | "tour" }) {
 
   const shown = planned !== null ? Math.max(0, planned - seconds) : seconds;
   let collapsedLabel: string | undefined;
-  if (status === "done") collapsedLabel = "공부 시간을 채웠어요";
+  if (status === "done") collapsedLabel = "집중할 시간을 채웠어요";
   else if (status === "paused") collapsedLabel = `잠시 멈춤 ${formatClock(shown)}`;
-  else if (status === "running") collapsedLabel = `${planned !== null ? "남은 시간" : "공부한 시간"} ${formatClock(shown)}`;
+  else if (status === "running") collapsedLabel = `${planned !== null ? "남은 시간" : "집중한 시간"} ${formatClock(shown)}`;
 
   return (
-    <div className={`library-study is-${mode}`}>
-      <ActivityPanel title={T.panel.title} collapsedLabel={collapsedLabel}>
-        <div className="choice-row library-views" role="group" aria-label="창가 자리에서 할 일">
-          {VIEWS.map((v) => (
-            <button key={v.id} type="button" className="choice" aria-pressed={view === v.id} onClick={() => setView(v.id)}>
-              {v.label}
+    <ActivityPanel title={T.focus.title} collapsedLabel={collapsedLabel}>
+      <div className="library-pane">
+        <TimerPane status={status} planned={planned} seconds={seconds} />
+      </div>
+      <details className="library-fold">
+        <summary>{T.focus.records}</summary>
+        <StudyLogs />
+      </details>
+      <p className="library-notice" role="status">
+        {notice}
+      </p>
+      {mode === "seat" && (
+        <div className="library-foot">
+          {switchable && status === "idle" && (
+            <button type="button" className="link-button" onClick={() => useStudyUi.setState({ mode: "read", readView: "rest", notice: "" })}>
+              {T.focus.toRead}
             </button>
-          ))}
+          )}
+          <HideUiButton />
         </div>
-        {/* 세 화면을 모두 그려 두고 하나만 보인다. 쓰던 글이 화면을 오가도 지워지지 않는다. */}
-        <div className="library-pane" hidden={view !== "timer"}>
-          <TimerPane status={status} planned={planned} seconds={seconds} />
-        </div>
-        <div className="library-pane" hidden={view !== "bookmark"}>
-          <BookmarkPane />
-        </div>
-        <div className="library-pane" hidden={view !== "records"}>
-          <RecordsPane />
-        </div>
-        <p className="library-notice" role="status">
-          {notice}
-        </p>
-        {mode === "seat" && (
-          <div className="library-foot">
-            <HideUiButton />
-          </div>
-        )}
-      </ActivityPanel>
-    </div>
+      )}
+    </ActivityPanel>
+  );
+}
+
+/**
+ * 창가 자리의 화면. 3D에서는 지금 하는 일(책 읽기 또는 집중하기) 하나만 보이고,
+ * 글로 둘러보기에서는 두 가지를 나란히 따로 보여 준다.
+ */
+export function StudyPanel({ mode, only }: { mode: "seat" | "tour"; only?: SeatMode }) {
+  const current = useStudyUi((s) => s.mode);
+  const kind = only ?? current;
+  return (
+    <div className={`library-study is-${mode} is-${kind}`}>{kind === "read" ? <ReadPanel mode={mode} switchable={!only} /> : <FocusPanel mode={mode} switchable={!only} />}</div>
   );
 }

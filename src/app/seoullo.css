@@ -733,3 +733,214 @@ a.button-quiet,
 .fold[open] > summary {
   margin-bottom: 0.6rem;
 }
+
+/* ---------- 10차: 남산탈출기의 이야기 ----------
+ * 한 화면에 한 장면. 사진과 여백, 글자만 쓴다. 문장은 한 줄씩 차례로 나타난다.
+ * 낮의 남산은 아이보리, 남산 밖의 길은 어둠. 꾸밈과 효과를 더하지 않는다.
+ */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: calc(1.4rem + var(--safe-top)) 1.4rem calc(1.4rem + var(--safe-bottom));
+  overflow-y: auto;
+  background: #f4f0e7;
+  color: #22382d;
+  transition: background 0.8s ease, color 0.8s ease;
+}
+
+.story.is-dark {
+  background: #0e1512;
+  color: #f1efe3;
+}
+
+.story-inner {
+  display: grid;
+  gap: 1.5rem;
+  width: min(34rem, 100%);
+}
+
+.story-count {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+.story-scene {
+  display: grid;
+  gap: 1.3rem;
+  min-height: 46dvh;
+  align-content: center;
+}
+
+.story-photo {
+  margin: 0;
+}
+
+.story-photo img {
+  display: block;
+  width: 100%;
+  height: clamp(11rem, 34dvh, 19rem);
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+.story-photo figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+
+.story-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 6vw, 2.1rem);
+  line-height: 1.45;
+}
+
+/* 문장마다 한 줄. 차례로 떠오른다. */
+.story-lines {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.story-lines p {
+  margin: 0;
+  font-size: clamp(1.05rem, 4.2vw, 1.22rem);
+  line-height: 1.75;
+  opacity: 0;
+  animation: story-in 0.9s ease forwards;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 혼자 세우는 문장: 반전과 핵심 메시지. */
+.story.is-solo .story-lines p {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 6.6vw, 2.35rem);
+  line-height: 1.55;
+}
+
+.story-lines .story-turn {
+  margin-top: 0.9rem;
+  color: #f4d58d;
+}
+
+.story-lines .story-name {
+  margin-top: 0.6rem;
+  font-family: var(--display);
+  font-size: clamp(2rem, 8.5vw, 3.2rem);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.story-note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  opacity: 0.75;
+}
+
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.story-next,
+.story-quiet {
+  min-height: 3rem;
+  padding: 0.55rem 1.5rem;
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.story-next {
+  border: 0;
+  background: #345443;
+  color: #f4f0e7;
+}
+
+.story.is-dark .story-next {
+  background: #f4f0e7;
+  color: #22382d;
+}
+
+.story-quiet {
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.story-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+}
+
+.story-link {
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.story :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* 글로 읽기 */
+.story-text {
+  margin-top: 1.6rem;
+}
+
+.page .story-text h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.page .story-text p {
+  margin: 0 0 0.35rem;
+}
+
+.page .story-text .story-text-old {
+  margin-top: 0.7rem;
+  font-family: var(--display);
+}
+
+/* 동반자 설명: 문장마다 줄을 바꾼다. */
+.walk-desc.is-lines > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    transition: none;
+  }
+
+  .story-lines p {
+    opacity: 1;
+    animation: none;
+  }
+}

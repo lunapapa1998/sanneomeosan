@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { live, useGame } from "@/game/core/store";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
+import { useJournal } from "@/lib/journal";
 import {
   categoryName,
-  expiresAfterAWeek,
+  hasMedia,
   FOREST_AREAS,
   FOREST_CATEGORIES,
   LOCK_COLORS,
@@ -39,7 +40,7 @@ interface KindText {
 }
 
 const KEEP_WEEK = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 사진·소리와 함께 지워집니다.`;
-const KEEP_LONG = "관리자가 확인한 뒤 공개되어 오래 남습니다. 내가 남긴 것은 언제든 직접 지울 수 있습니다.";
+const KEEP_COPY = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 서버에서 지워집니다. 내 기기에 함께 남긴 기록은 그대로 있습니다.`;
 
 const TEXT: Record<TravelKind, KindText> = {
   forest: {
@@ -61,10 +62,10 @@ const TEXT: Record<TravelKind, KindText> = {
     lead: "다른 여행자가 책에서 만나 여기에 꽂아 둔 한 줄입니다.",
     browse: "책갈피 둘러보기",
     compose: "책갈피 꽂기",
-    composeLead: ["책 속의 한두 문장만 옮기고, 제목과 저자를 함께 적어 주세요. 긴 본문이나 페이지 전체는 받지 않습니다.", "도서관에서 나만 보려고 저장한 문장은 여기로 넘어오지 않습니다. 건네고 싶은 문장만 새로 적어 주세요."],
+    composeLead: ["책 속의 한두 문장만 옮기고, 제목과 저자를 함께 적어 주세요. 긴 본문이나 페이지 전체는 받지 않습니다.", "여기에 꽂은 문장은 내 책갈피에도 함께 남습니다. 나만 보려고 저장한 문장은 여기로 넘어오지 않습니다."],
     empty: "아직 꽂혀 있는 책갈피가 없어요. 좋아하는 한 줄을 처음으로 꽂아 보세요.",
     send: "책갈피 꽂기",
-    promises: ["책의 한두 문장만 옮겼고, 제목과 저자를 적었습니다.", "다른 사람의 개인정보를 적지 않았습니다.", KEEP_LONG],
+    promises: ["책의 한두 문장만 옮겼고, 제목과 저자를 적었습니다.", "다른 사람의 개인정보를 적지 않았습니다.", KEEP_COPY],
   },
   lock: {
     place: "남산 전망대",
@@ -73,10 +74,10 @@ const TEXT: Record<TravelKind, KindText> = {
     lead: "여행자들이 전망대 난간에 걸어 둔 마음입니다.",
     browse: "마음 둘러보기",
     compose: "자물쇠 걸기",
-    composeLead: ["다른 여행자도 볼 수 있는 자물쇠입니다. 나만 보는 자물쇠는 전망대의 사랑의 자물쇠에서 그대로 쓸 수 있고, 여기로 넘어오지 않습니다."],
+    composeLead: ["다른 여행자도 볼 수 있는 자물쇠입니다. 여기에 건 자물쇠는 내 사랑의 자물쇠에도 함께 남습니다. 나만 보는 자물쇠는 여기로 넘어오지 않습니다."],
     empty: "아직 걸려 있는 자물쇠가 없어요. 첫 번째 마음을 걸어 보세요.",
     send: "자물쇠 걸기",
-    promises: ["다른 사람의 실명, 연락처 같은 개인정보를 적지 않았습니다.", KEEP_LONG],
+    promises: ["다른 사람의 실명, 연락처 같은 개인정보를 적지 않았습니다.", KEEP_COPY],
   },
   postcard: {
     place: "남산케이블카, 여행자의 사진 우체통",
@@ -236,6 +237,23 @@ export function PostcardView({ post, onClose, onNext }: { post: TravelPost; onCl
   );
 }
 
+/** 마음에 드는 문장을 내 책갈피에 담는다. 이 기기에만 저장되고, 서버의 문장이 지워져도 남는다. */
+function KeepQuote({ post }: { post: TravelPost }) {
+  const kept = useJournal((s) => s.bookmarks.some((b) => b.sentence === post.quote && b.title === post.bookTitle));
+  const addBookmark = useJournal((s) => s.addBookmark);
+  if (kept) return <p className="shared-kept">내 책갈피에 담겨 있어요.</p>;
+  return (
+    <button
+      type="button"
+      className="link-button"
+      aria-label={`《${post.bookTitle}》의 문장을 내 책갈피에 담기`}
+      onClick={() => addBookmark({ title: post.bookTitle ?? "", author: post.bookAuthor ?? "", sentence: post.quote ?? "", memo: "", from: post.nickname })}
+    >
+      내 책갈피에 담기
+    </button>
+  );
+}
+
 function PostCard({ post, onOpen, onRemoved }: { post: TravelPost; onOpen: (post: TravelPost) => void; onRemoved: (id: string) => void }) {
   const until = post.expiresOn ? `${day(post.expiresOn)}까지 보여요` : "";
   if (post.kind === "bookmark") {
@@ -248,7 +266,9 @@ function PostCard({ post, onOpen, onRemoved }: { post: TravelPost; onOpen: (post
         {post.body && <p className="shared-body">{post.body}</p>}
         <p className="shared-meta">
           {post.nickname}, {day(post.createdOn)}
+          {until ? `, ${until}` : ""}
         </p>
+        {!post.mine && <KeepQuote post={post} />}
         <PostTools post={post} onRemoved={onRemoved} />
       </li>
     );
@@ -260,6 +280,7 @@ function PostCard({ post, onOpen, onRemoved }: { post: TravelPost; onOpen: (post
         <p className="shared-body">{post.body}</p>
         <p className="shared-meta">
           {post.nickname}, {day(post.createdOn)}
+          {until ? `, ${until}` : ""}
         </p>
         <PostTools post={post} onRemoved={onRemoved} />
       </li>
@@ -414,7 +435,12 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
     setBusy(true);
     setError("");
     try {
-      onSent(await sendPost(form));
+      const sent = await sendPost(form);
+      // 서버의 공개 기간(7일)이 끝나도 내 기록은 남도록, 건넨 자물쇠와 문장을 이 기기에도 함께 남긴다.
+      const journal = useJournal.getState();
+      if (kind === "lock") journal.addLock({ color, nameA: nickname, nameB: "", message: body.trim() });
+      if (kind === "bookmark") journal.addBookmark({ title: bookTitle.trim(), author: bookAuthor.trim(), sentence: quote.trim(), memo: body.trim() });
+      onSent(sent);
     } catch (failure) {
       setError(failureText(failure));
     } finally {
@@ -604,7 +630,13 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
               ))}
             </ul>
           )}
-          {expiresAfterAWeek(kind) && <p className="note">사진과 소리는 건넨 때부터 {L.keepDays}일 동안 보입니다. 실제 남산에서 찍고 녹음했다는 것은 건넨 여행자의 확인에 따릅니다.</p>}
+          {hasMedia(kind) ? (
+            <p className="note">사진과 소리는 건넨 때부터 {L.keepDays}일 동안 보입니다. 실제 남산에서 찍고 녹음했다는 것은 건넨 여행자의 확인에 따릅니다.</p>
+          ) : (
+            <p className="note">
+              건넨 때부터 {L.keepDays}일 동안 보입니다. {kind === "bookmark" ? "오래 간직하고 싶은 문장은 내 책갈피에 담아 두세요." : "내가 건 자물쇠는 내 기기의 사랑의 자물쇠에 계속 남습니다."}
+            </p>
+          )}
           {kind === "bookmark" && <p className="note">옮긴 문장의 저작권은 각 책의 저자와 출판사에 있습니다.</p>}
         </section>
       )}

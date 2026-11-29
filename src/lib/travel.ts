@@ -58,8 +58,12 @@ export const TRAVEL_LIMITS = {
   photoSide: 1600,
   thumbSide: 480,
   /**
-   * 숲의 발견과 사진 우체통을 보관하는 날 수(168시간). 기획자가 확정한 값이고 서버의 만료 함수와 같다
-   * (서버 이력: 20261128031458_sanneomeosan_seven_day_media_retention). 실제 만료 시각은 언제나 서버가 매긴다.
+   * 여행자가 건넨 것을 서버에 공개해 두는 날 수(168시간). 기획자가 확정한 값이다.
+   * 숲의 발견과 사진 우체통은 데이터베이스의 만료 함수가 만료 시각을 매긴다
+   * (서버 이력: 20261128031458_sanneomeosan_seven_day_media_retention).
+   * 책갈피와 자물쇠는 10차부터 같은 7일을 적용한다. 데이터베이스는 이 둘의 만료 시각을 비워 두므로,
+   * 서버 코드(src/server/travel.ts)가 "건넨 때부터 7일"을 세어 목록에서 빼고 정리 작업이 지운다.
+   * 서버에서 지워져도 내 기기에 간직한 기록(내 자물쇠, 내 책갈피)은 그대로 남는다.
    */
   keepDays: 7,
   /** 한 여행자가 하루에 건넬 수 있는 수, 검수를 기다릴 수 있는 수. */
@@ -67,8 +71,8 @@ export const TRAVEL_LIMITS = {
   pending: 10,
 } as const;
 
-/** 7일 뒤에 사라지는 것(숲의 발견, 사진 우체통). 책갈피와 자물쇠는 오래 남는다. */
-export function expiresAfterAWeek(kind: TravelKind): boolean {
+/** 사진이나 소리가 딸린 것(숲의 발견, 사진 우체통). */
+export function hasMedia(kind: TravelKind): boolean {
   return kind === "forest" || kind === "postcard";
 }
 
@@ -90,7 +94,7 @@ export interface TravelPost {
   lockColor: string | null;
   /** YYYY-MM-DD (등록한 날) */
   createdOn: string;
-  /** 7일 보관 대상이면 사라지는 날(YYYY-MM-DD). */
+  /** 서버에서 사라지는 날(YYYY-MM-DD). 건넨 때부터 7일 뒤다. */
   expiresOn: string | null;
   /** 잠깐만 유효한 주소(약 한 시간). 저장소는 비공개다. */
   photoUrl: string | null;

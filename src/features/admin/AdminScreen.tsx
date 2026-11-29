@@ -75,7 +75,7 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
         <p className="note">
           {post.nickname}, 건넨 날 {post.createdOn}
           {post.visitedOn ? `, 다녀온 날 ${post.visitedOn}` : ""}
-          {post.expiresOn ? `, ${post.expiresOn}에 사라짐` : ", 오래 보존"}
+          {post.expiresOn ? `, ${post.expiresOn}에 사라짐` : ""}
         </p>
         {post.reports.length > 0 && (
           <ul className="admin-reports" aria-label="신고된 까닭">
@@ -284,7 +284,7 @@ export function AdminScreen() {
                   사진·소리 파일 {data.storage.files}개, 모두 {megabytes(data.storage.bytes)} (파일이 있는 게시물 {data.storage.counted}건 기준)
                 </p>
                 <h2>만료 정리</h2>
-                <p>숲의 발견과 사진 우체통은 건넨 때부터 {TRAVEL_LIMITS.keepDays}일(168시간)이 지나면 공개 화면에서 바로 빠지고, 매일 새벽 3시 30분에 사진·소리 파일과 함께 지워집니다. 책갈피와 자물쇠는 지우지 않습니다.</p>
+                <p>여행자가 건넨 것은 모두(숲의 발견, 사진 우체통, 책갈피, 자물쇠) 건넨 때부터 {TRAVEL_LIMITS.keepDays}일(168시간)이 지나면 공개 화면에서 바로 빠지고, 매일 새벽 3시 30분에 사진·소리 파일과 함께 지워집니다. 여행자가 자기 기기에 간직한 기록은 서버와 무관하게 남습니다.</p>
                 <dl className="admin-facts">
                   <div>
                     <dt>{TRAVEL_LIMITS.keepDays}일이 지나 지워지기를 기다리는 것</dt>

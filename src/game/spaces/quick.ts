@@ -1,5 +1,6 @@
 import type { SpaceId } from "@/game/core/types";
 import type { TravelKind } from "@/lib/travel";
+import { useStudyUi } from "./library/study";
 
 /**
  * 화면 아래 행동 메뉴. 공간 속의 사물에 다가가 누르는 것과 같은 일을, 어디에 서 있든 한 번에 한다.
@@ -12,6 +13,8 @@ export interface QuickAction {
   shared?: TravelKind;
   /** 공동 콘텐츠의 사물(관찰소, 우체통)로 가는 버튼. */
   needsShared?: boolean;
+  /** 자리로 가기 전에 할 일(같은 자리에서 하는 일이 둘일 때 어느 쪽인지 알려 준다). */
+  before?: () => void;
 }
 
 export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
@@ -21,9 +24,9 @@ export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
     { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },
   ],
   library: [
-    { label: "책 읽기", ids: ["window-seat", "window-seat-west", "window-seat-east"] },
-    { label: "집중하기", ids: ["window-seat", "window-seat-west", "window-seat-east"] },
-    { label: "문장 남기기", ids: ["window-seat", "window-seat-west", "window-seat-east"] },
+    // 책 읽기와 집중하기는 같은 창가 자리에서 하지만 서로 다른 일이다. 문장 남기기(책갈피)는 책 읽기 안에 있다.
+    { label: "책 읽기", ids: ["window-seat", "window-seat-west", "window-seat-east"], before: () => useStudyUi.setState({ mode: "read", readView: "rest" }) },
+    { label: "집중하기", ids: ["window-seat", "window-seat-west", "window-seat-east"], before: () => useStudyUi.setState({ mode: "focus" }) },
     { label: "여행자의 책갈피", ids: [], shared: "bookmark" },
   ],
   summit: [

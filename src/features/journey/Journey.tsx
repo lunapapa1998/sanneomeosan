@@ -114,7 +114,7 @@ export function Journey() {
       )}
 
       <section className="home-section" aria-labelledby="j-rec">
-        <h2 id="j-rec">서울의 길에서 남긴 기록</h2>
+        <h2 id="j-rec">길에서 남긴 기록</h2>
         {finished.length === 0 ? (
           <p>아직 마친 기록이 없습니다.</p>
         ) : (
@@ -180,7 +180,7 @@ export function Journey() {
           <div>
             <dt>채우다</dt>
             <dd>
-              공부 {j.studies.length}번, {formatMinutes(study)}. 저장한 문장 {j.bookmarks.length}개
+              집중 {j.studies.length}번, {formatMinutes(study)}. 저장한 문장 {j.bookmarks.length}개
             </dd>
           </div>
           <div>

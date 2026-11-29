@@ -222,10 +222,35 @@ try {
   } else {
     check("만료 확인용 게시물을 건넬 수 있다", false, `status ${full.status} ${full.body?.error ?? ""}`);
   }
+  // 책갈피와 자물쇠도 건넨 때부터 7일이다(10차). 데이터베이스는 이 둘의 만료 시각을 비워 두고, 서버 코드가 건넨 때로 센다.
   if (lockId) {
-    const later = new Date(Date.now() + 31 * 86400_000).toISOString();
-    const run = await api(`/api/travel/cleanup?only=${lockId}&asOf=${encodeURIComponent(later)}`, cron);
-    check("자물쇠는 한 달 뒤를 기준으로 해도 지워지지 않는다(만료 없음)", run.status === 200 && run.body.found === 0 && (await exists(lockId)));
+    const row = (await service.from("travel_posts").select("created_at,expires_at").eq("id", lockId).single()).data;
+    check("자물쇠는 데이터베이스의 만료 시각이 비어 있다(구조를 바꾸지 않았다)", row.expires_at === null);
+    await api(`/api/travel/admin/posts/${lockId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
+    const shown = (await api("/api/travel/posts?kind=lock", b.token)).body.posts.find((p) => p.id === lockId);
+    const expectDay = new Date(Date.parse(row.created_at) + 168 * 3600_000).toISOString().slice(0, 10);
+    check("공개 자물쇠에 사라지는 날(건넨 때부터 7일 뒤)이 붙는다", shown?.expiresOn === expectDay, `받은 값 ${shown?.expiresOn}, 기대 ${expectDay}`);
+    const hourBefore = new Date(Date.parse(row.created_at) + 167 * 3600_000).toISOString();
+    const hourAfter = new Date(Date.parse(row.created_at) + 169 * 3600_000).toISOString();
+    const early = await api(`/api/travel/cleanup?only=${lockId}&asOf=${encodeURIComponent(hourBefore)}`, cron);
+    check("자물쇠는 건넨 지 167시간을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(lockId)), JSON.stringify(early.body));
+    const run = await api(`/api/travel/cleanup?only=${lockId}&asOf=${encodeURIComponent(hourAfter)}`, cron);
+    check("자물쇠는 건넨 지 169시간을 기준으로 한 정리에서 지워진다", run.status === 200 && run.body.removed === 1 && !(await exists(lockId)), JSON.stringify(run.body));
+  }
+  {
+    const quote = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "bookmark", bookTitle: "점검용 책", bookAuthor: "점검용 저자", quote: `점검용 문장 ${randomBytes(3).toString("hex")}`, body: "" }) });
+    const quoteId = quote.body?.post?.id;
+    if (quoteId) {
+      made.push(quoteId);
+      const row = (await service.from("travel_posts").select("created_at").eq("id", quoteId).single()).data;
+      check("책속 문장은 건네자마자 공개되지 않는다(확인 대기)", quote.body.post.status === "pending" && !(await api("/api/travel/posts?kind=bookmark", b.token)).body.posts.some((p) => p.id === quoteId));
+      const early = await api(`/api/travel/cleanup?only=${quoteId}&asOf=${encodeURIComponent(new Date(Date.parse(row.created_at) + 167 * 3600_000).toISOString())}`, cron);
+      check("책속 문장은 건넨 지 167시간을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(quoteId)), JSON.stringify(early.body));
+      const run = await api(`/api/travel/cleanup?only=${quoteId}&asOf=${encodeURIComponent(new Date(Date.parse(row.created_at) + 169 * 3600_000).toISOString())}`, cron);
+      check("책속 문장은 건넨 지 169시간을 기준으로 한 정리에서 지워진다", run.status === 200 && run.body.removed === 1 && !(await exists(quoteId)), JSON.stringify(run.body));
+    } else {
+      check("점검용 책속 문장을 건넬 수 있다", false, `status ${quote.status} ${quote.body?.error ?? ""}`);
+    }
   }
 
   // 지우다 멈춘 것(파일은 남고 줄은 "지우는 중")을 일부러 만들어, 다음 정리가 다시 처리하는지 본다.

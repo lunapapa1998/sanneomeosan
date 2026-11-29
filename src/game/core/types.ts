@@ -134,6 +134,21 @@ export interface SpaceRuntime {
   spawn: { x: number; z: number; heading: number };
   /** 점검용 출발 지점. 주소에 ?spawn=이름 을 붙이면 그 자리에서 시작한다. */
   anchors?: Record<string, { x: number; z: number; heading: number }>;
+  /**
+   * 날다람쥐(남산의 터줏대감)가 머무는 자리. 정해 준 공간에만 나타난다.
+   * y 를 주면 그 높이에(책상 위 등), 없으면 땅 위에 있다. rest 는 쉴 때의 모습(sleep 엎드려 잠, sit 앉아 있음).
+   */
+  squirrel?: {
+    x: number;
+    z: number;
+    y?: number;
+    heading: number;
+    rest: "sleep" | "sit";
+    /** 이 거리 안으로 여행자가 처음 들어오면 한 번 다가와 말을 건다. 기본 7.5. */
+    range?: number;
+    /** 이 거리 안에서는 여행자가 날다람쥐를 부를 수 있다. 걸어서 곁에 갈 수 없는 자리라면 넓게 준다. 기본 2.6. */
+    callRange?: number;
+  };
 }
 
 /** 공간마다 고정된 시간대의 빛과 하늘. */

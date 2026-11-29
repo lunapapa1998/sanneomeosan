@@ -110,7 +110,7 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
       quote: r.quote,
       lockColor: r.lock_color,
       createdOn: r.created_at.slice(0, 10),
-      expiresOn: r.expires_at ? r.expires_at.slice(0, 10) : null,
+      expiresOn: expiryOf(r).slice(0, 10),
       photoUrl: url(r.photo_path),
       thumbUrl: url(r.thumbnail_path),
       audioUrl: url(r.audio_path),
@@ -122,16 +122,34 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
   });
 }
 
+const KEEP_MS = L.keepDays * 24 * 3600_000;
+
+/**
+ * 서버에서 사라지는 시각.
+ * 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각을 쓴다.
+ * 책갈피와 자물쇠는 데이터베이스가 만료 시각을 비워 두므로, 건넨 때부터 7일을 여기서 센다(10차).
+ * 데이터베이스의 구조와 함수는 바꾸지 않았다.
+ */
+function expiryOf(row: { expires_at: string | null; created_at: string }): string {
+  return row.expires_at ?? new Date(Date.parse(row.created_at) + KEEP_MS).toISOString();
+}
+
+/** "아직 보관 기간 안"을 뜻하는 조건. now 는 지금, weekAgo 는 7일 전. */
+function alive(now: string, weekAgo: string): string {
+  return `expires_at.gt."${now}",and(expires_at.is.null,created_at.gt."${weekAgo}")`;
+}
+
 /** 공개된 것과(보관 기간 7일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
 export async function listPosts(kind: TravelKind, viewer: string | null): Promise<TravelPost[]> {
   const db = adminClient();
   const now = new Date().toISOString();
+  const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
   const open = db
     .from("travel_posts")
     .select("*")
     .eq("kind", kind)
     .eq("status", "approved")
-    .or(`expires_at.is.null,expires_at.gt."${now}"`)
+    .or(alive(now, weekAgo))
     .order("created_at", { ascending: false })
     .limit(FEED_LIMIT);
   const own = viewer
@@ -141,7 +159,7 @@ export async function listPosts(kind: TravelKind, viewer: string | null): Promis
         .eq("kind", kind)
         .eq("author_id", viewer)
         .in("status", ["pending", "hidden"])
-        .or(`expires_at.is.null,expires_at.gt."${now}"`)
+        .or(alive(now, weekAgo))
         .order("created_at", { ascending: false })
         .limit(20)
     : null;
@@ -323,13 +341,16 @@ export async function adminOverview() {
   const db = adminClient();
   const now = new Date().toISOString();
   const pick = (status: string, limit: number, ascending: boolean) => db.from("travel_posts").select("*").eq("status", status).order("created_at", { ascending }).limit(limit);
-  const [pending, approved, hidden, reports, deleting, expired, failed] = await Promise.all([
+  const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
+  const [pending, approved, hidden, reports, deleting, expired, expiredNoStamp, failed] = await Promise.all([
     pick("pending", 100, true),
     pick("approved", 100, false),
     pick("hidden", 100, false),
     db.from("travel_reports").select("id,post_id,reason,created_at").is("resolved_at", null).order("created_at", { ascending: true }).limit(200),
     db.from("travel_posts").select("id", { count: "exact", head: true }).eq("status", "deleting"),
     db.from("travel_posts").select("id", { count: "exact", head: true }).lt("expires_at", now),
+    // 책갈피와 자물쇠: 만료 시각이 비어 있으므로 건넨 때로 센다.
+    db.from("travel_posts").select("id", { count: "exact", head: true }).is("expires_at", null).neq("status", "draft").lt("created_at", weekAgo),
     db.from("travel_posts").select("id,cleanup_attempts,last_cleanup_at").gt("cleanup_attempts", 0).order("last_cleanup_at", { ascending: false }).limit(20),
   ]);
   if (pending.error || approved.error || hidden.error || reports.error) throw new TravelError("server", 500);
@@ -363,7 +384,7 @@ export async function adminOverview() {
     hidden: list(hidden.data as Row[]),
     cleanup: {
       /** 보관 기간(7일)이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
-      expiredWaiting: expired.count ?? 0,
+      expiredWaiting: (expired.count ?? 0) + (expiredNoStamp.count ?? 0),
       /** 지우다가 멈춘 수. 다음 정리 때 다시 시도한다. */
       deleting: deleting.count ?? 0,
       failures: (failed.data ?? []).length,
@@ -394,14 +415,21 @@ export async function adminAct(id: string, action: string): Promise<void> {
 }
 
 /**
- * 만료 정리: 보관 기간(7일, 서버가 매긴 만료 시각)이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
+ * 만료 정리: 보관 기간(7일)이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
+ * 보관 기간은 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각으로, 책갈피와 자물쇠는 건넨 때부터 7일로 센다.
  * asOf 와 only 는 검증용이다(시험 게시물 하나만 만료 직전·직후의 시각으로 정리해 보기).
  */
 export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
   const db = adminClient();
   const asOf = (options.asOf ?? new Date()).toISOString();
   const stale = new Date(Date.now() - 3600_000).toISOString();
-  let query = db.from("travel_posts").select("id").or(`expires_at.lt."${asOf}",status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`).order("created_at", { ascending: true }).limit(100);
+  const weekBefore = new Date(Date.parse(asOf) - KEEP_MS).toISOString();
+  let query = db
+    .from("travel_posts")
+    .select("id")
+    .or(`expires_at.lt."${asOf}",and(expires_at.is.null,created_at.lt."${weekBefore}"),status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`)
+    .order("created_at", { ascending: true })
+    .limit(100);
   if (options.only) query = query.eq("id", options.only);
   const found = await query;
   if (found.error) throw new TravelError("server", 500);

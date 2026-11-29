@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Gowun_Dodum, Hahmlet, Jua, Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
+import { Jua, Noto_Sans_KR } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 import "./features.css";
@@ -8,43 +8,19 @@ import "./magazine.css";
 import "./play.css";
 import "./shared.css";
 
-// 제목은 문학적인 명조 계열, 본문은 부드러운 돋움 계열.
-const display = Hahmlet({
-  subsets: ["latin"],
-  weight: ["500", "700"],
-  variable: "--font-display",
-  display: "swap",
-});
-const body = Gowun_Dodum({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-body",
-  display: "swap",
-});
-
-// 서울로(매거진, 스탬프 티켓)의 글꼴. 명조 제목과 고딕 본문.
-const serifKr = Noto_Serif_KR({
-  subsets: ["latin"],
-  weight: ["500", "700"],
-  variable: "--font-serif-kr",
-  display: "swap",
-  preload: false,
-});
+// 통합 글꼴(10차): 서비스의 모든 화면이 같은 두 글꼴을 쓴다.
+// 제목은 둥글고 부드러운 고딕(Jua), 본문은 읽기 편한 고딕(Noto Sans KR). 글꼴을 다섯 개에서 두 개로 줄여 처음 뜨는 시간도 줄었다.
 const sansKr = Noto_Sans_KR({
   subsets: ["latin"],
   weight: ["400", "700"],
   variable: "--font-sans-kr",
   display: "swap",
-  preload: false,
 });
-
-// 온라인 남산의 제목 글꼴. 둥글고 부드러운 고딕.
 const round = Jua({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-round",
   display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -78,7 +54,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${display.variable} ${body.variable} ${serifKr.variable} ${sansKr.variable} ${round.variable}`}>
+    <html lang="ko" className={`${sansKr.variable} ${round.variable}`}>
       <body>
         {children}
         <ServiceWorkerRegister />

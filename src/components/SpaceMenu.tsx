@@ -7,13 +7,13 @@ import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 
 /**
  * 장소 이동. 첫 화면의 장소 고르기를 그대로 쓴다.
- * 네 공간은 순서 없이 자유롭게 오가고, 남산 너머의 잠긴 지역을 고르면 남산탈출기로 이어진다.
+ * 네 공간은 순서 없이 자유롭게 오가고, 남산 너머의 서울을 고르면 서울로의 지역 고르기로 이어진다.
  */
 export function SpaceMenu({ can3D }: { can3D: boolean }) {
   const current = useGame((s) => s.spaceId);
   const playing = useGame((s) => s.phase === "playing");
   const closeOverlay = useGame((s) => s.closeOverlay);
-  const { depart, label, unlocked } = useDepart();
+  const { depart, label, stampCount } = useDepart();
   const [choice, setChoice] = useState<PlaceChoice>({ kind: "space", id: current === "beyond" ? "dullegil" : current });
   const ref = useRef<HTMLDivElement>(null);
 
@@ -32,7 +32,7 @@ export function SpaceMenu({ can3D }: { can3D: boolean }) {
             닫기
           </button>
         </div>
-        <PlacePicker name="move-place" value={choice} onChange={setChoice} unlocked={unlocked} current={playing ? current : null} can3D={can3D} />
+        <PlacePicker name="move-place" value={choice} onChange={setChoice} stampCount={stampCount} current={playing ? current : null} can3D={can3D} />
         <button type="button" className="button-go" disabled={here} onClick={() => depart(choice)}>
           {here ? "지금 머무는 곳이에요" : choice.kind === "space" ? "이곳으로 이동하기" : label(choice)}
         </button>

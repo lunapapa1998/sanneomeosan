@@ -77,7 +77,7 @@ function LibraryScene({ world }: { world: LibraryWorld }) {
   );
 }
 
-/** 창가 자리에 앉아 있는 동안에만 공부 패널을 띄운다. */
+/** 창가 자리에 앉아 있는 동안에만 책 읽기(또는 집중하기) 화면을 띄운다. */
 function LibraryOverlay() {
   const seated = useGame((s) => s.activity === SEAT_ACTIVITY);
   return seated ? <StudyPanel mode="seat" /> : null;
@@ -90,7 +90,8 @@ function LibraryTour() {
       {T.tour.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      <StudyPanel mode="tour" />
+      <StudyPanel mode="tour" only="read" />
+      <StudyPanel mode="tour" only="focus" />
     </>
   );
 }

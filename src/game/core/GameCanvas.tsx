@@ -13,6 +13,7 @@ import { InputBridge } from "./InputBridge";
 import { InteractionMarkers } from "./InteractionMarkers";
 import { Player } from "./Player";
 import { RemoteTravelers, useTogetherRoom } from "./RemoteTravelers";
+import { Squirrel } from "./Squirrel";
 import { useGame } from "./store";
 import type { SpaceId, SpaceModule } from "./types";
 
@@ -88,6 +89,8 @@ export default function GameCanvas({ space, spaceId, lockQuality, onContextLost 
       <Scene world={world} />
       <Player runtime={world.runtime} companion={companion} />
       <RemoteTravelers />
+      {/* 날다람쥐는 이 기기에서만 그린다. 공간에 한 마리뿐이다. */}
+      {world.runtime.squirrel && <Squirrel runtime={world.runtime} spaceId={spaceId} />}
       <InteractionMarkers runtime={world.runtime} />
       <SnapshotTaker />
       <FollowCamera runtime={world.runtime} />

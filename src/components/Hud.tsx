@@ -7,6 +7,8 @@ import type { SpaceInfo } from "@/game/core/types";
 import { VolumeControl } from "./ActivityPanel";
 import { BrandFamily } from "./BrandFamily";
 import { Joystick } from "./Joystick";
+import { SquirrelTalk } from "./SquirrelTalk";
+import { useSquirrel } from "@/game/core/squirrelState";
 import { QUICK_ACTIONS } from "@/game/spaces/quick";
 import { BRAND } from "@/lib/brand";
 import { sharedContentOn } from "@/lib/travel";
@@ -116,6 +118,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const updateProfile = useGame((s) => s.updateProfile);
   const together = useTogether((s) => s.status);
   const peers = useTogether((s) => s.peers);
+  // 이 공간에 나와 있는 날다람쥐의 수(0 또는 1). 점검에서 "한 마리뿐"임을 확인하는 데 쓴다.
+  const squirrels = useSquirrel((s) => s.count);
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
 
@@ -146,7 +150,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   };
 
   return (
-    <div className={`hud has-bar${touch ? " is-touch" : ""}`}>
+    <div className={`hud has-bar${touch ? " is-touch" : ""}`} data-squirrels={squirrels}>
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
         <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
@@ -169,6 +173,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       {!held && <Joystick />}
 
       {SpaceOverlay && <SpaceOverlay />}
+      <SquirrelTalk spaceId={space.id} />
 
       <div className="hud-bottom">
         {held?.restingLine && <p className="hud-line">{held.restingLine}</p>}
@@ -185,7 +190,16 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       <nav className="hud-bar" aria-label="행동 메뉴">
         {!locked &&
           quick.map((q) => (
-            <button key={q.label} type="button" className="bar-button is-space" onClick={() => (q.shared ? openOverlay("shared", q.shared) : visit(q.ids))}>
+            <button
+              key={q.label}
+              type="button"
+              className="bar-button is-space"
+              onClick={() => {
+                q.before?.();
+                if (q.shared) openOverlay("shared", q.shared);
+                else visit(q.ids);
+              }}
+            >
               {q.label}
             </button>
           ))}
@@ -242,15 +256,15 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
             <div className="more-list">
               <button type="button" className="more-item" onClick={() => open("traveler")}>
                 <span className="more-name">{BRAND.traveler}</span>
-                <span className="more-note">옷과 머리 장식, 이름</span>
+                <span className="more-note">옷과 하트 색, 머리 장식</span>
               </button>
               <button type="button" className="more-item" onClick={() => open("journey")}>
                 <span className="more-name">{BRAND.journey}</span>
                 <span className="more-note">모은 스탬프와 남긴 기록</span>
               </button>
               <button type="button" className="more-item" onClick={() => open("seoullo")}>
-                <span className="more-name">{BRAND.seoullo} 매거진</span>
-                <span className="more-note">남산 너머의 서울</span>
+                <span className="more-name">{BRAND.beyondTitle}</span>
+                <span className="more-note">{BRAND.seoullo}의 지역과 매거진</span>
               </button>
             </div>
 

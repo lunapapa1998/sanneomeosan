@@ -375,7 +375,7 @@ function LockFencePanel() {
       {tab !== "public" && (
         <SharedOnly>
           <p className="note">
-            여기에 건 자물쇠는 나만 봅니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
+            여기에 건 자물쇠는 나만 보고, 이 기기에 계속 남습니다. <SharedDoor kind="lock" label="다른 여행자가 남긴 마음 보기" small />
           </p>
         </SharedOnly>
       )}
@@ -384,8 +384,12 @@ function LockFencePanel() {
   );
 }
 
-/** 지금, 서울. 공식 링크가 확보되기 전에는 소개만 보여 주고 연결은 보류한다. */
+/**
+ * 지금, 서울. 승인된 공식 링크가 있을 때만 보인다.
+ * 연결할 곳이 없는데 소개와 "확인 중"이라는 안내만 띄우면 풍경을 가릴 뿐이라, 링크가 오기 전에는 아무것도 그리지 않는다.
+ */
 function NowSeoul() {
+  if (!NOW_SEOUL.url) return null;
   return (
     <section className="now-seoul" aria-label={BRAND.nowSeoul.title}>
       <p className="now-seoul-title">{BRAND.nowSeoul.title}</p>
@@ -394,13 +398,9 @@ function NowSeoul() {
           <span key={line}>{line}</span>
         ))}
       </p>
-      {NOW_SEOUL.url ? (
-        <a className="button-quiet is-small" href={NOW_SEOUL.url} target="_blank" rel="noopener noreferrer">
-          {BRAND.nowSeoul.button}(새 창)
-        </a>
-      ) : (
-        <p className="note">{NOW_SEOUL.pending}</p>
-      )}
+      <a className="button-quiet is-small" href={NOW_SEOUL.url} target="_blank" rel="noopener noreferrer">
+        {BRAND.nowSeoul.button}(새 창)
+      </a>
     </section>
   );
 }
@@ -409,7 +409,6 @@ function NightViewPanel() {
   return (
     <ActivityPanel title={T.view.title}>
       <p className="summit-stay">{T.view.stay}</p>
-      <p>{T.view.line}</p>
       <p className="note">{T.view.credit}</p>
       <NowSeoul />
       <HideUiButton />

@@ -13,7 +13,7 @@ test("정상에서 야경을 바라보고, 화면 UI를 숨겼다가 되돌린�
   await expect(panel).toBeHidden();
   await page.getByRole("button", { name: "화면 UI 다시 보기" }).click();
   await expect(panel).toBeVisible();
-  await page.getByRole("button", { name: "다시 걷기" }).click();
+  await page.getByRole("button", { name: "돌아가기" }).click();
   await expect(panel).toBeHidden();
 });
 
@@ -53,11 +53,11 @@ test("정상에서 남긴 자물쇠가 3D 화면의 목록에도 보인다", asy
 test("정상의 망원경에서 남산 너머를 바라보면 남산탈출기가 시작된다", async ({ page }) => {
   await openSpace(page, "summit", "&spawn=beyond");
   await page.getByRole("button", { name: "남산 너머의 서울 바라보기" }).click();
-  await expect(page.getByText("누군가에게 남산은")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toBeVisible();
   await expect(page.getByRole("button", { name: "건너뛰기" })).toBeVisible();
 });
 
-test("야경 창은 실제 사진의 출처를 밝히고, 지금 서울의 연결은 보류라고 알린다", async ({ page }) => {
+test("야경 창은 실제 사진의 출처만 밝히고, 동작하지 않는 안내와 버튼은 두지 않는다", async ({ page }) => {
   const photo = page.waitForResponse((r) => r.url().includes("/photos/summit-night.webp"));
   await openSpace(page, "summit", "&spawn=view");
   expect((await photo).status()).toBe(200);
@@ -65,10 +65,15 @@ test("야경 창은 실제 사진의 출처를 밝히고, 지금 서울의 연�
   const panel = page.getByRole("region", { name: "서울의 밤" });
   await expect(panel.getByText("서울의 밤에 머물다.")).toBeVisible();
   await expect(panel.getByText("사진: 서울로 로컬 에디터", { exact: false })).toBeVisible();
-  // 지금, 서울: 승인된 공식 링크가 아직 없으므로 버튼이 없고, 준비 중이라고만 알린다.
-  await expect(panel.getByText("지금, 서울", { exact: true })).toBeVisible();
+  // 지금, 서울: 승인된 공식 링크가 아직 없으므로 아무것도 보여 주지 않는다(동작하지 않는 버튼과 내부 사정 안내를 두지 않는다).
+  await expect(panel.getByText("지금, 서울", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /오늘의 서울 바라보기/ })).toHaveCount(0);
-  await expect(panel.getByText("공식 영상의 연결 허락을 확인하고 있어요.", { exact: false })).toBeVisible();
+  await expect(panel.getByText(/확인하고 있어요/)).toHaveCount(0);
+  // 창에는 문구와 출처, 화면 UI 숨기기만 있다.
+  await expect(panel.getByRole("button")).toHaveText(["접기", "화면 UI 숨기기"]);
+  await page.getByRole("button", { name: "돌아가기" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator(".hud-place-name")).toHaveText("남산 전망대");
 });
 
 test("난간의 공개 자물쇠는 서버의 승인된 목록만 따르고, 목록에서 빠지면 함께 사라진다", async ({ page }) => {

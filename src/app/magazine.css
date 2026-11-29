@@ -1,8 +1,8 @@
 /*
- * 서울로: 매거진, 초대장 티켓, 나의 서울로, 건네기.
+ * 서울로: 매거진, 스탬프 티켓, 나의 서울로.
  * 기획자가 확정한 브랜드 색만 쓴다. 산넘어산 #345443, 선넘어선 #B7A7D8, 서울로 #91C3E7, 아이보리 #F4F0E7, 흰색.
  * 독립 잡지처럼: 사진과 여백이 주인공이고, 선은 가늘게, 그림자와 둥근 카드는 쓰지 않는다.
- * 제목은 명조(Noto Serif KR), 본문은 고딕(Noto Sans KR). 두 글꼴 모두 한자 路가 들어 있다.
+ * 글꼴은 서비스의 통합 글꼴을 그대로 쓴다(globals.css). 10차 이전에는 명조 제목을 따로 썼다.
  */
 .page.is-cover,
 .page.is-share {
@@ -20,8 +20,6 @@
   --ink-soft: #586b5f;
   --pine: var(--san);
   --line: rgba(52, 84, 67, 0.22);
-  --display: var(--font-serif-kr), "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
-  --body: var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --edge: 1.35rem;
   background: var(--ivory);
   color: var(--ink);
@@ -796,7 +794,7 @@ a.button-quiet {
   margin: 0 0 0.45rem;
   padding-bottom: 0.4rem;
   border-bottom: 1.5px solid var(--san);
-  font-family: var(--font-round), var(--body);
+  font-family: var(--display);
   font-size: clamp(0.95rem, 4vw, 1.2rem);
   line-height: 1.2;
   letter-spacing: 0.02em;
@@ -804,7 +802,7 @@ a.button-quiet {
 
 .page .ticket .ticket-name {
   margin: 0;
-  font-family: var(--font-round), var(--body);
+  font-family: var(--display);
   font-size: clamp(1.5rem, 7.4vw, 2.2rem);
   line-height: 1.2;
 }

@@ -324,7 +324,7 @@ interface JournalState extends JournalData {
 
   addMeditation: (seconds: number, planned: number | null, completed: boolean) => void;
   addStudy: (seconds: number, planned: number | null) => void;
-  addBookmark: (input: Pick<Bookmark, "title" | "author" | "sentence" | "memo">) => Bookmark;
+  addBookmark: (input: Pick<Bookmark, "title" | "author" | "sentence" | "memo"> & { from?: string }) => Bookmark;
   removeBookmark: (id: string) => void;
   addLock: (input: Pick<LoveLock, "color" | "nameA" | "nameB" | "message">) => LoveLock;
   removeLock: (id: string) => void;
@@ -411,6 +411,7 @@ export const useJournal = create<JournalState>((set, get) => {
         sentence: clip(input.sentence, LIMITS.sentence).trim(),
         memo: clip(input.memo, LIMITS.memo).trim(),
       };
+      if (input.from) bookmark.from = clip(input.from, 20).trim();
       commit({ bookmarks: [bookmark, ...get().bookmarks].slice(0, 200) });
       return bookmark;
     },

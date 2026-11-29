@@ -478,6 +478,8 @@ export function createLibraryWorld(): LibraryWorld {
 
   const spawn = { x: 0, z: 6.9, heading: Math.PI };
   const runtime: SpaceRuntime = {
+    // 날다람쥐는 창가의 긴 책상 위, 햇볕이 드는 자리에 엎드려 잔다(앉는 자리가 아닌 창 앞이다).
+    squirrel: { x: bayCenter(3) + BAY_WIDTH / 4, y: DESK_TOP, z: WINDOW_Z + 0.47, heading: 0, rest: "sleep", callRange: 5 },
     // 바닥이 평평한 실내라 높이는 언제나 0이다.
     heightAt: () => 0,
     constrain(x: number, z: number, out: XZ): XZ {

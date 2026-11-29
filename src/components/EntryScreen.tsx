@@ -3,40 +3,30 @@
 import { useState, type FormEvent } from "react";
 import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
-import { getRegion } from "@/features/regions/content";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { BrandFamily } from "./BrandFamily";
 import { useJournal } from "@/lib/journal";
 import { NICKNAME_MAX } from "@/lib/profile";
-import { randomNickname, regionIdsOf } from "@/lib/traveler";
+import { randomNickname } from "@/lib/traveler";
 import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 
 /**
  * 장소를 골라 떠난다. 첫 화면과 장소 이동이 함께 쓴다.
- * 공간이면 그 공간으로, 스탬프를 받은 지역이면 그 지역의 매거진으로 간다.
- * 아직 스탬프가 없는 지역이면 남산탈출기를 먼저 만나고(이미 보았다면 건너뛰고) 그 지역의 소개와 미션으로 간다.
+ * 공간이면 그 공간으로 간다. 남산 너머의 서울이면 남산탈출기를 먼저 만나고(이미 보았다면 건너뛰고),
+ * 서울로의 지역 고르기로 간다. 어느 지역으로 갈지는 그 창에서 고른다.
  */
 export function useDepart() {
   const enterSpace = useGame((s) => s.enterSpace);
   const openOverlay = useGame((s) => s.openOverlay);
-  const setDestination = useJournal((s) => s.setDestination);
-  const stamps = useJournal((s) => s.stamps);
+  const stampCount = useJournal((s) => s.stamps.length);
   const escapeSeen = useJournal((s) => s.escapeSeen);
-  const unlocked = regionIdsOf(stamps);
   const depart = (choice: PlaceChoice) => {
     if (choice.kind === "space") enterSpace(choice.id);
-    else if (unlocked.includes(choice.id)) openOverlay("seoullo", `region:${choice.id}`);
-    else {
-      // 고른 지역을 기억해 둔다. 남산탈출기가 끝나면 이 지역의 소개와 미션으로 이어진다.
-      setDestination(choice.id);
-      if (escapeSeen) openOverlay("seoullo", `region:${choice.id}`);
-      else openOverlay("escape");
-    }
+    else openOverlay(escapeSeen ? "seoullo" : "escape");
   };
-  const label = (choice: PlaceChoice) =>
-    choice.kind === "space" ? "남산으로 떠나기" : unlocked.includes(choice.id) ? `${getRegion(choice.id)?.name} 매거진으로 가기` : "남산 너머로 떠나기";
-  return { depart, label, unlocked };
+  const label = (choice: PlaceChoice) => (choice.kind === "space" ? "남산으로 떠나기" : "남산 너머의 서울로 떠나기");
+  return { depart, label, stampCount };
 }
 
 /**
@@ -47,7 +37,7 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
   const profile = useGame((s) => s.profile);
   const profileLoaded = useGame((s) => s.profileLoaded);
   const enter = useGame((s) => s.enter);
-  const { depart, label, unlocked } = useDepart();
+  const { depart, label, stampCount } = useDepart();
   const [draft, setDraft] = useState<string | null>(null);
   const [choice, setChoice] = useState<PlaceChoice>({ kind: "space", id: "dullegil" });
   const nickname = draft ?? profile.nickname;
@@ -77,7 +67,7 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
           <p className="entry2-body">{BRAND.entryBody}</p>
         </header>
 
-        <PlacePicker name="entry-place" value={choice} onChange={setChoice} unlocked={unlocked} can3D={can3D} />
+        <PlacePicker name="entry-place" value={choice} onChange={setChoice} stampCount={stampCount} can3D={can3D} />
 
         {profileLoaded && (
           <div className="entry2-name">

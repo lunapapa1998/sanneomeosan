@@ -865,7 +865,16 @@ export function createDullegilWorld(): DullegilWorld {
     const p = pose(f, offset, mode);
     return { x: p.x, z: p.z, heading: p.heading };
   };
+  // 날다람쥐는 들머리의 안내판 앞, 걸어오는 사람 쪽으로 한 걸음 나와 앉아 있다.
+  const squirrelSpot = (() => {
+    const dx = spawnPose.x - sign.x;
+    const dz = spawnPose.z - sign.z;
+    const l = Math.hypot(dx, dz) || 1;
+    return { x: sign.x + (dx / l) * 1.25, z: sign.z + (dz / l) * 1.25, heading: Math.atan2(dx, dz), rest: "sit" as const };
+  })();
+
   const runtime: SpaceRuntime = {
+    squirrel: squirrelSpot,
     heightAt,
     constrain,
     colliders,

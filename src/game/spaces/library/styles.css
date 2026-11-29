@@ -219,3 +219,35 @@
     width: min(19.5rem, calc(100vw - 2rem));
   }
 }
+
+/* ---------- 10차: 책 읽기와 집중하기 ---------- */
+.library-rest {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+}
+
+/* 접어 두는 집중 기록 */
+.library-fold {
+  margin-top: 0.8rem;
+}
+
+.library-fold > summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.library-fold[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.library-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+
+/* 글로 둘러보기에서는 두 화면이 위아래로 따로 놓인다. */
+.library-study.is-tour + .library-study.is-tour {
+  margin-top: 1rem;
+}
