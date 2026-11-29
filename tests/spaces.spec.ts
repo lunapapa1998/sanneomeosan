@@ -217,3 +217,16 @@ test("가상 튜토리얼을 모두 마쳐도 스탬프가 찍히거나 지역�
   expect(saved?.stamps).toHaveLength(0);
   expect(saved?.records).toHaveLength(0);
 });
+
+
+test("돌탑의 소원은 개인 기기에만 저장되고 다시 열어 확인할 수 있다", async ({ page }) => {
+  await page.goto("/?open=cairn");
+  const wish = page.getByLabel("나만 볼 수 있는 마음");
+  await expect(wish).toBeVisible();
+  await wish.fill("오늘도 나답게 천천히 걸어가기");
+  const saved = await readStore<{ cairnWish: string }>(page, KEYS.profile);
+  expect(saved?.cairnWish).toBe("오늘도 나답게 천천히 걸어가기");
+  await page.reload();
+  await expect(page.getByLabel("나만 볼 수 있는 마음")).toHaveValue("오늘도 나답게 천천히 걸어가기");
+  await expect(page.getByText(/다른 여행자에게 공개되지 않으며/)).toBeVisible();
+});
