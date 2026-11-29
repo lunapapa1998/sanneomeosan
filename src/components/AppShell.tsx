@@ -83,7 +83,7 @@ export default function AppShell() {
     // 터치가 기본인 기기에서는 처음부터 터치용 안내와 조이스틱을 보여 준다.
     if (isCoarsePointer()) game.setTouch(true);
     if (isSpaceId(client.space)) game.enterSpace(client.space);
-    if (client.open === "escape" || client.open === "seoullo" || client.open === "journey" || client.open === "traveler") game.openOverlay(client.open);
+    if (client.open === "escape" || client.open === "seoullo" || client.open === "journey" || client.open === "traveler" || client.open === "cairn") game.openOverlay(client.open);
     // 점검용: ?open=seoullo:region:huam, ?open=seoullo:essay:namsan-today 처럼 매거진의 한 화면을 바로 연다.
     if (client.open?.startsWith("seoullo:")) game.openOverlay("seoullo", client.open.slice(8));
     // 점검용: ?open=shared:forest 처럼 공동 콘텐츠 화면을 바로 연다.
