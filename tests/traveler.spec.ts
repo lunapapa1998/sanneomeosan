@@ -113,3 +113,12 @@ test("스탬프가 하나도 없어도 네 공간을 모두 다녀왔다면 왕�
   await expect(page.getByRole("radio", { name: /남산 왕돈까스/ })).toBeVisible();
   await expect(page.getByRole("radio", { name: /남산타워/ })).toHaveCount(0);
 });
+
+
+test("티셔츠 앞면의 지역 디자인은 유지하고 뒷면에 한글 닉네임을 표시한다", async ({ page }) => {
+  await seed(page, KEYS.profile, { nickname: "산책하는 토끼", outfit: "white", hat: null, heart: "#E4572E" });
+  await page.goto("/?open=traveler");
+  await expect(page.getByRole("heading", { name: "나의 여행자" })).toBeVisible();
+  await expect(page.locator("canvas[aria-label*='뒷면 산책하는 토끼']")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /화이트/ }).locator("..")).toContainText("I ♥ 남산");
+});
