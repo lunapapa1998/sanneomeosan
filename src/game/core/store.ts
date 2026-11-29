@@ -11,7 +11,7 @@ export type Quality = "high" | "low";
  * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울로 / journey 나의 서울로 / traveler 나의 여행자
  * shared 여행자들이 함께 남기는 것(overlayArg 에 종류: forest, bookmark, lock, postcard)
  */
-export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared";
+export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared" | "cairn";
 
 interface GameState {
   phase: Phase;
@@ -217,6 +217,7 @@ export const useGame = create<GameState>((set, get) => ({
       }
       const cairnStones = s.profile.cairnStones + 1;
       s.updateProfile({ cairnStones });
+      s.openOverlay("cairn");
       s.showToast(`돌을 하나 올렸어요. 지금까지 ${cairnStones}개.`);
     }
   },
