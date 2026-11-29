@@ -56,7 +56,7 @@ const HUAM_ONLY = { records: [{ ...record("rec-cap-1", "중구"), invitationId: 
 const DOG = { companion: { type: "dog", handle: "#3F6B4F", tip: "#C8553D" }, escapeSeen: true };
 
 const RECORD_STEPS =
-  "click:서울路의 시선 시작하기,text:끊어진 길,click:이 길 기록하기,fill:현장의 모습을 글로 남기기=횡단보도 앞 점자블록 위에 전동 킥보드 두 대가 서 있음,fill:무엇을 발견했나요?=점자블록이 막혀 돌아가야 했다";
+  "click:서울로의 시선 시작하기,text:끊어진 길,click:이 길 기록하기,fill:현장의 모습을 글로 남기기=횡단보도 앞 점자블록 위에 전동 킥보드 두 대가 서 있음,fill:무엇을 발견했나요?=점자블록이 막혀 돌아가야 했다";
 
 /** [이름, 기기, 주소 옵션, 동작, 추가 설정] */
 const SHOTS = [
@@ -113,7 +113,7 @@ const SHOTS = [
     "63-seoullo-walk-phone",
     PHONE,
     "open=seoullo",
-    `${RECORD_STEPS},click:다음: 위치 확인,click:현재 위치 확인하기,wait:900,click:다음: 서울路의 걸음,wait:400`,
+    `${RECORD_STEPS},click:다음: 위치 확인,click:현재 위치 확인하기,wait:900,click:다음: 서울로의 걸음,wait:400`,
     { geo: CITY_HALL },
   ],
   ["64-collection-phone", PHONE_TALL, "open=journey", "", { seed: BOTH_UNLOCKED }],

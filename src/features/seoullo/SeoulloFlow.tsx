@@ -2,19 +2,19 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { EXHIBITIONS, getRegion, isExhibitionOpen, MAGAZINE_THEME, ORIGINALS, REGIONS, regionOfPlace } from "@/features/regions/content";
+import { EXHIBITIONS, getRegion, isExhibitionOpen, MAGAZINE_THEME, ORIGINALS, PUBLISHED_REGIONS, REGIONS, regionOfPlace } from "@/features/regions/content";
 import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal } from "@/lib/journal";
-import { InviteView } from "./InviteView";
-import { redeemable, unlockedRegionIds } from "./policy";
+import { finishRecord, stampedRegionIds } from "./policy";
 import { RecordFlow, RESUME_KEY } from "./RecordFlow";
+import { StampView } from "./StampView";
 
 type View =
   | { name: "home" }
   | { name: "record"; id: string }
-  | { name: "invite"; id: string }
+  | { name: "stamp"; id: string }
   | { name: "region"; id: string }
   | { name: "place"; id: string; from?: View }
   | { name: "exhibition"; id: string }
@@ -23,7 +23,9 @@ type View =
 function parseArg(arg: string | null): View {
   if (!arg) return { name: "home" };
   const [name, id] = arg.split(":");
-  if ((name === "record" || name === "invite" || name === "region" || name === "place" || name === "exhibition" || name === "essay") && id) {
+  // 예전 주소(invite)로 들어와도 스탬프 화면으로 잇는다.
+  if (name === "invite" && id) return { name: "stamp", id };
+  if ((name === "record" || name === "stamp" || name === "region" || name === "place" || name === "exhibition" || name === "essay") && id) {
     return { name, id } as View;
   }
   return { name: "home" };
@@ -43,7 +45,7 @@ export function Cover({ title, onBack, backLabel, children }: { title: string; o
         </div>
         {demo && (
           <p className="notice" role="note">
-            시연용 화면입니다. 여기서 만든 기록과 초대장은 실제 참여 기록과 따로 저장되며, 실제 참여로 치지 않습니다.
+            시연용 화면입니다. 여기서 만든 기록과 스탬프는 실제 참여 기록과 따로 저장되며, 실제 참여로 치지 않습니다.
           </p>
         )}
         {children}
@@ -53,8 +55,9 @@ export function Cover({ title, onBack, backLabel, children }: { title: string; o
 }
 
 /**
- * 서울路: 현실 참여 시스템.
- * 시선(발견하고 기록) → 걸음(직접 관찰하고 필요하면 신고) → 초대장(지역 콘텐츠 해금).
+ * 서울로: 지역 문화와 새로운 발견.
+ * 궁금한 지역을 먼저 고른다 → 그 지역의 미션을 확인한다 → 내가 다니는 길에서 발견하고 기록한다 → 고른 지역의 스탬프를 받는다.
+ * 고른 지역은 콘텐츠의 목적지일 뿐이고, 미션을 어디에서 하는지는 묻지 않는다.
  */
 export function SeoulloFlow() {
   const closeOverlay = useGame((s) => s.closeOverlay);
@@ -62,7 +65,7 @@ export function SeoulloFlow() {
   const enterSpace = useGame((s) => s.enterSpace);
   const arg = useGame((s) => s.overlayArg);
   const records = useJournal((s) => s.records);
-  const invitations = useJournal((s) => s.invitations);
+  const stamps = useJournal((s) => s.stamps);
   const mode = useJournal((s) => s.mode);
   const beginRecord = useJournal((s) => s.beginRecord);
   const updateRecord = useJournal((s) => s.updateRecord);
@@ -70,42 +73,42 @@ export function SeoulloFlow() {
   const [view, setView] = useState<View>(() => parseArg(arg));
 
   const draft = records.find((r) => !r.done);
-  const ready = redeemable(records);
-  const unlocked = unlockedRegionIds(invitations);
+  const stamped = stampedRegionIds(stamps);
   const home = () => setView({ name: "home" });
 
-  const startRecord = () => {
-    const record = beginRecord();
+  /** 고른 지역의 미션을 시작한다. 쓰던 기록이 있으면 그 기록을 이 지역으로 이어 쓴다. */
+  const startRecord = (regionId: string | null) => {
+    const record = beginRecord(regionId);
     setView({ name: "record", id: record.id });
   };
 
-  // 시연용: 실제 참여 확인 절차와 분리된, 발표를 위한 지름길. 시연용 저장 공간에서만 쓸 수 있다.
-  const demoRecord = () => {
-    const record = beginRecord();
+  // 시연용: 실제 참여와 분리된, 발표를 위한 지름길. 시연용 저장 공간에서만 쓸 수 있다.
+  const demoStamp = (regionId: string) => {
+    const record = beginRecord(regionId);
     updateRecord(record.id, {
       walk: "together",
       note: "시연용 기록입니다. 실제로 발견한 길이 아닙니다.",
       altText: "시연용 대체 기록입니다. 실제 현장이 아닙니다.",
-      location: { status: "inside", district: "시연용", checkedAt: new Date().toISOString() },
+      location: { status: "none", label: "시연용" },
       report: "not-needed",
       confirmed: true,
       step: 4,
-      done: true,
     });
-    setView({ name: "invite", id: record.id });
+    finishRecord(record.id);
+    setView({ name: "stamp", id: record.id });
   };
 
   if (view.name === "record") {
     return (
-      <Cover title={BRAND.seoullo} onBack={home} backLabel="저장하고 나가기">
-        <RecordFlow recordId={view.id} onExit={home} onFinished={(id) => setView({ name: "invite", id })} />
+      <Cover title={BRAND.mission} onBack={home} backLabel="저장하고 나가기">
+        <RecordFlow recordId={view.id} onExit={home} onFinished={(id) => setView({ name: "stamp", id })} />
       </Cover>
     );
   }
-  if (view.name === "invite") {
+  if (view.name === "stamp") {
     return (
-      <Cover title={BRAND.invitation} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
-        <InviteView recordId={view.id} onOpenRegion={(id) => setView({ name: "region", id })} onHome={home} />
+      <Cover title={BRAND.stamp} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
+        <StampView recordId={view.id} onOpenRegion={(id) => setView({ name: "region", id })} onHome={home} />
       </Cover>
     );
   }
@@ -128,7 +131,7 @@ export function SeoulloFlow() {
   if (view.name === "exhibition") {
     return (
       <Cover title={`${BRAND.seoullo} 매거진`} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
-        <ExhibitionView exhibitionId={view.id} onOpenPlace={(id) => setView({ name: "place", id, from: view })} onParticipate={startRecord} />
+        <ExhibitionView exhibitionId={view.id} onOpenPlace={(id) => setView({ name: "place", id, from: view })} onOpenRegion={(id) => setView({ name: "region", id })} />
       </Cover>
     );
   }
@@ -141,6 +144,9 @@ export function SeoulloFlow() {
     );
   }
 
+  const draftRegion = getRegion(draft?.regionId);
+  const soon = REGIONS.filter((r) => r.status !== "published");
+
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
       <h1>
@@ -152,42 +158,62 @@ export function SeoulloFlow() {
           BRAND.seoullo
         )}
       </h1>
-      <p className="brand-message">{BRAND.messages.seoullo}</p>
-      <p className="brand-lines">
-        {BRAND.seoulloLines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-      </p>
+      <p className="brand-message">{BRAND.seoulloCopy}</p>
 
-      <section aria-labelledby="seoullo-join" className="home-section">
-        <h2 id="seoullo-join">{BRAND.beforeCopy}</h2>
-        <p>
-          서울의 길에서 직접 발견한 것을 기록하면 {BRAND.invitation}을 받습니다. 고쳐야 할 길뿐 아니라 잘 만들어진 길을 발견하는 것도 참여입니다.
-          온라인 남산은 참여하지 않아도 언제나 자유롭게 이용할 수 있습니다.
-        </p>
-        <div className="flow-actions">
-          <button type="button" className="button-primary" onClick={startRecord}>
-            {draft ? "쓰던 기록 이어서 하기" : `${BRAND.sight} 시작하기`}
-          </button>
-          {draft && (
-            <button type="button" className="button-quiet" onClick={() => removeRecord(draft.id)}>
+      {draft && (
+        <div className="result is-ok">
+          <p className="result-title">쓰던 기록이 있어요{draftRegion ? `: ${draftRegion.name} 미션` : ""}</p>
+          <div className="flow-actions">
+            <button type="button" className="button-primary is-small" onClick={() => startRecord(null)}>
+              이어서 하기
+            </button>
+            <button type="button" className="button-quiet is-small" onClick={() => removeRecord(draft.id)}>
               쓰던 기록 지우기
             </button>
-          )}
-        </div>
-        {ready.length > 0 && (
-          <div className="result is-ok">
-            <p className="result-title">초대장으로 바꿀 수 있는 기록이 {ready.length}건 있습니다.</p>
-            <button type="button" className="button-primary is-small" onClick={() => setView({ name: "invite", id: ready[0].id })}>
-              {BRAND.invitation} 받기
-            </button>
           </div>
-        )}
-        {mode === "demo" && (
-          <p>
-            <button type="button" className="button-quiet is-small" onClick={demoRecord}>
-              시연용 초대장 받기
-            </button>
+        </div>
+      )}
+
+      <section aria-labelledby="seoullo-regions" className="home-section">
+        <h2 id="seoullo-regions">어느 서울이 궁금한가요?</h2>
+        <p>지역을 고르면 그곳의 이야기와, 이야기를 만나는 미션이 나옵니다. 지역의 소개와 장소 정보는 누구나 볼 수 있습니다.</p>
+        <ul className="region-list">
+          {PUBLISHED_REGIONS.map((r) => {
+            const open = stamped.includes(r.id);
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className={`region-card${open ? " is-stamped" : ""}`}
+                  style={r.color ? ({ "--tone": r.color } as CSSProperties) : undefined}
+                  onClick={() => setView({ name: "region", id: r.id })}
+                >
+                  <span className="region-volume">{r.volume}</span>
+                  <span className="region-name">{r.name}</span>
+                  <span className="region-title">{r.title}</span>
+                  {r.intro && <span className="region-intro">{r.intro.split("\n\n")[0]}</span>}
+                  <span className="region-state">{open ? "스탬프를 받았어요. 이야기가 모두 열려 있습니다" : "소개 보기와 미션 확인"}</span>
+                </button>
+                {mode === "demo" && !open && (
+                  <button type="button" className="button-quiet is-small" onClick={() => demoStamp(r.id)}>
+                    시연용 {r.name} 스탬프 받기
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {soon.length > 0 && (
+          <p className="note">
+            준비하고 있는 지역:{" "}
+            {soon.map((r, i) => (
+              <span key={r.id}>
+                {i > 0 ? ", " : ""}
+                <button type="button" className="link-button" onClick={() => setView({ name: "region", id: r.id })}>
+                  {r.name}
+                </button>
+              </span>
+            ))}
           </p>
         )}
       </section>
@@ -204,36 +230,15 @@ export function SeoulloFlow() {
             </p>
           </div>
         )}
-        <ul className="region-list">
-          {REGIONS.map((r) => {
-            const published = r.status === "published";
-            const open = unlocked.includes(r.id);
-            return (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className={`region-card${published ? "" : " is-soon"}`}
-                  style={r.color ? ({ "--tone": r.color } as CSSProperties) : undefined}
-                  onClick={() => setView({ name: "region", id: r.id })}
-                >
-                  <span className="region-volume">{r.volume}</span>
-                  <span className="region-name">{r.name}</span>
-                  <span className="region-title">{r.title}</span>
-                  <span className="region-state">{!published ? "COMING SOON" : open ? "초대장으로 열림" : "초대장이 있으면 이야기가 열립니다"}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
         {EXHIBITIONS.map((e) => {
-          const open = isExhibitionOpen(e, unlocked);
+          const open = isExhibitionOpen(e, stamped);
           const names = e.requiresRegionIds.map((id) => getRegion(id)?.name).join("과 ");
           return (
             <button key={e.id} type="button" className="region-card is-exhibition" onClick={() => setView({ name: "exhibition", id: e.id })}>
               <span className="region-volume">{e.label}</span>
               <span className="region-name">{e.title}</span>
               <span className="region-title">에디터 기획전. {e.lead}</span>
-              <span className="region-state">{open ? "열림" : `${names}의 초대장을 모두 받으면 열립니다`}</span>
+              <span className="region-state">{open ? "열림" : `${names} 스탬프를 모두 받으면 열립니다`}</span>
             </button>
           );
         })}

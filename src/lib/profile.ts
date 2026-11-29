@@ -3,14 +3,16 @@
  * 함께 걷기를 켜 둔 동안에는 이름과 옷차림만 같은 공간의 여행자에게 전해진다(game/core/together.ts).
  */
 
-import { HATS, OUTFITS, type HatId, type OutfitId } from "./traveler";
+import { DEFAULT_HEART, HATS, heartColor, OUTFITS, type HatId, type OutfitId } from "./traveler";
 
 export interface Profile {
   nickname: string;
-  /** 고른 티셔츠. 열려 있는지는 받은 초대장으로 따로 확인한다(traveler.ts). */
+  /** 고른 티셔츠. 열려 있는지는 받은 스탬프로 따로 확인한다(traveler.ts). */
   outfit: OutfitId;
   /** 고른 머리 장식. 없으면 null. */
   hat: HatId | null;
+  /** 티셔츠 하트의 색(#RRGGBB). 여행자가 자유롭게 고른다. */
+  heart: string;
   soundOn: boolean;
   /** 소리 크기 0..1. */
   volume: number;
@@ -26,6 +28,7 @@ export const DEFAULT_PROFILE: Profile = {
   nickname: "",
   outfit: "white",
   hat: null,
+  heart: DEFAULT_HEART,
   soundOn: true,
   volume: 0.8,
   cairnStones: 0,
@@ -45,6 +48,7 @@ function sanitize(raw: unknown): Profile {
   // 예전 판의 옷 색(쑥빛 등)은 더 쓰지 않는다. 모르는 값이면 기본 화이트로 둔다.
   if (typeof r.outfit === "string" && OUTFITS.some((c) => c.id === r.outfit)) p.outfit = r.outfit as OutfitId;
   if (typeof r.hat === "string" && HATS.some((h) => h.id === r.hat)) p.hat = r.hat as HatId;
+  p.heart = heartColor(r.heart);
   if (typeof r.soundOn === "boolean") p.soundOn = r.soundOn;
   if (typeof r.volume === "number" && Number.isFinite(r.volume)) p.volume = Math.max(0, Math.min(1, r.volume));
   if (typeof r.cairnStones === "number" && Number.isFinite(r.cairnStones)) {

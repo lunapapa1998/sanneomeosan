@@ -57,7 +57,7 @@ export async function seed(page: Page, key: string, value: unknown) {
   );
 }
 
-/** 작성을 마친, 초대장으로 바꿀 수 있는 참여 기록 하나. */
+/** 작성을 마친 참여 기록 하나. 지역과 스탬프는 쓰는 쪽에서 덧붙인다. */
 export function finishedRecord(id: string, district = "중구") {
   return {
     id,
@@ -69,18 +69,53 @@ export function finishedRecord(id: string, district = "중구") {
     location: { status: "inside", district, lat: 37.566, lng: 126.978, accuracy: 20, checkedAt: "2026-11-28T05:00:10.000Z" },
     report: "reported",
     confirmed: true,
-    invitationId: null,
+    regionId: null as string | null,
+    stampId: null as string | null,
     step: 4,
     done: true,
   };
 }
 
-/** 서울路의 시선: 길을 고르고 글로 현장 기록을 남겨 위치 확인 단계까지 간다. */
-export async function writeRecord(page: Page, walkName = "끊어진 길") {
-  await page.getByRole("button", { name: /시선 시작하기|이어서 하기/ }).first().click();
+/** 받은 지역 스탬프 하나. */
+export function stampOf(id: string, regionId: string, recordId: string) {
+  return { id, regionId, acquiredAt: "2026-11-28T06:00:00.000Z", recordId, walk: "blocked", district: "서울 중구" };
+}
+
+/** 스탬프를 가진 기기의 기록(새 저장 형식). */
+export function stampedJournal(...regions: string[]) {
+  return {
+    schema: 2,
+    records: regions.map((region, i) => ({ ...finishedRecord(`rec-${i}`), regionId: region, stampId: `st-${i}` })),
+    stamps: regions.map((region, i) => stampOf(`st-${i}`, region, `rec-${i}`)),
+    visited: [] as string[],
+  };
+}
+
+/** 서울로 처음 화면의 지역 카드. 소개 글에 다른 지역 이름이 나오기도 하므로 카드의 지역 이름으로만 찾는다. */
+export function regionCard(page: Page, regionName: string) {
+  return page.locator(".region-card", { has: page.locator(".region-name", { hasText: new RegExp("^" + regionName + "$") }) });
+}
+
+/** 서울로 처음 화면에서 지역을 고르고 그 지역의 미션을 시작한다. */
+export async function startMission(page: Page, regionName = "후암동") {
+  await regionCard(page, regionName).click();
+  await page.getByRole("button", { name: "미션 시작하기" }).first().click();
+}
+
+/** 지역을 고르고, 발견 유형을 고르고, 글로 현장 기록을 남겨 '발견한 곳' 단계까지 간다. */
+export async function writeRecord(page: Page, walkName = "끊어진 길", regionName = "후암동") {
+  await startMission(page, regionName);
   await page.getByText(walkName, { exact: true }).click();
   await page.getByRole("button", { name: "이 길 기록하기" }).click();
   await page.getByLabel(/현장의 모습을 글로 남기기/).fill("횡단보도 앞 점자블록 위에 전동 킥보드 두 대가 서 있음");
-  await page.getByLabel("무엇을 발견했나요?").fill("점자블록이 막혀 돌아가야 했다");
-  await page.getByRole("button", { name: "다음: 위치 확인" }).click();
+  await page.getByLabel("발견한 내용").fill("점자블록이 막혀 돌아가야 했다");
+  await page.getByRole("button", { name: "다음: 발견한 곳" }).click();
+}
+
+/** '발견한 곳' 단계에서 신고를 고르지 않고 끝까지 가서 스탬프를 받는다(신고할 만한 유형일 때). */
+export async function finishMission(page: Page, regionName = "후암동") {
+  await page.getByRole("button", { name: "다음: 신고" }).click();
+  await page.getByRole("button", { name: "다음: 마무리" }).click();
+  await page.getByLabel(/제가 직접 보고 적은 내용입니다/).check();
+  await page.getByRole("button", { name: `기록 마치고 ${regionName} 스탬프 받기` }).click();
 }

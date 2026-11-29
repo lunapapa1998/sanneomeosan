@@ -22,7 +22,7 @@ const body = Gowun_Dodum({
   display: "swap",
 });
 
-// 서울路(매거진, 초대장, 건네기)의 글꼴. 한자 路가 들어 있는 명조와 고딕이라, 이름의 한 글자만 다른 글꼴로 보이는 일이 없다.
+// 서울로(매거진, 스탬프 티켓)의 글꼴. 명조 제목과 고딕 본문.
 const serifKr = Noto_Serif_KR({
   subsets: ["latin"],
   weight: ["500", "700"],

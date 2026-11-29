@@ -1,16 +1,25 @@
 "use client";
 
+import { useEffect } from "react";
 import { useGame } from "@/game/core/store";
+import { useJournal } from "@/lib/journal";
 import { getSpaceModule, PUBLIC_SPACES } from "@/game/spaces/registry";
 import { BRAND } from "@/lib/brand";
 import { VolumeControl } from "./ActivityPanel";
 
 /**
  * 글로 둘러보기: 3D 탐색이 어려운 방문자를 위한 대체 경로.
- * 공간마다 같은 내용을 글과 버튼으로 제공하고, 남산 너머(서울路)로 가는 길도 똑같이 열려 있다.
+ * 공간마다 같은 내용을 글과 버튼으로 제공하고, 남산 너머(서울로)로 가는 길도 똑같이 열려 있다.
  */
 export function TextTour({ onBack, backLabel }: { onBack?: () => void; backLabel?: string }) {
   const openOverlay = useGame((s) => s.openOverlay);
+  const loaded = useJournal((s) => s.loaded);
+
+  // 글로 네 공간을 둘러본 것도 그 공간에 다녀온 것으로 적는다(3D를 쓰지 못해도 같은 것을 누릴 수 있게).
+  useEffect(() => {
+    if (!loaded) return;
+    for (const space of PUBLIC_SPACES) useJournal.getState().markVisited(space.id);
+  }, [loaded]);
 
   return (
     <main className="page">

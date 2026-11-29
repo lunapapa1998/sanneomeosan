@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useGame } from "@/game/core/store";
-import { EXHIBITIONS, getPlace, getRegion, isExhibitionOpen } from "@/features/regions/content";
-import { InvitationCard } from "@/features/seoullo/InviteView";
-import { unlockedRegionIds } from "@/features/seoullo/policy";
+import type { CSSProperties } from "react";
+import { EXHIBITIONS, getPlace, getRegion, isExhibitionOpen, PUBLISHED_REGIONS, toneOf } from "@/features/regions/content";
+import { stampedRegionIds } from "@/features/seoullo/policy";
+import { reportLabel } from "@/features/seoullo/RecordFlow";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
-import { ShareButton } from "@/features/seoullo/ShareButton";
-import { BRAND, shareRegionTitle, walkInfo } from "@/lib/brand";
-import { describeLocation } from "@/lib/geo";
+import { stampDay, StampTicket } from "@/features/seoullo/Ticket";
+import { BRAND, walkInfo } from "@/lib/brand";
+import { placeLabel } from "@/lib/geo";
 import { useJournal } from "@/lib/journal";
 import { deletePhoto, deletePhotos } from "@/lib/photoStore";
 import { formatMinutes } from "@/lib/timer";
@@ -19,7 +20,7 @@ function day(iso: string): string {
 }
 
 /**
- * 나의 서울路: 개인 여행 기록. 남산에서 보낸 시간, 참여 기록, 초대장, 발자취를 한곳에서 본다.
+ * 나의 서울로: 스탬프북과 개인 기록. 받은 스탬프, 길에서 남긴 기록, 발자취, 남산에서 보낸 시간을 한곳에서 본다.
  * 여기의 기록은 이 기기에만 있고, 여기서 직접 지울 수 있다(공동 콘텐츠는 각 공간의 화면에서 지운다).
  */
 export function Journey() {
@@ -48,51 +49,69 @@ export function Journey() {
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="돌아가기">
       <h1>{BRAND.journey}</h1>
-      <p className="page-lead">남산에서 보낸 시간과, 서울의 길에서 남긴 기록입니다.</p>
+      <p className="page-lead">모은 스탬프와, 길에서 남긴 기록입니다.</p>
 
-      <section className="home-section" aria-labelledby="j-inv">
-        <h2 id="j-inv">{BRAND.invitation}</h2>
-        {j.invitations.length === 0 ? (
-          <>
-            <p>아직 받은 초대장이 없습니다. {BRAND.beforeCopy}</p>
-            <button type="button" className="button-quiet is-small" onClick={() => openOverlay("seoullo")}>
-              {BRAND.seoullo} 열기
-            </button>
-          </>
-        ) : (
-          <>
-            <ul className="ticket-list">
-              {j.invitations.map((inv) => {
-                const region = getRegion(inv.regionId);
-                return (
-                  <li key={inv.id}>
-                    <InvitationCard invitation={inv} />
-                    <div className="ticket-actions">
-                      <button type="button" className="button-primary is-small" aria-label={`${region?.name ?? ""} 입장하기`} onClick={() => openOverlay("seoullo", `region:${inv.regionId}`)}>
-                        입장하기
-                      </button>
-                      {region && <ShareButton path={`/share/${region.id}`} title={shareRegionTitle(region.name)} text={BRAND.shareRegionLine} className="button-share is-small" />}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            {EXHIBITIONS.filter((e) => isExhibitionOpen(e, unlockedRegionIds(j.invitations))).map((e) => (
-              <div className="journey-entry" key={e.id}>
-                <p className="journey-label">{e.label}</p>
-                <p className="journey-entry-title">{e.title}</p>
-                <p>{e.lead}</p>
-                <div className="ticket-actions">
-                  <button type="button" className="button-primary is-small" aria-label={`${e.title} 기획전 입장하기`} onClick={() => openOverlay("seoullo", `exhibition:${e.id}`)}>
-                    입장하기
-                  </button>
-                  <ShareButton path="/share/journey" title={e.closing} text={`${e.label} ${e.title}. ${e.lead}`} className="button-share is-small" />
-                </div>
-              </div>
-            ))}
-          </>
-        )}
+      <section className="home-section" aria-labelledby="j-book">
+        <h2 id="j-book">{BRAND.stampBook}</h2>
+        <p>
+          {PUBLISHED_REGIONS.length}곳 가운데 {j.stamps.length}곳의 스탬프를 모았습니다. {j.stamps.length === 0 ? BRAND.seoulloCopy : ""}
+        </p>
+        <ul className="stamp-book">
+          {PUBLISHED_REGIONS.map((region) => {
+            const stamp = j.stamps.find((s) => s.regionId === region.id);
+            const { tone, ink } = toneOf(region);
+            return (
+              <li key={region.id}>
+                <button
+                  type="button"
+                  className="stamp-slot"
+                  style={{ "--tone": tone, "--tone-ink": ink } as CSSProperties}
+                  aria-label={stamp ? `${region.name} 스탬프 받음, 매거진 열기` : `${region.name} 스탬프 아직 없음, 미션 보기`}
+                  onClick={() => openOverlay("seoullo", `region:${region.id}`)}
+                >
+                  {stamp ? (
+                    <span className="stamp-mark">
+                      <span className="stamp-mark-name">{region.name}</span>
+                      <span className="stamp-mark-day">{stampDay(stamp.acquiredAt)}</span>
+                    </span>
+                  ) : (
+                    <span className="stamp-mark is-blank" />
+                  )}
+                  <span className="stamp-slot-name">
+                    {region.volume.replace(" ", "")} {region.name}
+                  </span>
+                  <span className="stamp-slot-state">{stamp ? "매거진 열기" : "미션 보기"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
+
+      {j.stamps.length > 0 && (
+        <section className="home-section" aria-labelledby="j-tickets">
+          <h2 id="j-tickets">스탬프 티켓</h2>
+          <ul className="ticket-list">
+            {j.stamps.map((stamp) => (
+              <li key={stamp.id}>
+                <StampTicket region={getRegion(stamp.regionId)} stamp={stamp} />
+              </li>
+            ))}
+          </ul>
+          {EXHIBITIONS.filter((e) => isExhibitionOpen(e, stampedRegionIds(j.stamps))).map((e) => (
+            <div className="journey-entry" key={e.id}>
+              <p className="journey-label">{e.label}</p>
+              <p className="journey-entry-title">{e.title}</p>
+              <p>{e.lead}</p>
+              <div className="ticket-actions">
+                <button type="button" className="button-primary is-small" aria-label={`${e.title} 기획전 입장하기`} onClick={() => openOverlay("seoullo", `exhibition:${e.id}`)}>
+                  입장하기
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="home-section" aria-labelledby="j-rec">
         <h2 id="j-rec">서울의 길에서 남긴 기록</h2>
@@ -105,16 +124,18 @@ export function Journey() {
               return (
                 <li key={r.id}>
                   <p className="foot-date">
-                    {day(r.createdAt)} {walk ? `${walk.number} ${walk.name}` : ""}
+                    {day(r.createdAt)} {walk ? walk.name : ""}
                   </p>
                   <p>{r.note}</p>
                   <p className="note">
-                    {r.location.status === "inside" ? `서울 ${r.location.district}` : describeLocation(r.location).title}
-                    {", "}
-                    {r.hasPhoto ? "사진 있음" : "글로 남김"}
-                    {", "}
-                    {r.report === "reported" ? "직접 신고함(자기 확인)" : "신고가 필요하지 않음"}
-                    {r.invitationId ? ", 초대장으로 바꿈" : ""}
+                    {[
+                      placeLabel(r.location),
+                      r.hasPhoto ? "사진 있음" : "글로 남김",
+                      walk?.reportable ? `${reportLabel(r.report)}(스스로 표시)` : "",
+                      r.stampId ? `${getRegion(r.regionId)?.name ?? ""} 스탬프를 받은 기록` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </p>
                   <button type="button" className="button-quiet is-small" onClick={() => removeRecord(r.id)}>
                     이 기록과 사진 지우기
@@ -124,7 +145,7 @@ export function Journey() {
             })}
           </ul>
         )}
-        <p className="note">기록을 지워도 이미 받은 초대장과 열린 지역은 그대로 남습니다.</p>
+        {finished.length > 0 && <p className="note">기록을 지워도 이미 받은 스탬프와 열린 이야기는 그대로 남습니다.</p>}
       </section>
 
       <section className="home-section" aria-labelledby="j-foot">
@@ -172,12 +193,12 @@ export function Journey() {
       <section className="home-section" aria-labelledby="j-data">
         <h2 id="j-data">기록의 보관과 삭제</h2>
         <p>
-          여기에 보이는 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 가는 것은 함께 걷는 동안의 이름·옷차림·자리(저장하지 않음)와, 직접 건넨 숲의 발견·책갈피·자물쇠·사진뿐입니다. 브라우저 데이터를 지우거나 기기를 바꾸면 기록과 초대장이
+          여기에 보이는 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 가는 것은 함께 걷는 동안의 이름·옷차림·자리(저장하지 않음)와, 직접 건넨 숲의 발견·책갈피·자물쇠·사진뿐입니다. 브라우저 데이터를 지우거나 기기를 바꾸면 기록과 스탬프가
           사라질 수 있습니다.
         </p>
         {confirming ? (
           <div className="result">
-            <p className="result-title">참여 기록, 사진, 초대장, 발자취, 남산에서의 기록과 이름이 모두 지워집니다. 되돌릴 수 없습니다.</p>
+            <p className="result-title">참여 기록, 사진, 스탬프, 발자취, 남산에서의 기록과 이름이 모두 지워집니다. 되돌릴 수 없습니다.</p>
             <div className="flow-actions">
               <button type="button" className="button-primary is-small" onClick={clearAll}>
                 모두 지우기

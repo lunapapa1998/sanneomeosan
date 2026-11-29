@@ -11,6 +11,7 @@ import { isTravelKind, SharedScreen } from "@/features/shared/SharedScreen";
 import { sharedContentOn } from "@/lib/travel";
 import { resumeTarget, SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
 import { useJournal } from "@/lib/journal";
+import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
 import { detectWebGL, isCoarsePointer, type WebGLStatus } from "@/lib/webgl";
 import { EntryScreen } from "./EntryScreen";
 import { Hud } from "./Hud";
@@ -91,6 +92,11 @@ export default function AppShell() {
     if (resume) game.openOverlay("seoullo", resume);
   }, []);
 
+  // 남산의 공간에 들어서면 다녀온 곳으로 적어 둔다(네 공간을 모두 다녀오면 열리는 장식에 쓴다).
+  useEffect(() => {
+    if (phase === "playing" && (NAMSAN_SPACE_IDS as readonly string[]).includes(spaceId)) useJournal.getState().markVisited(spaceId);
+  }, [phase, spaceId]);
+
   if (!env) return <div className="stage" aria-busy="true" />;
 
   const can3D = env.webgl === "ok" && !failure;
@@ -98,7 +104,7 @@ export default function AppShell() {
   const space = getSpaceModule(spaceId);
   const info = getSpaceInfo(spaceId);
 
-  // 남산탈출기·서울路·나의 서울路는 3D가 없어도 똑같이 쓸 수 있다.
+  // 남산탈출기·서울로·나의 서울로는 3D가 없어도 똑같이 쓸 수 있다.
   const bigScreen =
     overlay === "escape" ? (
       <EscapeFlow can3D={can3D} />

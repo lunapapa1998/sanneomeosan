@@ -8,7 +8,7 @@ export type Phase = "entry" | "playing";
 export type Quality = "high" | "low";
 /**
  * 3D 무대 위에 뜨는 큰 화면.
- * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울路 / journey 나의 서울路 / traveler 나의 여행자
+ * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울로 / journey 나의 서울로 / traveler 나의 여행자
  * shared 여행자들이 함께 남기는 것(overlayArg 에 종류: forest, bookmark, lock, postcard)
  */
 export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared";

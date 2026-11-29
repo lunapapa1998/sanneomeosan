@@ -246,7 +246,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
               </button>
               <button type="button" className="more-item" onClick={() => open("journey")}>
                 <span className="more-name">{BRAND.journey}</span>
-                <span className="more-note">받은 초대장과 남긴 기록</span>
+                <span className="more-note">모은 스탬프와 남긴 기록</span>
               </button>
               <button type="button" className="more-item" onClick={() => open("seoullo")}>
                 <span className="more-name">{BRAND.seoullo} 매거진</span>

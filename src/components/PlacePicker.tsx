@@ -11,8 +11,8 @@ export type PlaceChoice = { kind: "space"; id: SpaceId } | { kind: "region"; id:
 
 /**
  * 장소 고르기. 첫 화면과 "장소 이동"이 같은 모양을 쓴다.
- * 네 개의 공간은 조건 없이 고를 수 있다. 남산 너머의 지역은 잠겨 있어도 고를 수 있고,
- * 잠긴 지역을 고르면 남산탈출기로 이어진다.
+ * 네 개의 공간은 조건 없이 고를 수 있다. 남산 너머의 지역은 스탬프가 없어도 고를 수 있고,
+ * 고르면 그 지역의 소개와 미션으로 이어진다(처음에는 남산탈출기를 먼저 만난다).
  */
 export function PlacePicker({
   value,
@@ -24,7 +24,7 @@ export function PlacePicker({
 }: {
   value: PlaceChoice;
   onChange: (choice: PlaceChoice) => void;
-  /** 초대장으로 열린 지역. */
+  /** 스탬프를 받은 지역. */
   unlocked: string[];
   /** 지금 머무는 공간(장소 이동에서만). */
   current?: SpaceId | null;
@@ -68,7 +68,7 @@ export function PlacePicker({
                 <input type="radio" name={name} checked={on} onChange={() => onChange({ kind: "region", id: region.id })} />
                 <span className="region-card2-vol">{region.volume}</span>
                 <span className="region-card2-name">{region.pickerName ?? region.name}</span>
-                <span className="region-card2-state">{open ? "초대장으로 열림" : "잠겨 있어요"}</span>
+                <span className="region-card2-state">{open ? "스탬프 받음" : "소개와 미션 보기"}</span>
               </label>
             );
           })}

@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 /**
- * 나의 서울路: 방문자가 남긴 모든 기록.
- * 서버가 없으므로 이 기기의 브라우저에만 저장한다. 브라우저 데이터를 지우거나 기기를 바꾸면 사라진다.
+ * 나의 서울로: 방문자가 남긴 모든 기록.
+ * 개인 기록은 이 기기의 브라우저에만 저장한다. 브라우저 데이터를 지우거나 기기를 바꾸면 사라진다.
  * 시연용 기록은 실제 기록과 다른 저장 공간을 쓴다(주소에 ?demo=1).
  */
 
@@ -30,6 +30,8 @@ export interface Bookmark {
   author: string;
   sentence: string;
   memo: string;
+  /** 다른 여행자가 남긴 문장을 담아 온 것이면 그 여행자의 이름. 내가 쓴 문장에는 없다. */
+  from?: string;
 }
 
 export interface LoveLock {
@@ -49,7 +51,7 @@ export interface Companion {
   tip: string;
 }
 
-/** 서울路의 걸음 네 가지. */
+/** 길에서 발견한 것을 나누는 네 가지 유형. 스탬프의 종류가 아니다. */
 export type WalkType = "blocked" | "broken" | "narrow" | "together";
 
 export type LocationStatus =
@@ -72,9 +74,15 @@ export interface RecordLocation {
   /** 기기가 알려 준 오차 반경(m). */
   accuracy?: number;
   checkedAt?: string;
+  /** 위치 확인 대신(또는 함께) 직접 적은 곳. 동네 이름 정도만 적는다. */
+  label?: string;
 }
 
-export type ReportState = "pending" | "reported" | "not-needed";
+/**
+ * 신고 여부. 방문자가 스스로 표시한 값이다.
+ * pending 아직 고르지 않음 / reported 직접 신고했다고 확인함 / not-needed 신고가 필요하지 않음 / skipped 신고를 진행하지 않음
+ */
+export type ReportState = "pending" | "reported" | "not-needed" | "skipped";
 
 export interface SeoulloRecord {
   id: string;
@@ -91,24 +99,41 @@ export interface SeoulloRecord {
   report: ReportState;
   /** "실제로 현장에서 직접 확인했습니다"에 대한 자기 확인. */
   confirmed: boolean;
-  /** 이 기록으로 받은 초대장. 한 기록은 초대장 한 장에만 쓸 수 있다. */
-  invitationId: string | null;
+  /** 미션을 시작할 때 고른 지역. 기록을 마치면 이 지역의 스탬프로 이어진다. 10차 이전의 기록에는 없다(null). */
+  regionId: string | null;
+  /** 이 기록으로 받은 스탬프. 그 지역의 스탬프를 이미 가졌다면 기록만 남고 null이다. */
+  stampId: string | null;
   /** 작성 중인 단계(외부 앱에 다녀와도 이어서 하기 위함). */
   step: number;
   /** 작성을 마친 기록인지. */
   done: boolean;
 }
 
-export interface Invitation {
+/**
+ * 지역 스탬프. 그 지역의 이야기를 만나기 위해 나의 일상에서 발견하고 실천했다는 기록이다.
+ * 그 지역에 다녀왔다는 인증이 아니다. 지역마다 한 번만 받는다. 이 기기에만 저장한다.
+ */
+export interface Stamp {
   id: string;
   regionId: string;
-  issuedAt: string;
+  acquiredAt: string;
   recordId: string;
   walk: WalkType;
+  /** 발견한 곳(기록에 남은 자치구나 직접 적은 곳). 없으면 빈 글자. */
   district: string;
 }
 
-/** 서울路의 발자취: 발행된 장소에 남기는 방문 경험과 접근성 메모. 이 기기에만 저장되고 공개되지 않는다. */
+/** 10차 이전의 초대장. 저장된 것을 스탬프로 옮길 때만 쓴다. */
+interface LegacyInvitation {
+  id?: string;
+  regionId?: string;
+  issuedAt?: string;
+  recordId?: string;
+  walk?: WalkType;
+  district?: string;
+}
+
+/** 서울로의 발자취: 발행된 장소에 남기는 방문 경험과 접근성 메모. 이 기기에만 저장되고 공개되지 않는다. */
 export interface Footprint {
   id: string;
   placeId: string;
@@ -141,12 +166,14 @@ export interface JournalData {
   companion: Companion | null;
   /** 남산탈출기 도입부를 본 적이 있는지. */
   escapeSeen: boolean;
-  /** 가고 싶다고 고른 남산 너머의 지역. 참여를 마치면 이 지역의 초대장으로 이어진다. */
+  /** 가고 싶다고 고른 남산 너머의 지역. 미션을 시작할 때 이 지역이 먼저 골라져 있다. */
   destination: string | null;
   /** 가상 튜토리얼에서 발견한 것들. 실제 참여로 치지 않는다. */
   tutorialFound: string[];
   records: SeoulloRecord[];
-  invitations: Invitation[];
+  stamps: Stamp[];
+  /** 다녀온 온라인 남산의 공간들(공간 이름표). 남산의 네 공간을 모두 다녀오면 열리는 장식에 쓴다. */
+  visited: string[];
   footprints: Footprint[];
 }
 
@@ -160,7 +187,8 @@ const EMPTY: JournalData = {
   destination: null,
   tutorialFound: [],
   records: [],
-  invitations: [],
+  stamps: [],
+  visited: [],
   footprints: [],
 };
 
@@ -170,6 +198,10 @@ const KEYS: Record<JournalMode, string> = {
   demo: "sanneomeosan:v1:demo-journal",
 };
 export const JOURNAL_KEYS = KEYS;
+/** 저장 형식의 판. 2부터 초대장 대신 스탬프를 쓴다. */
+const SCHEMA = 2;
+/** 스탬프로 옮기기 직전의 원본을 한 번 보관해 두는 곳(같은 기기 안). */
+export const backupKey = (mode: JournalMode) => `${KEYS[mode]}:before-stamps`;
 
 export const LIMITS = { title: 60, author: 40, sentence: 300, memo: 200, name: 12, message: 80, note: 300, alt: 300 };
 
@@ -181,21 +213,68 @@ function list<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value.filter((v) => v && typeof v === "object") as T[]) : [];
 }
 
+const WALK_TYPES: WalkType[] = ["blocked", "broken", "narrow", "together"];
+
+/**
+ * 스탬프를 지역마다 하나로 간추린다. 같은 지역이 여러 번 있으면 가장 먼저 받은 것을 남긴다.
+ * 몇 번을 돌려도 결과가 같으므로, 옮기는 일이 되풀이되어도 스탬프가 늘지 않는다.
+ */
+export function mergeStamps(...groups: Stamp[][]): Stamp[] {
+  const byRegion = new Map<string, Stamp>();
+  for (const stamp of groups.flat()) {
+    if (!stamp || typeof stamp.regionId !== "string" || !stamp.regionId || typeof stamp.acquiredAt !== "string") continue;
+    const kept = byRegion.get(stamp.regionId);
+    if (!kept || stamp.acquiredAt < kept.acquiredAt) byRegion.set(stamp.regionId, stamp);
+  }
+  return [...byRegion.values()].sort((a, b) => a.acquiredAt.localeCompare(b.acquiredAt));
+}
+
+/** 예전 초대장 한 장을 스탬프로 옮긴다. 지역이 적혀 있지 않은 것은 옮기지 않는다(지역을 지어내지 않는다). */
+function stampFromInvitation(inv: LegacyInvitation): Stamp | null {
+  if (typeof inv.regionId !== "string" || !inv.regionId) return null;
+  return {
+    id: typeof inv.id === "string" && inv.id ? inv.id : `stamp-${inv.regionId}`,
+    regionId: inv.regionId,
+    acquiredAt: typeof inv.issuedAt === "string" && inv.issuedAt ? inv.issuedAt : new Date(0).toISOString(),
+    recordId: typeof inv.recordId === "string" ? inv.recordId : "",
+    walk: WALK_TYPES.includes(inv.walk as WalkType) ? (inv.walk as WalkType) : "together",
+    district: typeof inv.district === "string" ? inv.district : "",
+  };
+}
+
 function sanitize(raw: unknown): JournalData {
   if (!raw || typeof raw !== "object") return { ...EMPTY };
   const r = raw as Record<string, unknown>;
   const companion = r.companion as Companion | null | undefined;
+  const moved = list<LegacyInvitation>(r.invitations)
+    .map(stampFromInvitation)
+    .filter((s): s is Stamp => !!s);
+  const stamps = mergeStamps(list<Stamp>(r.stamps), moved);
+  const meditations = list<MeditationLog>(r.meditations);
+  const studies = list<StudyLog>(r.studies);
+  const bookmarks = list<Bookmark>(r.bookmarks);
+  const locks = list<LoveLock>(r.locks);
+  // 다녀온 공간의 기록은 10차에 생겼다. 그 전의 방문은 남아 있는 활동 기록으로 알 수 있는 만큼만 채운다.
+  const visited = Array.isArray(r.visited)
+    ? r.visited.filter((v): v is string => typeof v === "string")
+    : [meditations.length > 0 ? "dullegil" : "", studies.length + bookmarks.length > 0 ? "library" : "", locks.length > 0 ? "summit" : ""].filter(Boolean);
+  const records = list<SeoulloRecord & { invitationId?: string | null }>(r.records).map((rec) => {
+    const { invitationId, ...rest } = rec;
+    const stampId = rest.stampId ?? invitationId ?? null;
+    return { ...rest, stampId, regionId: rest.regionId ?? stamps.find((s) => s.recordId === rest.id)?.regionId ?? null } as SeoulloRecord;
+  });
   return {
-    meditations: list<MeditationLog>(r.meditations),
-    studies: list<StudyLog>(r.studies),
-    bookmarks: list<Bookmark>(r.bookmarks),
-    locks: list<LoveLock>(r.locks),
+    meditations,
+    studies,
+    bookmarks,
+    locks,
     companion: companion && (companion.type === "cane" || companion.type === "dog") ? companion : null,
     escapeSeen: r.escapeSeen === true,
     destination: typeof r.destination === "string" ? r.destination : null,
     tutorialFound: Array.isArray(r.tutorialFound) ? r.tutorialFound.filter((v): v is string => typeof v === "string") : [],
-    records: list<SeoulloRecord>(r.records),
-    invitations: list<Invitation>(r.invitations),
+    records,
+    stamps,
+    visited: [...new Set(visited)],
     footprints: list<Footprint>(r.footprints),
   };
 }
@@ -208,21 +287,33 @@ export function newId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${random}`;
 }
 
-function read(mode: JournalMode): JournalData {
-  try {
-    const text = window.localStorage.getItem(KEYS[mode]);
-    return text ? sanitize(JSON.parse(text)) : { ...EMPTY };
-  } catch {
-    return { ...EMPTY };
-  }
-}
-
 function write(mode: JournalMode, data: JournalData): boolean {
   try {
-    window.localStorage.setItem(KEYS[mode], JSON.stringify(data));
+    window.localStorage.setItem(KEYS[mode], JSON.stringify({ schema: SCHEMA, ...data }));
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * 저장된 기록을 읽는다. 10차 이전의 형식(초대장)이면 이때 한 번 스탬프로 옮겨 다시 저장한다.
+ * 옮기기 전의 원본은 같은 기기에 따로 보관해 둔다. 옮기는 계산은 되풀이해도 결과가 같다.
+ */
+function read(mode: JournalMode): JournalData {
+  try {
+    const text = window.localStorage.getItem(KEYS[mode]);
+    if (!text) return { ...EMPTY };
+    const raw = JSON.parse(text) as Record<string, unknown> | null;
+    const data = sanitize(raw);
+    const old = !!raw && typeof raw === "object" && !(typeof raw.schema === "number" && raw.schema >= SCHEMA);
+    if (old) {
+      if (window.localStorage.getItem(backupKey(mode)) === null) window.localStorage.setItem(backupKey(mode), text);
+      write(mode, data);
+    }
+    return data;
+  } catch {
+    return { ...EMPTY };
   }
 }
 
@@ -243,11 +334,14 @@ interface JournalState extends JournalData {
   setDestination: (regionId: string | null) => void;
   markTutorialFound: (id: string) => void;
 
-  /** 새 기록을 시작하거나, 쓰던 기록이 있으면 그것을 돌려준다. */
-  beginRecord: () => SeoulloRecord;
+  /** 새 기록을 시작하거나, 쓰던 기록이 있으면 그것을 돌려준다. 지역을 주면 그 지역을 향한 기록이 된다. */
+  beginRecord: (regionId?: string | null) => SeoulloRecord;
   updateRecord: (id: string, patch: Partial<SeoulloRecord>) => void;
   removeRecord: (id: string) => void;
-  addInvitation: (invitation: Invitation) => void;
+  /** 스탬프를 받는다. 그 지역의 스탬프가 이미 있으면 아무것도 하지 않고 false를 돌려준다. */
+  addStamp: (stamp: Stamp) => boolean;
+  /** 온라인 남산의 공간에 다녀왔음을 적는다. */
+  markVisited: (spaceId: string) => void;
 
   /** 발자취를 새로 남기거나(id 없음) 고친다(id 있음). */
   saveFootprint: (input: FootprintInput, id?: string) => Footprint;
@@ -268,7 +362,8 @@ function pick(state: JournalState): JournalData {
     destination: state.destination,
     tutorialFound: state.tutorialFound,
     records: state.records,
-    invitations: state.invitations,
+    stamps: state.stamps,
+    visited: state.visited,
     footprints: state.footprints,
   };
 }
@@ -343,9 +438,17 @@ export const useJournal = create<JournalState>((set, get) => {
       if (!get().tutorialFound.includes(id)) commit({ tutorialFound: [...get().tutorialFound, id] });
     },
 
-    beginRecord: () => {
+    beginRecord: (regionId) => {
       const open = get().records.find((r) => !r.done);
-      if (open) return open;
+      if (open) {
+        // 쓰던 기록이 있으면 이어 쓴다. 다른 지역에서 다시 시작했다면 향하는 지역만 바꾼다.
+        if (regionId && open.regionId !== regionId) {
+          const next = { ...open, regionId };
+          commit({ records: get().records.map((r) => (r.id === open.id ? next : r)) });
+          return next;
+        }
+        return open;
+      }
       const record: SeoulloRecord = {
         id: newId("rec"),
         createdAt: new Date().toISOString(),
@@ -356,7 +459,8 @@ export const useJournal = create<JournalState>((set, get) => {
         location: { status: "none" },
         report: "pending",
         confirmed: false,
-        invitationId: null,
+        regionId: regionId ?? null,
+        stampId: null,
         step: 0,
         done: false,
       };
@@ -367,14 +471,20 @@ export const useJournal = create<JournalState>((set, get) => {
       commit({ records: get().records.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
     },
     removeRecord: (id) => {
-      // 이미 받은 초대장은 기록을 지워도 남는다(해금한 지역은 다시 잠그지 않는다).
+      // 이미 받은 스탬프는 기록을 지워도 남는다(열린 지역은 다시 잠그지 않는다).
       commit({ records: get().records.filter((r) => r.id !== id) });
     },
-    addInvitation: (invitation) => {
+    addStamp: (stamp) => {
+      if (get().stamps.some((s) => s.regionId === stamp.regionId)) return false;
       commit({
-        invitations: [...get().invitations, invitation],
-        records: get().records.map((r) => (r.id === invitation.recordId ? { ...r, invitationId: invitation.id } : r)),
+        stamps: mergeStamps(get().stamps, [stamp]),
+        records: get().records.map((r) => (r.id === stamp.recordId ? { ...r, stampId: stamp.id } : r)),
       });
+      return true;
+    },
+    markVisited: (spaceId) => {
+      if (!get().loaded || get().visited.includes(spaceId)) return;
+      commit({ visited: [...get().visited, spaceId] });
     },
 
     saveFootprint: (input, id) => {
@@ -401,6 +511,7 @@ export const useJournal = create<JournalState>((set, get) => {
     clearAll: () => {
       try {
         window.localStorage.removeItem(KEYS[get().mode]);
+        window.localStorage.removeItem(backupKey(get().mode));
       } catch {
         // 저장소를 쓸 수 없는 환경이면 메모리 안의 값만 비운다.
       }

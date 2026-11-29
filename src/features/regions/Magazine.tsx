@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { BRAND, shareRegionTitle } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal, type Footprint, type FootprintInput } from "@/lib/journal";
 import {
@@ -21,8 +21,8 @@ import {
   type Place,
   type Region,
 } from "./content";
-import { unlockedRegionIds } from "@/features/seoullo/policy";
-import { ShareButton } from "@/features/seoullo/ShareButton";
+import { stampedRegionIds } from "@/features/seoullo/policy";
+import { stampDay } from "@/features/seoullo/Ticket";
 
 function toneStyle(region: Region | undefined): CSSProperties {
   const { tone, ink, mix } = toneOf(region);
@@ -59,12 +59,34 @@ function Picture({ place, region, variant }: { place: Place; region: Region | un
   );
 }
 
-/** 지역 한 호의 표지와 차례. 장소의 이름과 방문 정보는 누구에게나 보이고, 에디터의 글은 초대장이 있어야 열린다. */
-export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId: string; onOpenPlace: (id: string) => void; onParticipate: () => void }) {
+/**
+ * 미션 안내. 그 지역의 이야기를 만나려면 무엇을 하면 되는지 한 번에 알려 준다.
+ * 고른 지역에 갈 필요가 없다는 것이 가장 중요한 안내다.
+ */
+function MissionCard({ region, onParticipate }: { region: Region; onParticipate: (regionId: string) => void }) {
+  return (
+    <div className="mag-gate">
+      <p className="mag-gate-title">{region.name}의 이야기를 만나는 미션</p>
+      <p>
+        {region.name}에 가지 않아도 됩니다. 집 앞, 출퇴근길, 산책길처럼 내가 다니는 길을 살펴보고 발견한 것을 기록하면 {region.name} 스탬프를 받습니다. 스탬프를
+        받으면 에디터의 이야기와 EDITOR’S PICK이 열립니다.
+      </p>
+      <button type="button" className="button-primary is-small" onClick={() => onParticipate(region.id)}>
+        미션 시작하기
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 지역 한 호의 표지와 차례. 지역의 소개, 장소의 이름과 방문 정보는 누구에게나 보이는 미리보기다.
+ * 에디터의 이야기는 그 지역의 스탬프를 받으면 열린다.
+ */
+export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId: string; onOpenPlace: (id: string) => void; onParticipate: (regionId: string) => void }) {
   const region = getRegion(regionId);
-  const invitations = useJournal((s) => s.invitations);
+  const stamps = useJournal((s) => s.stamps);
   if (!region) return <p>지역을 찾을 수 없습니다.</p>;
-  const unlocked = unlockedRegionIds(invitations).includes(region.id);
+  const stamp = stamps.find((s) => s.regionId === region.id);
   const places = placesOf(region);
 
   if (region.status !== "published") {
@@ -77,7 +99,7 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
           </h2>
           <p className="issue-title">{region.title}</p>
         </header>
-        <p>아직 발행되지 않은 지역입니다. 발행 전에는 참여 기록으로 미리 열 수 없습니다.</p>
+        <p>아직 발행되지 않은 지역입니다. 발행되면 이곳에서 미션과 스탬프가 열립니다.</p>
         <h3 className="mag-label">소개할 예정인 곳</h3>
         <ul className="plain">
           {places.map((p) => (
@@ -110,14 +132,13 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
         </div>
       )}
 
-      {!unlocked && (
-        <div className="mag-gate">
-          <p className="mag-gate-title">{BRAND.beforeCopy}</p>
-          <p>장소의 이름과 방문 정보는 누구나 볼 수 있습니다. 에디터의 소개와 추천(EDITOR’S PICK)은 {BRAND.invitation}이 있으면 열립니다.</p>
-          <button type="button" className="button-primary is-small" onClick={onParticipate}>
-            {BRAND.sight} 시작하기
-          </button>
-        </div>
+      {stamp ? (
+        <p className="mag-stamped">
+          <span className="mag-stamped-mark" aria-hidden="true" />
+          {region.name} 스탬프를 받았어요({stampDay(stamp.acquiredAt)}). 에디터의 이야기가 모두 열려 있습니다.
+        </p>
+      ) : (
+        <MissionCard region={region} onParticipate={onParticipate} />
       )}
 
       <h3 className="mag-label">이번 호의 장소</h3>
@@ -137,24 +158,8 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
         ))}
       </ol>
 
-      <Handover region={region} />
       {EDITORIAL_NOTE && <p className="note mag-editorial">{EDITORIAL_NOTE}</p>}
     </div>
-  );
-}
-
-/** 서울路 건네기: 이 지역의 미리보기 링크를 다른 사람에게 건넨다. */
-function Handover({ region }: { region: Region }) {
-  return (
-    <section className="handover" aria-labelledby={`handover-${region.id}`}>
-      <h3 id={`handover-${region.id}`}>{BRAND.share}</h3>
-      <p className="handover-line">
-        <strong>{shareRegionTitle(region.name)}</strong>
-        {BRAND.shareRegionLine}
-      </p>
-      <ShareButton path={`/share/${region.id}`} title={shareRegionTitle(region.name)} text={BRAND.shareRegionLine} />
-      <p className="note">건네는 것은 미리보기 링크입니다. 받은 사람의 초대장은 그 사람이 서울의 길에서 직접 받습니다.</p>
-    </section>
   );
 }
 
@@ -203,7 +208,7 @@ function emptyFootprint(placeId: string): FootprintInput {
   };
 }
 
-/** 서울路의 발자취: 방문 경험과 접근성 메모. 자발적으로 남기는 개인 기록이며 초대장의 조건이 아니다. */
+/** 서울로의 발자취: 방문 경험과 접근성 메모. 자발적으로 남기는 개인 기록이며 스탬프의 조건이 아니다. */
 export function Footprints({ place }: { place: Place }) {
   const mine = useJournal((s) => s.footprints).filter((f) => f.placeId === place.id);
   const saveFootprint = useJournal((s) => s.saveFootprint);
@@ -229,8 +234,7 @@ export function Footprints({ place }: { place: Place }) {
         {BRAND.footprintLines[0]} {BRAND.footprintLines[1]}
       </p>
       <p className="note">
-        다녀온 경험과 접근성에 대한 메모를 남길 수 있습니다. 쓰고 싶은 칸만 채우면 됩니다. 지금은 이 기기에만 저장되며 다른 사람에게 공개되지
-        않습니다. 남기지 않아도 초대장과 매거진 이용에는 아무 영향이 없습니다.
+        다녀온 경험과 접근성에 대한 메모를 남길 수 있습니다. 쓰고 싶은 칸만 채우면 됩니다. 이 기기에만 저장되며 다른 사람에게 공개되지 않습니다.
       </p>
 
       {mine.length === 0 && !editing && <p>아직 남긴 발자취가 없습니다.</p>}
@@ -297,13 +301,13 @@ export function Footprints({ place }: { place: Place }) {
   );
 }
 
-/** 장소 상세: 대표 사진, 에디터 소개, 추천 경험, 방문 정보, 접근성 정보, 발자취, 건네기. */
-export function PlaceView({ placeId, onParticipate }: { placeId: string; onParticipate: () => void }) {
+/** 장소 상세: 대표 사진, 에디터 소개, EDITOR'S PICK, 방문 정보, 접근성 정보, 발자취. */
+export function PlaceView({ placeId, onParticipate }: { placeId: string; onParticipate: (regionId: string) => void }) {
   const place = getPlace(placeId);
-  const invitations = useJournal((s) => s.invitations);
+  const stamps = useJournal((s) => s.stamps);
   if (!place) return <p>장소를 찾을 수 없습니다.</p>;
   const region = regionOfPlace(place.id);
-  const unlocked = !!region && unlockedRegionIds(invitations).includes(region.id);
+  const unlocked = !!region && stampedRegionIds(stamps).includes(region.id);
 
   return (
     <article className="mag" style={toneStyle(region)}>
@@ -335,14 +339,10 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
               </aside>
             )}
           </>
+        ) : region ? (
+          <MissionCard region={region} onParticipate={onParticipate} />
         ) : (
-          <div className="mag-gate">
-            <p className="mag-gate-title">{BRAND.invitation}이 있으면 열립니다.</p>
-            <p>에디터의 소개와 추천(EDITOR’S PICK)은 서울의 길에서 직접 발견한 것을 기록하고 받는 초대장으로 열립니다.</p>
-            <button type="button" className="button-primary is-small" onClick={onParticipate}>
-              {BRAND.sight} 시작하기
-            </button>
-          </div>
+          <p className="pending">에디터 원고를 준비하고 있습니다.</p>
         )}
       </section>
 
@@ -386,18 +386,16 @@ export function PlaceView({ placeId, onParticipate }: { placeId: string; onParti
       </section>
 
       <Footprints place={place} />
-
-      {region && <Handover region={region} />}
     </article>
   );
 }
 
 /** 에디터 기획전: 여러 지역의 장소를 하루의 여정으로 잇는 시간순 여행 저널. 장소의 내용은 장소 데이터를 그대로 쓴다. */
-export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { exhibitionId: string; onOpenPlace: (id: string) => void; onParticipate: () => void }) {
+export function ExhibitionView({ exhibitionId, onOpenPlace, onOpenRegion }: { exhibitionId: string; onOpenPlace: (id: string) => void; onOpenRegion: (regionId: string) => void }) {
   const exhibition = getExhibition(exhibitionId);
-  const invitations = useJournal((s) => s.invitations);
+  const stamps = useJournal((s) => s.stamps);
   if (!exhibition) return <p>기획전을 찾을 수 없습니다.</p>;
-  const unlocked = unlockedRegionIds(invitations);
+  const unlocked = stampedRegionIds(stamps);
   const open = isExhibitionOpen(exhibition, unlocked);
   const needed = exhibition.requiresRegionIds.map((id) => getRegion(id)).filter((r) => !!r);
 
@@ -416,18 +414,24 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
 
       {!open ? (
         <div className="mag-gate">
-          <p className="mag-gate-title">{needed.map((r) => r.name).join("과 ")}의 초대장을 모두 받으면 자동으로 열립니다.</p>
+          <p className="mag-gate-title">{needed.map((r) => r.name).join("과 ")}의 스탬프를 모두 받으면 자동으로 열립니다.</p>
           <ul className="plain">
             {needed.map((r) => (
               <li key={r.id}>
-                {r.name}: {unlocked.includes(r.id) ? "초대장 있음" : "초대장 없음"}
+                {r.name}: {unlocked.includes(r.id) ? "스탬프 받음" : "아직 받지 않음"}
               </li>
             ))}
           </ul>
-          <p>이 기획전을 위한 별도의 참여는 필요하지 않습니다.</p>
-          <button type="button" className="button-primary is-small" onClick={onParticipate}>
-            {BRAND.sight} 시작하기
-          </button>
+          <p>이 기획전을 위한 별도의 미션은 없습니다.</p>
+          <div className="flow-actions">
+            {needed
+              .filter((r) => !unlocked.includes(r.id))
+              .map((r) => (
+                <button key={r.id} type="button" className="button-primary is-small" onClick={() => onOpenRegion(r.id)}>
+                  {r.name} 미션 보기
+                </button>
+              ))}
+          </div>
         </div>
       ) : (
         <>
@@ -452,7 +456,6 @@ export function ExhibitionView({ exhibitionId, onOpenPlace, onParticipate }: { e
             })}
           </ol>
           <p className="journey-closing">{exhibition.closing}</p>
-          <ShareButton path="/share/journey" title={exhibition.closing} text={`${exhibition.label} ${exhibition.title}. ${exhibition.lead}`} />
           <p className="note">{exhibition.scheduleNote ?? "표시된 시간은 에디터가 추천하는 여행 일정이며, 실제 영업시간을 뜻하지 않습니다. 방문 전에 각 장소의 안내를 확인해 주세요."}</p>
         </>
       )}
@@ -481,8 +484,8 @@ function EssayFigure({ photo, eager }: { photo: EssayPhoto; eager?: boolean }) {
 }
 
 /**
- * 서울路 오리지널 화보. 사진과 여백, 글자만으로 엮는다.
- * 누구나 볼 수 있고, 초대장이나 참여를 요구하지 않는다. 사진은 정적 자산이라 서버와 무관하다.
+ * 서울로 오리지널 화보. 사진과 여백, 글자만으로 엮는다.
+ * 누구나 볼 수 있고, 스탬프나 참여를 요구하지 않는다. 사진은 정적 자산이라 서버와 무관하다.
  */
 export function EssayView({ essayId }: { essayId: string }) {
   const essay = getEssay(essayId);

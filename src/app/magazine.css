@@ -1,6 +1,6 @@
 /*
- * 서울路: 매거진, 초대장 티켓, 나의 서울路, 건네기.
- * 기획자가 확정한 브랜드 색만 쓴다. 산넘어산 #345443, 선넘어선 #B7A7D8, 서울路 #91C3E7, 아이보리 #F4F0E7, 흰색.
+ * 서울로: 매거진, 초대장 티켓, 나의 서울로, 건네기.
+ * 기획자가 확정한 브랜드 색만 쓴다. 산넘어산 #345443, 선넘어선 #B7A7D8, 서울로 #91C3E7, 아이보리 #F4F0E7, 흰색.
  * 독립 잡지처럼: 사진과 여백이 주인공이고, 선은 가늘게, 그림자와 둥근 카드는 쓰지 않는다.
  * 제목은 명조(Noto Serif KR), 본문은 고딕(Noto Sans KR). 두 글꼴 모두 한자 路가 들어 있다.
  */
@@ -64,7 +64,7 @@ a.button-quiet {
   color: var(--ink);
 }
 
-/* 서울路 건네기: 서울路의 색. */
+/* 서울로 건네기: 서울로의 색. */
 .button-share {
   min-height: 3rem;
   padding: 0.7rem 1.5rem;
@@ -92,7 +92,7 @@ a.button-quiet {
   justify-items: start;
 }
 
-/* ---------- 서울路 첫 화면의 매거진 차례 ---------- */
+/* ---------- 서울로 첫 화면의 매거진 차례 ---------- */
 .page.is-cover .region-list {
   display: block;
   margin: 1.2rem 0 0;
@@ -445,7 +445,7 @@ a.button-quiet {
   margin-top: 0.9rem;
 }
 
-/* 서울路 건네기 */
+/* 서울로 건네기 */
 .handover {
   margin: 3.2rem calc(var(--edge) * -1) 0;
   padding: 1.7rem var(--edge) 1.9rem;
@@ -629,6 +629,7 @@ a.button-quiet {
 }
 
 .ticket-main {
+  position: relative;
   display: grid;
   place-items: center;
   height: 100%;
@@ -642,11 +643,142 @@ a.button-quiet {
   height: auto;
 }
 
+/* 티켓 왼쪽 위의 브랜드 이름. 새 로고 원본이 오기 전까지는 글자로 적는다. */
 .page .ticket .ticket-word {
+  position: absolute;
+  top: 9%;
+  left: 11%;
   margin: 0;
-  font-family: var(--font-round), var(--body);
-  font-size: 1.3rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(0.82rem, 3.4vw, 1rem);
+  line-height: 1;
   color: var(--san);
+}
+
+/* 지역 스탬프의 도장: 지역 색으로 꽉 찬 둥근 도장에 지역 이름과 받은 날. 살짝 기울여 찍힌 느낌을 준다. */
+.stamp-mark {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.15em;
+  width: min(62%, 8.2rem);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--tone, var(--san));
+  box-shadow: inset 0 0 0 0.22em var(--tone, var(--san)), inset 0 0 0 0.32em var(--tone-ink, var(--ivory));
+  color: var(--tone-ink, var(--ivory));
+  text-align: center;
+  transform: rotate(-8deg);
+  container-type: inline-size;
+}
+
+.page .stamp-mark .stamp-mark-name,
+.stamp-mark-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22cqw;
+  line-height: 1.1;
+}
+
+.page .stamp-mark .stamp-mark-day,
+.stamp-mark-day {
+  font-size: 10.5cqw;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+/* 아직 받지 않은 자리: 빈 점선 원만 남긴다. */
+.stamp-mark.is-blank {
+  background: none;
+  box-shadow: none;
+  border: 2px dashed color-mix(in srgb, var(--san) 45%, transparent);
+  transform: none;
+}
+
+.ticket.is-empty {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--ivory) 70%, transparent);
+}
+
+.ticket.is-empty::before,
+.ticket.is-empty::after {
+  display: none;
+}
+
+.page .stamp-got {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+/* 나의 스탬프북: 지역마다 도장 자리 하나. */
+.stamp-book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stamp-slot {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 1rem 0.6rem 0.9rem;
+  border: 1.5px solid color-mix(in srgb, var(--san) 22%, transparent);
+  border-radius: 1rem;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stamp-slot .stamp-mark {
+  width: 6.2rem;
+}
+
+.stamp-slot-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.stamp-slot-state {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.stamp-slot:hover {
+  border-color: var(--san);
+}
+
+.stamp-slot:focus-visible {
+  outline: 3px solid var(--san);
+  outline-offset: 2px;
+}
+
+/* 매거진에서 스탬프를 받은 지역임을 알리는 한 줄. */
+.page .mag-stamped {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.4rem 0;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--tone, var(--san)) 16%, var(--ivory));
+  font-size: 0.95rem;
+}
+
+.mag-stamped-mark {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--tone, var(--san));
+  box-shadow: inset 0 0 0 2px var(--tone, var(--san)), inset 0 0 0 3.5px var(--tone-ink, var(--ivory));
 }
 
 .ticket-stub {
@@ -853,7 +985,7 @@ a.button-quiet {
   }
 }
 
-/* ---------- 나의 서울路의 기록 목록: 둥근 카드 대신 가는 선 ---------- */
+/* ---------- 나의 서울로의 기록 목록: 둥근 카드 대신 가는 선 ---------- */
 .page.is-cover .foot-list {
   gap: 0;
   border-top: 1px solid var(--line);
@@ -1062,7 +1194,7 @@ a.button-quiet {
   word-break: keep-all;
 }
 
-/* ---------- 서울路 오리지널 화보: 차례의 한 줄 ---------- */
+/* ---------- 서울로 오리지널 화보: 차례의 한 줄 ---------- */
 .original-card {
   display: grid;
   grid-template-columns: 5.4rem minmax(0, 1fr);
@@ -1103,7 +1235,7 @@ a.button-quiet {
   text-decoration-thickness: 1px;
 }
 
-/* ---------- 서울路 오리지널 화보: 본문 ----------
+/* ---------- 서울로 오리지널 화보: 본문 ----------
    사진이 주인공이다. 사진은 자르지 않고 원본 비율 그대로 두며, 글은 사진 사이의 여백에 놓는다. */
 .essay-head {
   padding: 1.2rem 0 2.4rem;

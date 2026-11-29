@@ -122,12 +122,12 @@ test("남산에서 남산 너머의 길로 공간을 옮겨도 3D 화면이 이�
   expect(errors).toEqual([]);
 });
 
-test("가상 튜토리얼을 모두 마쳐도 초대장이나 지역이 열리지 않는다", async ({ page }) => {
+test("가상 튜토리얼을 모두 마쳐도 스탬프가 찍히거나 지역이 열리지 않는다", async ({ page }) => {
   for (const [anchor, title] of [
-    ["blocked", "걸음 01 끊어진 길"],
-    ["broken", "걸음 02 이어지지 않는 길"],
-    ["narrow", "걸음 03 좁아진 길"],
-    ["together", "걸음 04 함께 걷는 길"],
+    ["blocked", "01 끊어진 길"],
+    ["broken", "02 이어지지 않는 길"],
+    ["narrow", "03 좁아진 길"],
+    ["together", "04 함께 걷는 길"],
   ]) {
     await openSpace(page, "beyond", `&spawn=${anchor}`);
     await hold(page, "KeyW", 500);
@@ -136,11 +136,11 @@ test("가상 튜토리얼을 모두 마쳐도 초대장이나 지역이 열리�
   }
   await page.getByRole("button", { name: "계속 걷기" }).click();
   await expect(page.getByText(/실제 신고가 접수되거나 도시의 문제가 해결된 것이 아니며/)).toBeVisible();
-  await page.getByRole("button", { name: "서울路 열기" }).click();
+  await page.getByRole("button", { name: "서울로 열기" }).click();
 
-  await expect(page.getByRole("button", { name: /후암동.*초대장이 있으면/ })).toBeVisible();
-  const saved = await readStore<{ tutorialFound: string[]; invitations: unknown[]; records: unknown[] }>(page, KEYS.journal);
+  await expect(page.locator(".region-card", { hasText: "VOL. 01" })).toContainText("소개 보기와 미션 확인");
+  const saved = await readStore<{ tutorialFound: string[]; stamps: unknown[]; records: unknown[] }>(page, KEYS.journal);
   expect(saved?.tutorialFound).toHaveLength(4);
-  expect(saved?.invitations).toHaveLength(0);
+  expect(saved?.stamps).toHaveLength(0);
   expect(saved?.records).toHaveLength(0);
 });

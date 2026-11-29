@@ -10,7 +10,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { ensureSession, getSupabase } from "@/lib/supabase";
-import { HATS, OUTFITS, type EyeStage, type HatId, type OutfitId } from "@/lib/traveler";
+import { HATS, heartColor, OUTFITS, type EyeStage, type HatId, type OutfitId } from "@/lib/traveler";
 import { NICKNAME_MAX } from "@/lib/profile";
 import { live } from "./store";
 import type { SpaceId } from "./types";
@@ -31,6 +31,8 @@ export interface Me {
   outfit: OutfitId;
   hat: HatId | null;
   eyes: EyeStage;
+  /** 티셔츠 하트의 색(#RRGGBB). */
+  heart: string;
 }
 
 export interface Peer {
@@ -40,6 +42,9 @@ export interface Peer {
   outfit: string;
   hat: HatId | null;
   eyes: EyeStage;
+  heart: string;
+  /** 티셔츠에 적힌 지역 이름. 옷에서 정해진다. */
+  word: string;
 }
 
 /** 다른 여행자가 마지막으로 알려 준 자리. 매 프레임 읽으므로 React 바깥에 둔다. */
@@ -85,7 +90,7 @@ function toPeer(id: string, raw: unknown): Peer | null {
   const outfit = OUTFITS.find((o) => o.id === r.o) ?? OUTFITS[0];
   const hat = HATS.find((h) => h.id === r.h)?.id ?? null;
   const eyes = r.e === 1 || r.e === 2 ? r.e : 0;
-  return { id, nickname: nickname || "여행자", outfit: outfit.hex, hat, eyes };
+  return { id, nickname: nickname || "여행자", outfit: outfit.hex, hat, eyes, heart: heartColor(r.c), word: outfit.word };
 }
 
 function readPresence(room: RealtimeChannel): void {
@@ -146,7 +151,7 @@ function sendSpot(): void {
 
 function trackMe(room: RealtimeChannel): void {
   if (!me) return;
-  void room.track({ n: me.nickname, o: me.outfit, h: me.hat, e: me.eyes });
+  void room.track({ n: me.nickname, o: me.outfit, h: me.hat, e: me.eyes, c: me.heart });
 }
 
 /** 공간에 들어설 때 부른다. 이미 다른 방에 있으면 그 연결을 먼저 정리한다. */

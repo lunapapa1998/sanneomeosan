@@ -127,7 +127,7 @@ test("더보기에서 조작법을 보고, 소리를 끌 수 있다", async ({ p
   await page.getByRole("button", { name: "더보기" }).click();
   const more = page.getByRole("dialog", { name: "더보기" });
   await expect(more).toBeVisible();
-  for (const name of ["나의 여행자", "나의 서울路", "서울路 매거진"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  for (const name of ["나의 여행자", "나의 서울로", "서울로 매거진"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
   await more.getByText("환경 설정").click();
   await expect(more.getByRole("heading", { name: "걷는 법" })).toBeVisible();
   // 접속 인원은 서버에 연결되기 전에는 숫자를 보여 주지 않는다.

@@ -1,16 +1,15 @@
 "use client";
 
-import { useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { BRAND_ASSETS } from "@/lib/brandAssets";
-import type { EyeStage, HatId } from "@/lib/traveler";
+import { DEFAULT_HEART, type EyeStage, type HatId } from "@/lib/traveler";
 import { lerp } from "./math";
 
 /**
  * 작은 여행자(LITTLE TRAVELER). 산넘어산의 모든 방문객이 쓰는 하나의 모델이다.
- * 하얗고 둥근 머리와 몸, 짧고 통통한 팔다리, 반팔 티셔츠. 코·입·머리카락은 없다.
- * 모델은 하나뿐이고 티셔츠 색, 눈 모양, 머리 장식만 바뀐다(다른 여행자를 그릴 때도 같은 모델을 쓴다).
+ * 하얗고 둥근 머리와 몸, 짧고 통통한 팔다리, 반팔 티셔츠와 반바지. 코·입·머리카락은 없다.
+ * 모델은 하나뿐이고 티셔츠 색과 글자, 하트 색, 눈 모양, 머리 장식만 바뀐다(다른 여행자를 그릴 때도 같은 모델을 쓴다).
  * 눈 모양은 서울에 대한 호기심을 뜻하며 시각 능력과는 무관하다.
  * 앞쪽은 +z 방향.
  */
@@ -48,6 +47,10 @@ const LIE_LEG_DROOP = 0.17;
 
 const BODY = "#F6F1E6";
 const EYE = "#3B3D36";
+/** 반바지. 네 가지 티셔츠 색 어디에나 어울리는 차분한 청색 하나만 쓴다(고르는 옷이 아니다). */
+const SHORTS = "#56677A";
+const INK_DARK = "#345443";
+const INK_LIGHT = "#F4F0E7";
 const HEAD_Y = 1.34;
 const HEAD_R = 0.46;
 const SIT_LEG = -1.42;
@@ -189,6 +192,53 @@ function Hat({ id }: { id: HatId }) {
       </group>
     );
   }
+  if (id === "donkatsu") {
+    // 남산 왕돈까스 한 접시: 접시 위에 큼직한 돈까스(소스), 양배추, 밥 한 덩어리, 옥수수콘, 청양고추 하나.
+    return (
+      <group position={[0, HEAD_R * 0.9, 0]} rotation={[0.05, 0.35, 0]} scale={1.2}>
+        <mesh position={[0, 0.03, 0]} castShadow>
+          <cylinderGeometry args={[0.33, 0.27, 0.03, 28]} />
+          <Matte color="#F4F0E7" glow={0.1} />
+        </mesh>
+        {/* 돈까스: 접시의 절반을 넘게 차지한다. */}
+        <mesh position={[-0.05, 0.085, 0.045]} rotation={[0, 0.2, 0]} scale={[0.25, 0.05, 0.19]} castShadow>
+          <sphereGeometry args={[1, 20, 12]} />
+          <Matte color="#C98B3F" />
+        </mesh>
+        <mesh position={[-0.05, 0.118, 0.045]} rotation={[0, 0.2, 0]} scale={[0.17, 0.022, 0.1]}>
+          <sphereGeometry args={[1, 16, 10]} />
+          <Matte color="#6B3A1E" />
+        </mesh>
+        {/* 양배추 */}
+        <mesh position={[0.17, 0.085, -0.1]} scale={[0.1, 0.06, 0.1]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
+          <Matte color="#CFE3B4" />
+        </mesh>
+        {/* 밥 한 덩어리 */}
+        <mesh position={[-0.13, 0.085, -0.17]} scale={[0.075, 0.06, 0.075]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
+          <Matte color="#FFFFFF" glow={0.12} />
+        </mesh>
+        {/* 옥수수콘 */}
+        {[
+          [0.03, -0.2],
+          [0.065, -0.185],
+          [0.045, -0.165],
+          [0.01, -0.175],
+        ].map(([x, z]) => (
+          <mesh key={`${x}${z}`} position={[x, 0.062, z]}>
+            <sphereGeometry args={[0.024, 8, 6]} />
+            <Matte color="#F2C94C" />
+          </mesh>
+        ))}
+        {/* 청양고추 하나 */}
+        <mesh position={[0.2, 0.062, 0.1]} rotation={[Math.PI / 2, 0, 0.9]}>
+          <capsuleGeometry args={[0.016, 0.13, 4, 8]} />
+          <Matte color="#3F7A3A" />
+        </mesh>
+      </group>
+    );
+  }
   return (
     <group position={[0, HEAD_R * 0.97, 0]} scale={1.25}>
       <mesh position={[0, 0.02, 0]} castShadow>
@@ -240,21 +290,93 @@ function Cane({ colors, swing }: { colors: CaneColors; swing: RefObject<THREE.Gr
   );
 }
 
-/** 티셔츠 등판의 로고. 공식 원본 파일이 연결되어 있을 때만 붙인다(따로 떼어 낸 무늬라 쉽게 바꾸거나 뺄 수 있다). */
-function BackLogo() {
-  const path = BRAND_ASSETS.shirtBackLogo;
-  const texture = useMemo(() => {
-    if (!path || typeof window === "undefined") return null;
-    const loaded = new THREE.TextureLoader().load(path);
-    loaded.colorSpace = THREE.SRGBColorSpace;
-    return loaded;
-  }, [path]);
-  if (!texture) return null;
+/** 색이 어두운지. 어두운 티셔츠에는 밝은 글자를 쓴다. */
+function isDark(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+}
+
+/**
+ * 티셔츠의 글자 "I ♥ 남산". 앞과 뒤에 같은 글자를 한 줄로 적는다.
+ * 글자는 화면 글꼴로 그리고, 하트는 여행자가 고른 색으로 직접 그린다(글꼴의 하트 기호는 기기마다 모양이 달라 쓰지 않는다).
+ * 기기 안에서 작은 그림 한 장을 그릴 뿐이고, 서버나 그림 생성 기능을 쓰지 않는다.
+ */
+function useShirtPrint(word: string, heart: string, outfit: string): { map: THREE.CanvasTexture; aspect: number } | null {
+  const print = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    const probe = canvas.getContext("2d");
+    if (!probe) return null;
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const size = 84;
+    const gap = 20;
+    const heartW = 78;
+    const font = `700 ${size}px ${family}`;
+    probe.font = font;
+    const wI = probe.measureText("I").width;
+    const wWord = probe.measureText(word).width;
+    const total = wI + gap + heartW + gap + wWord;
+    // 그림의 폭을 글자에 맞춘다. 글자가 길어지면 띠가 길어질 뿐, 줄을 바꾸지 않는다.
+    canvas.width = Math.ceil(total + 24);
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.font = font;
+    ctx.translate(12, 64);
+    ctx.fillStyle = isDark(outfit) ? INK_LIGHT : INK_DARK;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText("I", 0, 4);
+    ctx.fillText(word, wI + gap + heartW + gap, 4);
+    // 하트
+    const cx = wI + gap + heartW / 2;
+    const s = heartW / 2;
+    ctx.fillStyle = heart;
+    ctx.beginPath();
+    ctx.moveTo(cx, s * 0.82);
+    ctx.bezierCurveTo(cx - s * 1.5, -s * 0.2, cx - s * 0.75, -s * 1.15, cx, -s * 0.42);
+    ctx.bezierCurveTo(cx + s * 0.75, -s * 1.15, cx + s * 1.5, -s * 0.2, cx, s * 0.82);
+    ctx.fill();
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return { map, aspect: canvas.width / canvas.height };
+  }, [word, heart, outfit]);
+  useEffect(() => () => print?.map.dispose(), [print]);
+  return print;
+}
+
+/** 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. 앞과 뒤에 하나씩, 같은 글자를 붙인다. */
+function ShirtPrint({ word, heart, outfit }: { word: string; heart: string; outfit: string }) {
+  const print = useShirtPrint(word, heart, outfit);
+  const aspect = print?.aspect ?? 3;
+  const band = useMemo(() => {
+    // 띠의 길이를 글자에 맞춘다. 너무 길어 옆구리로 넘어가면 높이를 줄여 한 줄을 지킨다.
+    const maxArc = 1.75;
+    const radius = 0.385;
+    let height = 0.17;
+    let arc = (aspect * height) / radius;
+    if (arc > maxArc) {
+      height *= maxArc / arc;
+      arc = maxArc;
+    }
+    const geometry = new THREE.CylinderGeometry(0.348, 0.364, height, 24, 1, true, -arc / 2, arc);
+    // 티셔츠 몸통과 같은 비율로 눌러 겉면에 붙인다.
+    geometry.scale(1.1, 1, 0.95);
+    return geometry;
+  }, [aspect]);
+  useEffect(() => () => band.dispose(), [band]);
+  if (!print) return null;
   return (
-    <mesh position={[0, 0.68, -0.352]} rotation={[0.08, Math.PI, 0]}>
-      <planeGeometry args={[0.36, 0.2]} />
-      <meshBasicMaterial map={texture} transparent />
-    </mesh>
+    <>
+      {[0, Math.PI].map((turn) => (
+        <mesh key={turn} geometry={band} position={[0, 0.655, 0]} rotation={[0, turn, 0]}>
+          <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+        </mesh>
+      ))}
+    </>
   );
 }
 
@@ -265,9 +387,13 @@ export interface AvatarProps {
   eyes?: EyeStage;
   hat?: HatId | null;
   cane?: CaneColors | null;
+  /** 티셔츠 하트의 색. */
+  heart?: string;
+  /** 티셔츠에 적히는 지역 이름("I ♥ 남산"의 남산). 없으면 글자를 붙이지 않는다. */
+  word?: string;
 }
 
-export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarProps) {
+export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word }: AvatarProps) {
   const shirt = useShirtGeometry();
   const caneSwing = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -350,15 +476,15 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
   return (
     <group ref={root}>
       <group ref={body}>
-        {/* 몸: 티셔츠 아래로 살짝 보이는 둥근 아랫몸 */}
+        {/* 아랫몸: 티셔츠 아래로 살짝 보이는 둥근 반바지 */}
         <mesh position={[0, 0.47, 0]} scale={[1.1, 0.8, 0.95]} castShadow>
           <sphereGeometry args={[0.33, 24, 16]} />
-          <Matte color={BODY} glow={0.16} />
+          <Matte color={SHORTS} />
         </mesh>
         <mesh geometry={shirt} castShadow>
           <Matte color={outfit} />
         </mesh>
-        <BackLogo />
+        {word && <ShirtPrint word={word} heart={heart} outfit={outfit} />}
         <group ref={book} visible={false}>
           <Book />
         </group>
@@ -404,6 +530,11 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane }: AvatarPro
         { side: -1, leg: legR },
       ].map(({ side, leg }) => (
         <group key={side} ref={leg} position={[0.16 * side, AVATAR_HIP, 0]}>
+          {/* 반바지의 가랑이: 다리 위쪽만 덮는다. 다리와 함께 움직인다. */}
+          <mesh position={[0, -0.045, 0]} castShadow>
+            <capsuleGeometry args={[0.142, 0.06, 6, 14]} />
+            <Matte color={SHORTS} />
+          </mesh>
           <mesh position={[0, -0.16, 0]} castShadow>
             <capsuleGeometry args={[0.13, 0.13, 6, 14]} />
             <Matte color={BODY} glow={0.16} />

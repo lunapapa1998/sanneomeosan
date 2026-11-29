@@ -64,7 +64,7 @@ test("야경 창은 실제 사진의 출처를 밝히고, 지금 서울의 연�
   await page.getByRole("button", { name: "야경 바라보기" }).click();
   const panel = page.getByRole("region", { name: "서울의 밤" });
   await expect(panel.getByText("서울의 밤에 머물다.")).toBeVisible();
-  await expect(panel.getByText("사진: 서울路 로컬 에디터", { exact: false })).toBeVisible();
+  await expect(panel.getByText("사진: 서울로 로컬 에디터", { exact: false })).toBeVisible();
   // 지금, 서울: 승인된 공식 링크가 아직 없으므로 버튼이 없고, 준비 중이라고만 알린다.
   await expect(panel.getByText("지금, 서울", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /오늘의 서울 바라보기/ })).toHaveCount(0);

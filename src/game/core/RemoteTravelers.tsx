@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useJournal } from "@/lib/journal";
-import { eyeStage, isHatOpen, isOutfitOpen, regionIdsOf } from "@/lib/traveler";
+import { eyeStage, heartColor, isHatOpen, isOutfitOpen, regionIdsOf } from "@/lib/traveler";
 import { Avatar, type AvatarMotion } from "./Avatar";
 import { damp, lerp, wrapAngle } from "./math";
 import { useGame } from "./store";
@@ -27,17 +27,26 @@ export function useTogetherRoom(spaceId: SpaceId): void {
   const nickname = useGame((s) => s.profile.nickname);
   const outfit = useGame((s) => s.profile.outfit);
   const hat = useGame((s) => s.profile.hat);
-  const invitations = useJournal((s) => s.invitations);
-  const regionIds = regionIdsOf(invitations);
+  const heartNow = useGame((s) => s.profile.heart);
+  const stamps = useJournal((s) => s.stamps);
+  const visited = useJournal((s) => s.visited);
+  const unlocks = { regionIds: regionIdsOf(stamps), visited };
+  // 하트 색은 고르는 동안 계속 바뀐다. 손을 뗀 뒤의 색만 한 번 알린다(서버에 잦은 알림을 보내지 않는다).
+  const [heart, setHeart] = useState(heartNow);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHeart(heartNow), 900);
+    return () => window.clearTimeout(timer);
+  }, [heartNow]);
   // 열려 있지 않은 옷이나 장식은 다른 여행자에게도 기본 모습으로 보인다.
   const me: Me = {
     nickname,
-    outfit: isOutfitOpen(outfit, regionIds) ? outfit : "white",
-    hat: hat && isHatOpen(hat, regionIds) ? hat : null,
-    eyes: eyeStage(regionIds),
+    outfit: isOutfitOpen(outfit, unlocks) ? outfit : "white",
+    hat: hat && isHatOpen(hat, unlocks) ? hat : null,
+    eyes: eyeStage(unlocks.regionIds),
+    heart: heartColor(heart),
   };
   const meRef = useRef(me);
-  const sign = `${me.nickname}|${me.outfit}|${me.hat}|${me.eyes}`;
+  const sign = `${me.nickname}|${me.outfit}|${me.hat}|${me.eyes}|${me.heart}`;
 
   useEffect(() => {
     meRef.current = me;
@@ -147,7 +156,7 @@ function RemoteTraveler({ peer }: { peer: Peer }) {
   return (
     <>
       <group ref={group} visible={false}>
-        <Avatar outfit={peer.outfit} eyes={peer.eyes} hat={peer.hat} motion={motion} />
+        <Avatar outfit={peer.outfit} eyes={peer.eyes} hat={peer.hat} heart={peer.heart} word={peer.word} motion={motion} />
       </group>
       <sprite ref={tag} material={nameTag} scale={[2, 0.5, 1]} visible={false} />
     </>

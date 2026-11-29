@@ -4,6 +4,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactStrictMode: true,
+  // 건네기 기능은 10차에 없앴다. 이미 건네진 링크가 끊기지 않도록, 누구나 볼 수 있는 지역 미리보기로 잇는다.
+  async redirects() {
+    return [
+      { source: "/share/huam", destination: "/?open=seoullo:region:huam", permanent: false },
+      { source: "/share/namsan", destination: "/?open=seoullo:region:namsan", permanent: false },
+      { source: "/share/journey", destination: "/?open=seoullo:exhibition:romance-under-namsan", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

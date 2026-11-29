@@ -1,5 +1,5 @@
 /*
- * 남산탈출기, 서울路, 나의 서울路의 화면 스타일.
+ * 남산탈출기, 서울로, 나의 서울로의 화면 스타일.
  * 글 중심의 화면이므로 키보드 조작과 화면 낭독기, 충분한 대비를 우선한다.
  */
 
@@ -674,4 +674,62 @@ a.button-quiet,
   .blackout-lines h1 {
     transition: none;
   }
+}
+
+/* ---------- 10차: 지역 먼저 고르기, 미션 ---------- */
+.region-intro {
+  /* 긴 소개는 카드에서 두 줄까지만 보여 준다. 전체는 지역 화면에 있다. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.region-list > li {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.region-card.is-stamped {
+  border-color: var(--tone, var(--san));
+}
+
+/* 미션 화면 맨 위: 어느 지역을 향한 미션인지. */
+.page .mission-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+
+.mission-for-vol {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--san);
+}
+
+/* 접어 두는 안내. 필요할 때만 펼쳐 본다. */
+.fold {
+  margin: 0.9rem 0;
+}
+
+.fold > summary {
+  cursor: pointer;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.fold > summary:focus-visible {
+  outline: 3px solid var(--san);
+  outline-offset: 2px;
+}
+
+.fold[open] > summary {
+  margin-bottom: 0.6rem;
 }

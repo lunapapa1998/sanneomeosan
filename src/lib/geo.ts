@@ -1,12 +1,14 @@
 import type { RecordLocation } from "./journal";
 
 /**
- * 위치 확인. 모든 계산은 이 기기 안에서 하고, 위치를 어디로도 보내지 않는다.
+ * 발견한 곳 적어 두기. 모든 계산은 이 기기 안에서 하고, 위치를 어디로도 보내지 않는다.
  *
- * 서울 안인지는 자치구 경계 데이터(src/content/seoul-districts.json)로 판정한다.
+ * 10차부터 위치는 참여의 조건이 아니다. 어디에서 발견했는지 남겨 두는 보조 정보일 뿐이며,
+ * 서울 밖이어도, 위치를 남기지 않아도 미션과 스탬프에는 아무 영향이 없다.
+ *
+ * 서울 안이면 자치구 이름을 함께 적는다. 자치구는 경계 데이터(src/content/seoul-districts.json)로 가린다.
  * 이 데이터는 2013년 기준의 단순화된 경계라서 실제 행정구역과 수백 미터까지 다를 수 있다.
- * 그래서 "확실히 안" 또는 "확실히 밖"일 때만 결론을 내고, 경계 근처이거나 기기의 위치 오차가 크면
- * '미확인'으로 처리한다. 이 판정은 프로토타입의 참여 확인 기준이며, 공인된 행정구역 인증이 아니다.
+ * 그래서 확실할 때만 자치구를 적고, 경계 근처이거나 기기의 위치 오차가 크면 적지 않는다. 공인된 위치 인증이 아니다.
  */
 
 interface District {
@@ -43,7 +45,7 @@ function districtAt(districts: District[], lng: number, lat: number): string | n
   return null;
 }
 
-/** 좌표와 오차 반경으로 서울 안/밖/미확인을 가린다. */
+/** 좌표와 오차 반경으로 서울 안(자치구)/밖/확실하지 않음을 가린다. 참여를 막는 데 쓰지 않는다. */
 export async function classify(lat: number, lng: number, accuracy: number): Promise<RecordLocation> {
   const districts = await loadDistricts();
   const base: RecordLocation = {
@@ -71,7 +73,7 @@ export async function classify(lat: number, lng: number, accuracy: number): Prom
   return base;
 }
 
-/** 현재 위치를 한 번 확인한다. 사용자가 버튼을 눌렀을 때만 부른다. */
+/** 현재 위치를 한 번 확인한다. 사용자가 버튼을 눌렀을 때만 부른다. 직접 적어 둔 곳(label)은 부르는 쪽이 지킨다. */
 export function locate(): Promise<RecordLocation> {
   const now = () => new Date().toISOString();
   return new Promise((resolve) => {
@@ -94,52 +96,34 @@ export function locate(): Promise<RecordLocation> {
   });
 }
 
-/** 위치 확인 결과를 방문자의 말로 풀어 쓴 안내. */
+/** 기록에 적힌 '발견한 곳'을 한 줄로. 직접 적은 곳이 먼저다. 아무것도 없으면 빈 글자. */
+export function placeLabel(location: RecordLocation): string {
+  if (location.label?.trim()) return location.label.trim();
+  if (location.status === "inside" && location.district) return `서울 ${location.district}`;
+  if (location.status === "outside") return "서울 밖";
+  return "";
+}
+
+/** 위치를 적은 결과를 방문자의 말로 풀어 쓴 안내. ok 는 위치가 적혔는지이고, 참여할 수 있는지와는 무관하다. */
 export function describeLocation(location: RecordLocation): { title: string; body: string; ok: boolean } {
+  const local = "이 기기 안에서만 확인했고, 위치를 다른 곳으로 보내지 않았습니다.";
+  const write = "발견한 곳을 글로 적거나, 적지 않고 넘어가도 됩니다.";
   switch (location.status) {
     case "inside":
-      return {
-        ok: true,
-        title: `서울 ${location.district ?? ""} 안으로 확인했습니다.`,
-        body: "이 기기 안에서만 확인했고, 위치를 다른 곳으로 보내지 않았습니다.",
-      };
+      return { ok: true, title: `서울 ${location.district ?? ""}에서 발견한 것으로 적었습니다.`, body: local };
     case "outside":
-      return {
-        ok: false,
-        title: "서울 밖으로 확인했습니다.",
-        body: "서울路의 초대장은 서울 안에서 남긴 기록으로 받을 수 있습니다. 기록 자체는 그대로 저장할 수 있어요.",
-      };
+      return { ok: true, title: "서울 밖에서 발견한 것으로 적었습니다.", body: `어디에서 발견했든 참여할 수 있습니다. ${local}` };
     case "uncertain":
-      return {
-        ok: false,
-        title: "서울 안인지 확인하지 못했습니다.",
-        body: "서울 경계와 가깝거나 위치 오차가 큽니다. 하늘이 트인 곳에서 잠시 뒤 다시 확인해 주세요.",
-      };
+      return { ok: true, title: "대략의 위치만 적었습니다.", body: `어느 구인지는 확실하지 않아 적지 않았습니다. ${local}` };
     case "denied":
-      return {
-        ok: false,
-        title: "위치 사용이 허용되지 않았습니다.",
-        body: "브라우저 주소창의 자물쇠(또는 사이트 설정)에서 위치를 허용한 뒤 다시 확인할 수 있습니다. 허용하지 않아도 기록은 남길 수 있지만 초대장은 받을 수 없습니다.",
-      };
+      return { ok: false, title: "위치 사용이 허용되지 않았습니다.", body: `괜찮습니다. ${write} 나중에 허용하려면 브라우저의 사이트 설정에서 바꿀 수 있습니다.` };
     case "timeout":
-      return {
-        ok: false,
-        title: "위치를 찾는 데 시간이 너무 오래 걸렸습니다.",
-        body: "실내이거나 신호가 약할 수 있습니다. 밖에서 다시 확인해 주세요.",
-      };
+      return { ok: false, title: "위치를 찾는 데 시간이 너무 오래 걸렸습니다.", body: `실내이거나 신호가 약할 수 있습니다. ${write}` };
     case "unavailable":
-      return {
-        ok: false,
-        title: "지금은 위치를 알 수 없습니다.",
-        body: "기기의 위치 서비스(GPS)가 켜져 있는지 확인하고 다시 시도해 주세요.",
-      };
+      return { ok: false, title: "지금은 위치를 알 수 없습니다.", body: `기기의 위치 서비스(GPS)가 꺼져 있을 수 있습니다. ${write}` };
     case "unsupported":
-      return {
-        ok: false,
-        title: "이 브라우저는 위치 확인을 지원하지 않습니다.",
-        body: "다른 브라우저나 휴대전화에서 다시 시도해 주세요.",
-      };
+      return { ok: false, title: "이 브라우저는 위치 확인을 지원하지 않습니다.", body: write };
     default:
-      return { ok: false, title: "아직 위치를 확인하지 않았습니다.", body: "버튼을 누르면 그때 한 번만 위치를 확인합니다." };
+      return { ok: false, title: "아직 위치를 적지 않았습니다.", body: "버튼을 누르면 그때 한 번만 위치를 확인합니다. 누르지 않아도 됩니다." };
   }
 }

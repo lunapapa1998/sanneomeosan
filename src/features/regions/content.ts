@@ -1,12 +1,15 @@
 import raw from "@/content/seoullo.json";
 
 /**
- * 서울路 매거진의 콘텐츠를 읽는 곳.
+ * 서울로 매거진의 콘텐츠를 읽는 곳.
  * 실제 내용은 src/content/seoullo.json 에 있고, 기획자가 그 파일만 고쳐 지역과 장소를 추가한다.
  *
  * 구분해 둔 두 가지 상태:
  * - 발행 상태(status): 콘텐츠 데이터에 적는다. published 이거나 coming-soon.
- * - 해금 상태: 방문자가 받은 초대장으로 정해진다(journal.invitations). 콘텐츠 데이터에는 적지 않는다.
+ * - 열림 상태: 방문자가 받은 지역 스탬프로 정해진다(journal.stamps). 콘텐츠 데이터에는 적지 않는다.
+ *
+ * 누구에게나 보이는 것(미리보기): 지역 이름과 소개, 장소 이름과 한 줄 소개, 주소·운영 시간·공식 링크, 접근성 정보.
+ * 스탬프를 받으면 열리는 것: 장소별 에디터의 이야기, EDITOR'S PICK, LOCAL EDITOR'S NOTE, 특별 기획전.
  */
 
 export type PublishStatus = "published" | "coming-soon";
@@ -33,14 +36,14 @@ export interface Place {
   summary: string | null;
   /** 콘텐츠 유형(미식, 전시 등). */
   type: string | null;
-  /** 에디터 스토리. 초대장으로 열리는 큐레이션. */
+  /** 에디터 스토리. 지역 스탬프로 열리는 큐레이션. */
   story: string | null;
   image: string | null;
   imageAlt: string | null;
   address: string | null;
   hours: string | null;
   link: string | null;
-  /** 추천 경험. 초대장으로 열리는 큐레이션. */
+  /** 추천 경험. 지역 스탬프로 열리는 큐레이션. */
   experience: string | null;
   accessibility: string | null;
   /** 정보 출처. */
@@ -58,7 +61,7 @@ export interface Place {
   imageStatus?: string | null;
   /** 이번 편집 테마에서 이 장소가 맡은 주제. 예: 단순함의 예술 */
   theme?: string | null;
-  /** 주제를 푸는 에디터의 한두 문장. 초대장으로 열리는 큐레이션. */
+  /** 주제를 푸는 에디터의 한두 문장. 지역 스탬프로 열리는 큐레이션. */
   themeText?: string | null;
 }
 
@@ -78,7 +81,7 @@ export interface Exhibition {
   title: string;
   /** 제목 아래의 한 줄. */
   lead: string;
-  /** 여정의 마지막 문구. 공유할 때의 제목으로도 쓴다. */
+  /** 여정의 마지막 문구. */
   closing: string;
   /** 여정을 여는 글. */
   intro?: string;
@@ -117,7 +120,7 @@ export interface EssaySpread {
 }
 
 /**
- * 서울路 오리지널 화보. 에디터가 직접 찍은 사진으로 엮은 정적 콘텐츠다.
+ * 서울로 오리지널 화보. 에디터가 직접 찍은 사진으로 엮은 정적 콘텐츠다.
  * 여행자가 건넨 공동 콘텐츠가 아니므로 서버를 거치지 않고, 7일 뒤에 지워지지도 않는다.
  */
 export interface PhotoEssay {
@@ -198,7 +201,7 @@ export function getExhibition(id: string | null | undefined): Exhibition | undef
   return EXHIBITIONS.find((e) => e.id === id);
 }
 
-/** 기획전은 필요한 지역의 초대장을 모두 가졌을 때 자동으로 열린다. 별도의 참여 미션은 없다. */
+/** 기획전은 필요한 지역의 스탬프를 모두 가졌을 때 자동으로 열린다. 별도의 미션은 없다. */
 export function isExhibitionOpen(exhibition: Exhibition, unlockedRegionIds: string[]): boolean {
   return exhibition.status === "published" && exhibition.requiresRegionIds.every((id) => unlockedRegionIds.includes(id));
 }

@@ -33,9 +33,11 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
   const spot = useRef<XZ>({ x: 0, z: 0 });
   const outfit = useGame((s) => s.profile.outfit);
   const hat = useGame((s) => s.profile.hat);
-  const invitations = useJournal((s) => s.invitations);
-  // 옷과 장식, 눈 모양은 받은 초대장으로 정해진다.
-  const look = resolveLook({ outfit, hat }, regionIdsOf(invitations));
+  const heart = useGame((s) => s.profile.heart);
+  const stamps = useJournal((s) => s.stamps);
+  const visited = useJournal((s) => s.visited);
+  // 옷과 눈 모양은 받은 스탬프로, 왕돈까스 장식은 다녀온 공간으로 정해진다. 하트 색은 여행자가 고른다.
+  const look = resolveLook({ outfit, hat, heart }, { regionIds: regionIdsOf(stamps), visited });
 
   useEffect(() => {
     const b = body.current;
@@ -188,6 +190,8 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
           outfit={look.outfit}
           eyes={look.eyes}
           hat={look.hat}
+          heart={look.heart}
+          word={look.word}
           motion={motion}
           cane={companion?.type === "cane" ? { handle: companion.handle, tip: companion.tip } : null}
         />

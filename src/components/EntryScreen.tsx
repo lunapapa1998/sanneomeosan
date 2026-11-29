@@ -14,21 +14,24 @@ import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 
 /**
  * 장소를 골라 떠난다. 첫 화면과 장소 이동이 함께 쓴다.
- * 공간이면 그 공간으로, 열린 지역이면 그 지역의 매거진으로, 잠긴 지역이면 남산탈출기로 간다.
+ * 공간이면 그 공간으로, 스탬프를 받은 지역이면 그 지역의 매거진으로 간다.
+ * 아직 스탬프가 없는 지역이면 남산탈출기를 먼저 만나고(이미 보았다면 건너뛰고) 그 지역의 소개와 미션으로 간다.
  */
 export function useDepart() {
   const enterSpace = useGame((s) => s.enterSpace);
   const openOverlay = useGame((s) => s.openOverlay);
   const setDestination = useJournal((s) => s.setDestination);
-  const invitations = useJournal((s) => s.invitations);
-  const unlocked = regionIdsOf(invitations);
+  const stamps = useJournal((s) => s.stamps);
+  const escapeSeen = useJournal((s) => s.escapeSeen);
+  const unlocked = regionIdsOf(stamps);
   const depart = (choice: PlaceChoice) => {
     if (choice.kind === "space") enterSpace(choice.id);
     else if (unlocked.includes(choice.id)) openOverlay("seoullo", `region:${choice.id}`);
     else {
-      // 고른 지역을 기억해 두었다가, 참여를 마치면 그 지역의 초대장으로 잇는다.
+      // 고른 지역을 기억해 둔다. 남산탈출기가 끝나면 이 지역의 소개와 미션으로 이어진다.
       setDestination(choice.id);
-      openOverlay("escape");
+      if (escapeSeen) openOverlay("seoullo", `region:${choice.id}`);
+      else openOverlay("escape");
     }
   };
   const label = (choice: PlaceChoice) =>
