@@ -212,7 +212,8 @@ export const useGame = create<GameState>((set, get) => ({
       set({ sign: s.sign?.id === target.id ? null : target });
     } else if (target.kind === "cairn") {
       if (s.profile.cairnStones >= CAIRN_MAX) {
-        s.showToast("돌탑이 충분히 높아졌어요.");
+        s.openOverlay("cairn");
+        s.showToast("돌탑이 충분히 높아졌어요. 담아 둔 마음을 다시 볼 수 있어요.");
         return;
       }
       const cairnStones = s.profile.cairnStones + 1;
