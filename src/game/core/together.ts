@@ -33,6 +33,7 @@ export interface Me {
   eyes: EyeStage;
   /** 티셔츠 하트의 색(#RRGGBB). */
   heart: string;
+  nickname: string;
 }
 
 export interface Peer {
