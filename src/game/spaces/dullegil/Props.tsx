@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { buildInstanced, enhanceFoliage } from "@/game/core/instancing";
+import { buildInstanced, enhanceFoliage, fadeNearCamera } from "@/game/core/instancing";
 import { mulberry32 } from "@/game/core/math";
 import { useGame } from "@/game/core/store";
 import { WatchPost } from "@/features/shared/props3d";
@@ -155,8 +155,13 @@ function useSignTexture(): THREE.CanvasTexture | null {
 
 function SignBoard({ pose }: { pose: Pose }) {
   const texture = useSignTexture();
+  const group = useRef<THREE.Group>(null);
+  // 맞은편의 관찰소를 바라볼 때 카메라가 이 안내판 바로 뒤에 온다. 그때 화면을 덮지 않게 한다.
+  useLayoutEffect(() => {
+    if (group.current) fadeNearCamera(group.current);
+  }, []);
   return (
-    <group position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
+    <group ref={group} position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
       {[-0.86, 0.86].map((x) => (
         <mesh key={x} position={[x, 1.05, 0]} castShadow>
           <boxGeometry args={[0.12, 2.1, 0.12]} />

@@ -146,14 +146,24 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   await adminContext.close();
 });
 
-test("숲의 발견: 사진과 소리 파일을 담아 건네고, 소리를 미리 듣고, 지운다", async ({ browser }) => {
+test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고, 크게 보고, 지운다(소리·장소·날짜는 묻지 않는다)", async ({ browser }) => {
   test.setTimeout(120_000);
   const story = `점검용 발견 ${randomBytes(3).toString("hex")}`;
   const page = await open(browser, "forest", "점검셋");
   await expect(page.getByRole("heading", { name: "이번 주, 숲에서 만난 것들." })).toBeVisible();
   await page.getByRole("button", { name: "발견 건네기" }).first().click();
 
-  // 브라우저가 실제로 읽을 수 있는 사진 한 장(위치정보가 없는 그림)과 2초짜리 소리를 만든다.
+  // 13차: 양식에는 사진, 사진의 종류 네 가지, 짧은 설명만 있다.
+  await expect(page.locator('input[type="file"][accept="audio/*"]')).toHaveCount(0);
+  await expect(page.getByLabel("남산의 어디쯤이었나요?")).toHaveCount(0);
+  await expect(page.locator('input[type="date"]')).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "어떤 사진인가요?" }).getByRole("button")).toHaveText(["새", "나무", "꽃", "숲길"]);
+  // 사진 없이는 건넬 수 없다.
+  await page.getByLabel(/공개하는 데 동의/).check();
+  await page.getByRole("button", { name: "발견 건네기" }).last().click();
+  await expect(page.locator(".shared-error")).toContainText("건넬 사진을 골라 주세요.");
+
+  // 브라우저가 실제로 읽을 수 있는 사진 한 장(위치정보가 없는 그림)을 만든다.
   const png = await page.evaluate(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 2400;
@@ -166,45 +176,29 @@ test("숲의 발견: 사진과 소리 파일을 담아 건네고, 소리를 미�
     ctx.fillRect(0, 0, 2400, 1600);
     return canvas.toDataURL("image/png").split(",")[1];
   });
-  const rate = 44100;
-  const wav = Buffer.alloc(44 + rate * 2 * 2);
-  wav.write("RIFF", 0);
-  wav.writeUInt32LE(36 + rate * 2 * 2, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(rate, 24);
-  wav.writeUInt32LE(rate * 2, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write("data", 36);
-  wav.writeUInt32LE(rate * 2 * 2, 40);
-  for (let i = 0; i < rate * 2; i++) wav.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 1200) * 5000), 44 + i * 2);
 
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "숲.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   await expect(page.getByAltText("고른 사진 미리 보기")).toBeVisible();
-  await page.locator('input[type="file"][accept="audio/*"]').setInputFiles({ name: "새소리.wav", mimeType: "audio/wav", buffer: wav });
-  await expect(page.getByRole("button", { name: "담은 소리 듣기" })).toBeVisible();
-  await page.getByRole("button", { name: "꽃" }).click();
-  await page.getByLabel("남산의 어디쯤이었나요?").selectOption("야외식물원 근처");
-  await page.getByLabel("짧은 이야기 (선택)").fill(story);
-  await page.getByLabel(/공개하는 데 동의/).check();
+  await page.getByRole("button", { name: "숲길" }).click();
+  await page.getByLabel("짧은 설명 (선택)").fill(story);
   await page.getByRole("button", { name: "발견 건네기" }).last().click();
 
   const card = page.locator(".shared-card", { hasText: story });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card).toContainText("꽃, 야외식물원 근처");
+  // 종류만 보이고, 장소는 보이지 않는다.
+  await expect(card.locator(".shared-kind")).toHaveText("숲길");
   await expect(card).toContainText("확인을 기다리는 중");
   await expect(card).toContainText("까지 보여요");
   const id = await travelerId(page);
   if (id) users.push(id);
 
-  // 서버에 사진·썸네일·소리 세 파일이 저장되었고, 사진은 줄어든 JPEG다.
-  const row = (await service!.from("travel_posts").select("id,photo_path,audio_seconds").eq("body", story).single()).data!;
+  // 서버에 사진과 썸네일 두 파일만 저장되었고(소리는 없다), 사진은 줄어든 JPEG다.
+  const row = (await service!.from("travel_posts").select("id,photo_path,audio_path,category").eq("body", story).single()).data!;
   const files = (await service!.storage.from("travel-media").list(row.id)).data ?? [];
-  expect(files.map((f) => f.name).sort()).toEqual(["audio.wav", "photo.jpg", "thumb.jpg"]);
-  expect(Number(row.audio_seconds)).toBeCloseTo(2, 1);
+  expect(files.map((f) => f.name).sort()).toEqual(["photo.jpg", "thumb.jpg"]);
+  expect(row.audio_path).toBeNull();
+  // "숲길"은 데이터베이스에 따로 값이 없어 other 로 저장된다.
+  expect(row.category).toBe("other");
   const photo = await service!.storage.from("travel-media").download(row.photo_path);
   const head = new Uint8Array(await photo.data!.arrayBuffer());
   expect([head[0], head[1]]).toEqual([0xff, 0xd8]);

@@ -114,6 +114,8 @@ export interface ActivityInteractable extends InteractableBase {
 export interface ActionInteractable extends InteractableBase {
   kind: "action";
   action: string;
+  /** 아래 메뉴로 왔을 때 설 자리(사물의 앞). 없으면 사물의 자리로 간다. */
+  stand?: { x: number; z: number; heading: number };
 }
 
 export type Interactable = (
@@ -153,6 +155,8 @@ export interface SpaceRuntime {
     range?: number;
     /** 이 거리 안에서는 여행자가 날다람쥐를 부를 수 있다. 걸어서 곁에 갈 수 없는 자리라면 넓게 준다. 기본 2.6. */
     callRange?: number;
+    /** 곁에 떨어져 있는 간식 부스러기의 자리. 있으면 쉬는 동안 가끔 다가가 주워 먹는다(배경 연출). */
+    crumbs?: XZ[];
   };
 }
 

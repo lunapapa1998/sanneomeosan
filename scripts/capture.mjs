@@ -92,16 +92,53 @@ const SHOTS = [
   ["22-library-reading-side-pc", PC, "space=library&spawn=window&quality=high&peek=2.2,1.5,0.8", "click:창가 자리에 앉기,wait:3000,click:접기"],
 
   // 날다람쥐(남산의 터줏대감): 처음 한 번 다가와 말을 건다. 이 장면들만 날다람쥐가 먼저 움직이게 둔다.
-  // 둘레길의 날다람쥐는 숲의 관찰소 게시판 앞에 앉아 있다(11차 정정본 v2).
-  ["15-squirrel-dullegil-pc", PC, "space=dullegil&spawn=watch&quality=high", "wait:6500", { squirrel: true }],
-  ["15-squirrel-dullegil-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:6500", { squirrel: true }],
-  // 숲의 관찰소. 자리는 9차와 같다(기획자가 승인한 새 자리를 찾지 못해 옮기지 않았다. docs/DECISIONS.md C47).
-  ["16-observatory-current-pc", PC, "space=dullegil&spawn=watch&quality=high", "S:500,wait:500"],
-  ["16-observatory-current-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:500"],
-  ["16-observatory-from-start-pc", PC, "space=dullegil&quality=high", "W:2600,wait:600"],
+  // 둘레길의 날다람쥐는 해맞이 벤치의 옆에 있다(13차). 벤치에 다가가면 한 번 다가와 말을 건다.
+  ["15-squirrel-dullegil-pc", PC, "space=dullegil&spawn=squirrel&quality=high", "wait:7500", { squirrel: true }],
+  ["15-squirrel-dullegil-phone", PHONE, "space=dullegil&spawn=squirrel&quality=high", "wait:7500", { squirrel: true }],
+  // 숲의 관찰소: 들머리 안내판의 맞은편(13차). 예전 자리의 캡처(16-observatory-current-*, 16-observatory-from-start-pc)는 "옮기기 전"의 기록으로 남겨 둔다.
+  ["16-entrance-sign-and-observatory-pc", PC, "space=dullegil&quality=high", ""],
+  ["16-entrance-sign-and-observatory-phone", PHONE, "space=dullegil&quality=high", ""],
+  ["16-entrance-walking-in-pc", PC, "space=dullegil&quality=high", "W:1100,wait:600"],
+  ["16-observatory-pc", PC, "space=dullegil&spawn=watch&quality=high", "wait:500"],
+  ["16-observatory-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:500"],
   // 공동 콘텐츠 화면은 서버에 닿지 않게 빈 목록으로 찍는다(실제 여행자의 자료가 아직 없을 때의 모습).
   ["17-forest-discovery-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
   ["17-forest-discovery-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
+  // 13차: 사진 한 장, 종류 네 가지, 짧은 설명만 있는 양식. 사진을 고른 모습은 캡처용으로 만든 그림을 쓴다(실제 사진이 아니다. 서버로 보내지 않는다).
+  ["17-forest-compose-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:800", { offline: true }],
+  ["17-forest-compose-phone", PHONE_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:800", { offline: true }],
+  ["17-forest-compose-photo-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:600,samplephoto,wait:1800,click:숲길,fill:짧은 설명 (선택)=기획 검토용 샘플 설명입니다.", { offline: true }],
+  // 다른 여행자의 사진을 보는 모습은 실제 게시물이 없어 "기획 검토용 샘플"로 서버의 대답을 바꿔 끼워 찍는다(실제 서버에는 아무것도 보내지 않는다).
+  ["17-forest-browse-sample-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
+  ["17-forest-browse-sample-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
+  ["17-forest-photo-large-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
+  ["17-forest-photo-large-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
+
+  // 13차: 남산둘레길의 시설과 상호작용, 공통 메뉴와 공간별 메뉴.
+  ["18-rest-bench-pc", PC, "space=dullegil&quality=high", "click:쉬어가기,wait:2800"],
+  ["18-rest-bench-phone", PHONE, "space=dullegil&quality=high", "click:쉬어가기,wait:2800"],
+  ["18-bench-and-squirrel-pc", PC, "space=dullegil&spawn=squirrel&quality=high", "wait:1200"],
+  ["18-bench-and-squirrel-phone", PHONE, "space=dullegil&spawn=squirrel&quality=high", "wait:1200"],
+  // 부스러기를 주워 먹는 순간(공간에 들어선 뒤 13~15초쯤).
+  ["18-squirrel-crumbs-pc", PC, "space=dullegil&spawn=squirrel&quality=high", "wait:9600"],
+  ["18-squirrel-crumbs-phone", PHONE, "space=dullegil&spawn=squirrel&quality=high", "wait:9600"],
+  ["18-deck-rest-pc", PC, "space=dullegil&spawn=rest&quality=high", ""],
+  ["18-deck-rest-sitting-pc", PC, "space=dullegil&spawn=rest&quality=high", "click:쉬어가기,wait:2800"],
+  ["18-cairn-pc", PC, "space=dullegil&spawn=cairn&quality=high", ""],
+  ["18-cairn-stones-pc", PC, "space=dullegil&spawn=cairn&quality=high", "E,E,E,E,E,E,wait:900"],
+  ["18-meditation-choose-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:10분"],
+  ["18-meditation-choose-phone", PHONE, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:10분"],
+  ["18-meditation-running-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:3분,click:명상 시작하기,wait:1500"],
+  // 시간이 다 된 모습: 3분을 실제로 기다리지 않고, 시작한 뒤 기기의 시계를 3분 앞으로 돌려 찍는다(끝나는 처리는 실제와 같은 길을 탄다).
+  ["18-meditation-done-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:3분,click:명상 시작하기,wait:800,skiptime:181,wait:1500"],
+  ["18-meditation-sounds-pc", PC, "space=dullegil&quality=high&server=on", "click:명상하기,wait:3000,text:오늘은 어떤 숲에 머물까요?,wait:700", { offline: true }],
+  ["18-menus-library-pc", PC, "space=library&quality=high", ""],
+  ["18-menus-library-phone", PHONE, "space=library&quality=high", ""],
+  ["18-menus-summit-pc", PC, "space=summit&quality=high", ""],
+  ["18-menus-summit-phone", PHONE, "space=summit&quality=high", ""],
+  ["18-menus-cablecar-pc", PC, "space=cablecar&quality=high", ""],
+  ["18-menus-cablecar-phone", PHONE, "space=cablecar&quality=high", ""],
+  ["18-menus-beyond-phone", PHONE, "space=beyond&quality=high", ""],
   ["23-squirrel-library-pc", PC, "space=library&spawn=window&quality=high", "wait:6000", { squirrel: true }],
   ["24-squirrel-library-sleeping-pc", PC, "space=library&spawn=window&quality=high&peek=0,0,0", "D:900,wait:1200"],
   ["44-squirrel-summit-pc", PC, "space=summit&quality=high", "wait:8500", { squirrel: true }],
@@ -218,6 +255,34 @@ async function act(page, device, steps) {
   for (const step of steps.split(",").map((s) => s.trim()).filter(Boolean)) {
     const [head, value] = step.split(/:(.*)/s);
     if (head === "wait") await page.waitForTimeout(Number(value));
+    else if (head === "skiptime") {
+      // 기기의 시계를 앞으로 돌린다(타이머가 끝난 모습을 찍을 때). 화면의 움직임은 그대로 간다.
+      await page.evaluate((seconds) => {
+        const real = Date.now.bind(Date);
+        Date.now = () => real() + seconds * 1000;
+      }, Number(value));
+    } else if (head === "samplephoto") {
+      // 캡처용으로 그린 그림 한 장을 사진 고르기에 넣는다. 실제 사진이 아니며 서버로 보내지 않는다.
+      const png = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200;
+        canvas.height = 800;
+        const ctx = canvas.getContext("2d");
+        const sky = ctx.createLinearGradient(0, 0, 0, 800);
+        sky.addColorStop(0, "#91C3E7");
+        sky.addColorStop(1, "#345443");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 1200, 800);
+        ctx.fillStyle = "#F4F0E7";
+        ctx.font = "700 72px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("기획 검토용 샘플", 600, 380);
+        ctx.font = "400 40px sans-serif";
+        ctx.fillText("실제 사진이 아닙니다", 600, 450);
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "sample.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    }
     else if (head === "click") await page.getByRole("button", { name: value }).first().click();
     else if (head === "text") await page.getByText(value, { exact: true }).first().click();
     else if (head === "fill") {
@@ -261,6 +326,27 @@ for (const [name, device, query, steps, extra = {}] of SHOTS) {
   if (extra.offline) {
     // 실제 서버에 닿지 않는다: 공동 콘텐츠의 목록은 빈 목록으로 답하고, 그 밖의 서버 요청은 끊는다.
     await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
+    await page.route(/supabase\.co/, (route) => route.abort());
+  }
+  if (extra.sampleForest) {
+    // "기획 검토용 샘플": 숲의 발견에 사진이 걸린 모습을 보려고 서버의 대답만 바꿔 끼운다. 실제 여행자의 사진이 아니고, 실제 서버에는 아무것도 보내지 않는다.
+    const picture = (a, b) =>
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><text x="600" y="390" font-size="76" font-family="sans-serif" font-weight="700" fill="#F4F0E7" text-anchor="middle">기획 검토용 샘플</text><text x="600" y="460" font-size="40" font-family="sans-serif" fill="#F4F0E7" text-anchor="middle">실제 사진이 아닙니다</text></svg>`,
+      );
+    const kinds = [
+      ["bird", "#91C3E7", "#345443"],
+      ["tree", "#B9D3A4", "#345443"],
+      ["flower", "#F2C6D4", "#B7A7D8"],
+      ["other", "#E9DBB9", "#6E9462"],
+    ];
+    const posts = kinds.map(([category, a, b], i) => ({
+      id: `sample-forest-${i}`, kind: "forest", nickname: "기획 검토용 샘플", body: `기획 검토용 샘플 설명 ${i + 1}`, category, visitedOn: "2026-11-29", area: "그 밖의 남산",
+      bookTitle: null, bookAuthor: null, quote: null, lockColor: null, createdOn: "2026-11-29", expiresOn: "2026-12-06",
+      photoUrl: picture(a, b), thumbUrl: picture(a, b), audioUrl: null, audioSeconds: null, mine: false,
+    }));
+    await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: new URL(route.request().url()).searchParams.get("kind") === "forest" ? posts : [] } }));
     await page.route(/supabase\.co/, (route) => route.abort());
   }
   if (extra.profile) {

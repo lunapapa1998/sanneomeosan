@@ -22,7 +22,7 @@ const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 test("더보기는 걷던 공간 위에 열리고, 바깥을 누르거나 닫기를 눌러 닫아도 자리가 그대로다 @all", async ({ page }) => {
   await openSpace(page, "dullegil", "&squirrel=home");
   const before = await spot(page);
-  const bar = page.getByRole("navigation", { name: "행동 메뉴" });
+  const bar = page.getByRole("navigation", { name: "공통 메뉴" });
 
   await bar.getByRole("button", { name: "더보기", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "더보기" });
@@ -60,7 +60,7 @@ test("더보기는 걷던 공간 위에 열리고, 바깥을 누르거나 닫기
 
 test("더보기의 환경 설정에는 소리, 걷는 법, 글로 둘러보기, 화면 UI 숨기기가 있고, 함께 걷기는 켜고 끌 수 있다", async ({ page }) => {
   await openSpace(page, "library", "&squirrel=home");
-  await page.getByRole("navigation", { name: "행동 메뉴" }).getByRole("button", { name: "더보기", exact: true }).click();
+  await page.getByRole("navigation", { name: "공통 메뉴" }).getByRole("button", { name: "더보기", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "더보기" });
 
   await menu.getByText("환경 설정", { exact: true }).click();
@@ -89,7 +89,7 @@ test("남산 너머의 서울과 나의 서울로는 창으로 뜨고, 닫으면
   await seed(page, KEYS.journal, { ...stampedJournal("huam"), escapeSeen: true });
   await openSpace(page, "summit", "&squirrel=home");
   const before = await spot(page);
-  const bar = page.getByRole("navigation", { name: "행동 메뉴" });
+  const bar = page.getByRole("navigation", { name: "공통 메뉴" });
 
   await bar.getByRole("button", { name: "더보기", exact: true }).click();
   await page.getByRole("dialog", { name: "더보기" }).locator(".more-item").nth(2).click();
@@ -111,7 +111,7 @@ test("나의 여행자: 열린 것만 고를 수 있고, 없음을 고를 수 �
   await seed(page, KEYS.journal, { ...stampedJournal("huam"), escapeSeen: true });
   await openSpace(page, "dullegil", "&squirrel=home");
   const before = await spot(page);
-  await page.getByRole("navigation", { name: "행동 메뉴" }).getByRole("button", { name: "더보기", exact: true }).click();
+  await page.getByRole("navigation", { name: "공통 메뉴" }).getByRole("button", { name: "더보기", exact: true }).click();
   await page.getByRole("dialog", { name: "더보기" }).locator(".more-item").nth(0).click();
 
   await expect(page.getByRole("heading", { name: "나의 여행자" })).toBeVisible();

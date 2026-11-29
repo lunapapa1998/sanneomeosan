@@ -381,12 +381,46 @@
   display: none;
 }
 
-/* 공통 메뉴(순간 담기, 장소 이동, 더보기)는 줄어들지 않고 언제나 보인다. */
-.bar-common {
+/*
+ * 공통 메뉴(순간 담기, 장소 이동, 더보기): 오른쪽 위에 따로 묶어 둔다(13차).
+ * 어느 공간에서나 같은 자리에 있고, 아래의 공간별 메뉴와 섞이지 않는다.
+ */
+.hud-tools {
+  align-items: center;
+}
+
+.hud-common {
   display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: rgba(244, 240, 231, 0.94);
+}
+
+.common-button {
+  display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #22382d;
+  font-family: var(--plain);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.common-button:hover {
+  background: rgba(52, 84, 67, 0.1);
+}
+
+.common-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .bar-button {
@@ -420,18 +454,6 @@
   background: #2a4536;
 }
 
-.bar-button svg {
-  width: 1.2rem;
-  height: 1.2rem;
-}
-
-.bar-gap {
-  flex: none;
-  width: 1px;
-  height: 1.6rem;
-  margin: 0 0.2rem;
-  background: rgba(52, 84, 67, 0.22);
-}
 
 /* 행동 메뉴가 생긴 만큼, 가까운 대상의 버튼과 안내 문구, 조이스틱을 위로 올린다. */
 .hud.has-bar .hud-bottom {
@@ -447,44 +469,17 @@
 }
 
 @media (max-width: 34rem) {
-  .hud-bar {
-    left: calc(0.6rem + var(--safe-left));
-    right: calc(0.6rem + var(--safe-right));
-    max-width: none;
-    transform: none;
-    justify-content: flex-start;
-  }
-
-  /* 공통 메뉴는 언제나 오른쪽 끝에 붙는다. */
-  .bar-common {
-    margin-left: auto;
-  }
-
-  /* 이 공간의 행동이 없을 때(남산 너머, 탈것을 타는 동안)는 빈 띠를 길게 늘이지 않고 공통 메뉴만 한 조각으로 둔다. */
-  .hud-bar:not(:has(.bar-scroll)) {
-    left: auto;
-  }
-
   .bar-scroll {
-    flex: 1 1 auto;
     gap: 0.25rem;
-    /* 넘치는 행동이 오른쪽에서 흐려지며 잘려, 옆으로 밀 수 있음을 알린다. */
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 0.9rem), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 0.9rem), transparent);
-    padding-right: 0.7rem;
   }
 
   .bar-button.is-space {
-    padding: 0.45rem 0.62rem;
+    padding: 0.45rem 0.8rem;
     font-size: 0.94rem;
   }
 
-  .bar-gap {
-    margin: 0 0.05rem;
-  }
-
-  /* 좁은 화면에서는 공통 메뉴를 그림만 보여 자리를 아낀다. */
-  .bar-button:not(.is-space) span {
+  /* 좁은 화면에서는 공통 메뉴를 그림만 보여 자리를 아낀다(이름은 화면 낭독기에 그대로 읽힌다). */
+  .common-button span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -492,8 +487,23 @@
     clip-path: inset(50%);
   }
 
-  .bar-button:not(.is-space) {
-    padding: 0.45rem 0.75rem;
+  .common-button {
+    justify-content: center;
+    min-width: 2.75rem;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .hud-common {
+    padding: 0.2rem;
+  }
+
+  .hud-tools {
+    gap: 0.35rem;
+  }
+
+  /* 왼쪽 위의 공간 이름이 오른쪽 위의 공통 메뉴와 닿지 않게 한다. */
+  .hud-place {
+    max-width: calc(100vw - 14.6rem - var(--safe-left) - var(--safe-right));
   }
 
   .entry2 {

@@ -19,6 +19,8 @@ export interface QuickAction {
 
 export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
   dullegil: [
+    // 13차(기획자 확정): 쉬어가기는 일반 벤치와 평상, 명상하기는 숲의 침대의 침대의자 세 개, 숲의 발견은 들머리 맞은편의 관찰소.
+    // 쉬어가기에 침대의자를, 명상하기에 벤치나 평상(deck-rest)을 넣지 않는다. 돌탑은 여기에 넣지 않는다(다가가서 E).
     { label: "쉬어가기", ids: ["deck-rest", "bench-sun", "bench-peak", "bench-view-a", "bench-view-b"] },
     { label: "명상하기", ids: ["forest-bed-2", "forest-bed-1", "forest-bed-3"] },
     { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },

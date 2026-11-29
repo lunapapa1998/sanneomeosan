@@ -36,6 +36,22 @@ export function buildInstanced<T>(
  */
 export const foliageFade = { value: 1 };
 
+/**
+ * 길가에 선 판(안내판, 게시대)이 카메라 바로 앞을 가릴 때 비쳐 보이게 한다.
+ * 3인칭 카메라는 사물을 피하지 않으므로, 맞은편의 판을 바라보면 등 뒤의 판이 화면을 덮는다. 그때만 사라지고 조금 떨어지면 그대로 보인다.
+ * 사물을 처음 그리기 전에(useLayoutEffect) 한 번 부른다.
+ */
+export function fadeNearCamera(root: THREE.Object3D, near = 2, far = 3.4): void {
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      enhanceFoliage(material, { fadeNear: near, fadeFar: far });
+      material.needsUpdate = true;
+    }
+  });
+}
+
 /** 흔들림에 쓰는 시계. 장면에서 매 프레임 한 번만 더해 준다. */
 export const swayClock = { value: 0 };
 

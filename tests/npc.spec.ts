@@ -9,16 +9,23 @@ import { KEYS, openSpace, seed } from "./helpers";
 
 const talk = (page: import("@playwright/test").Page) => page.getByRole("dialog", { name: "날다람쥐와의 대화" });
 
-test("둘레길의 날다람쥐는 숲의 관찰소 게시판 앞에 있고, 출발 지점까지 먼저 찾아오지 않는다", async ({ page }) => {
-  // 11차 정정본 v2: 둘레길의 자리는 숲의 관찰소 게시판 앞이다. 출발 지점(관찰소에서 길 따라 약 20m)에서는 제자리에 앉아 있다.
+test("둘레길의 날다람쥐는 해맞이 벤치 옆에 있고, 출발 지점까지 먼저 찾아오지 않는다", async ({ page }) => {
+  // 13차: 둘레길의 자리는 일반 벤치(해맞이 벤치)의 옆이다. 출발 지점(벤치에서 약 12m)에서는 제자리에 있다.
   await openSpace(page, "dullegil");
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");
   await page.waitForTimeout(8000);
   await expect(talk(page)).toHaveCount(0);
 });
 
-test("관찰소에 다가가면 날다람쥐가 한 번 다가와 말을 걸고, 닫으면 다시 붙잡지 않는다 @all", async ({ page }) => {
+test("관찰소 앞에서는 날다람쥐가 나타나지 않는다(자리가 벤치 옆으로 바뀌었고, 공동 콘텐츠가 열려 있어도 옮겨 가지 않는다)", async ({ page }) => {
   await openSpace(page, "dullegil", "&spawn=watch");
+  await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");
+  await page.waitForTimeout(8000);
+  await expect(talk(page)).toHaveCount(0);
+});
+
+test("벤치에 다가가면 날다람쥐가 한 번 다가와 말을 걸고, 닫으면 다시 붙잡지 않는다 @all", async ({ page }) => {
+  await openSpace(page, "dullegil", "&spawn=squirrel");
   // 이 공간의 날다람쥐는 한 마리뿐이다.
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");
   await expect(talk(page)).toBeVisible({ timeout: 20_000 });
@@ -74,7 +81,7 @@ test("자리를 정해 주지 않은 케이블카에는 날다람쥐가 없다",
 
 test("네 공간을 모두 다녀오면 날다람쥐가 새로 쓸 수 있는 왕돈까스를 한 번 알려 준다", async ({ page }) => {
   await seed(page, KEYS.journal, { schema: 2, records: [], stamps: [], visited: ["library", "summit", "cablecar"] });
-  await openSpace(page, "dullegil", "&spawn=watch");
+  await openSpace(page, "dullegil", "&spawn=squirrel");
   await expect(talk(page)).toBeVisible({ timeout: 20_000 });
   await talk(page).getByRole("button", { name: "다음" }).click();
   await expect(talk(page)).toContainText("남산 왕돈까스");

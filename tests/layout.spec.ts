@@ -75,7 +75,9 @@ test("케이블카: 타고 가는 동안의 판이 아래 메뉴에 가려지지
   const ride = page.locator(".cablecar-ride");
   await expect(ride).toBeVisible();
   await page.waitForTimeout(800);
-  await expectApart(ride, bar(page), "탑승 판과 아래 메뉴");
+  // 타는 동안에는 아래 메뉴가 없다(13차). 공통 메뉴는 오른쪽 위에 그대로 있고 판과 겹치지 않는다.
+  await expect(bar(page)).toHaveCount(0);
+  await expectApart(ride, page.getByRole("navigation", { name: "공통 메뉴" }), "탑승 판과 공통 메뉴");
   // 가려져 있으면 누를 수 없다.
   await ride.getByRole("button", { name: "안에서 보기" }).click({ timeout: 5000 });
   await expect(ride.getByRole("button", { name: "밖에서 보기" })).toBeVisible();
@@ -104,5 +106,6 @@ test("PC(노트북 너비): 케이블카를 타는 동안의 판이 아래 메�
   const ride = page.locator(".cablecar-ride");
   await expect(ride).toBeVisible();
   await page.waitForTimeout(800);
-  await expectApart(ride, bar(page), "탑승 판과 아래 메뉴");
+  await expect(bar(page)).toHaveCount(0);
+  await expectApart(ride, page.getByRole("navigation", { name: "공통 메뉴" }), "탑승 판과 공통 메뉴");
 });

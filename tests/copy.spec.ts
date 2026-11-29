@@ -69,11 +69,11 @@ test("둘레길의 숲의 관찰소는 가까이에서 열 수 있고, 제목은
 });
 
 for (const space of ["dullegil", "library", "summit", "cablecar"]) {
-  test(`휴대전화 크기에서 ${space}의 아래 메뉴는 순간 담기·장소 이동·더보기가 화면 안에 있다 @mobile`, async ({ page }) => {
+  test(`휴대전화 크기에서 ${space}의 공통 메뉴(순간 담기·장소 이동·더보기)는 오른쪽 위 화면 안에 있다 @mobile`, async ({ page }) => {
     await openSpace(page, space, "&squirrel=home");
     const width = page.viewportSize()?.width ?? 0;
     for (const name of ["순간 담기", "장소 이동", "더보기"]) {
-      const box = await page.getByRole("navigation", { name: "행동 메뉴" }).getByRole("button", { name, exact: true }).boundingBox();
+      const box = await page.getByRole("navigation", { name: "공통 메뉴" }).getByRole("button", { name, exact: true }).boundingBox();
       expect(box, `${name} 버튼`).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);

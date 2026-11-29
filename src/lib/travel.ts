@@ -16,7 +16,12 @@ export function sharedContentOn(): boolean {
 export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard"] as const;
 export type TravelKind = (typeof TRAVEL_KINDS)[number];
 
-/** 숲에서 만난 것의 종류. 정확한 이름을 몰라도 고를 수 있게 넓게 나눈다. */
+/**
+ * 숲의 발견의 종류. 데이터베이스가 받는 값은 이 일곱 가지로 정해져 있다(서버 이력의 검사 조건. 바꾸지 않는다).
+ * 13차부터 새로 건넬 때 고르는 것은 아래 FOREST_PHOTO_KINDS 의 네 가지뿐이다.
+ * 나머지(동물, 곤충, 바람·빗소리)는 그 전에 건넨 것이 지워질 때까지 이름을 보여 주려고 남겨 둔다.
+ * "숲길"은 데이터베이스에 따로 값이 없어 other 로 저장한다. 그래서 other 의 이름을 "숲길"로 보여 준다.
+ */
 export const FOREST_CATEGORIES = [
   { id: "bird", name: "새" },
   { id: "animal", name: "동물" },
@@ -24,14 +29,27 @@ export const FOREST_CATEGORIES = [
   { id: "tree", name: "나무" },
   { id: "insect", name: "곤충" },
   { id: "nature_sound", name: "바람·빗소리" },
-  { id: "other", name: "그 밖의 발견" },
+  { id: "other", name: "숲길" },
 ] as const;
 export type ForestCategory = (typeof FOREST_CATEGORIES)[number]["id"];
+
+/** 숲의 발견에 사진을 건넬 때 고르는 사진의 종류(13차, 기획자 확정): 새, 나무, 꽃, 숲길. */
+export const FOREST_PHOTO_KINDS: readonly { id: ForestCategory; name: string }[] = [
+  { id: "bird", name: "새" },
+  { id: "tree", name: "나무" },
+  { id: "flower", name: "꽃" },
+  { id: "other", name: "숲길" },
+];
 
 /**
  * 남산 안의 대략적인 장소. 직접 적지 않고 고르게 해서, 야생동물이 사는 정확한 자리가 공개되지 않게 한다.
  */
 export const FOREST_AREAS = ["북측순환로", "남측순환로", "야외식물원 근처", "팔각정 근처", "백범광장 근처", "남산도서관 근처", "그 밖의 남산"] as const;
+/**
+ * 13차부터 숲의 발견은 장소를 묻지 않는다. 서버와 데이터베이스는 예전 그대로 장소를 꼭 받으므로(바꾸지 않는다)
+ * 건네는 화면이 이 값을 대신 채워 보내고, 화면에는 보여 주지 않는다.
+ */
+export const FOREST_NO_AREA: (typeof FOREST_AREAS)[number] = "그 밖의 남산";
 
 /** 공개 자물쇠의 색. 전망대에서 개인 자물쇠에 쓰던 여섯 색과 같다(spaces/summit/content.ts). */
 export const LOCK_COLORS = ["#E8604F", "#F29BB4", "#F2C94C", "#6FBF8B", "#5B9BE0", "#A88BD9"] as const;
@@ -116,6 +134,11 @@ export const KIND_NAMES: Record<TravelKind, string> = {
 
 export function categoryName(id: string | null): string {
   return FOREST_CATEGORIES.find((c) => c.id === id)?.name ?? "";
+}
+
+/** 숲의 발견 한 건에 붙이는 이름표: 종류, 그리고 예전에 장소를 골라 건넨 것이면 그 장소. */
+export function forestLabel(post: { category: string | null; area: string | null }): string {
+  return [categoryName(post.category), post.area === FOREST_NO_AREA ? null : post.area].filter(Boolean).join(", ");
 }
 
 /** 서버가 돌려주는 실패 사유를 방문자의 말로 바꾼다. */

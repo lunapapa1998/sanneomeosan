@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 import { useJournal } from "@/lib/journal";
 import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { damp, lerp, wrapAngle } from "./math";
 import { callSquirrel, closeSquirrelTalk, hasGreeted, openSquirrelTalk, useSquirrel } from "./squirrelState";
 import { live, useGame } from "./store";
@@ -26,8 +27,13 @@ const FUR = "#8E6F52";
 const FUR_DARK = "#6F5540";
 const BELLY = "#F1E6D0";
 const EYE = "#2B2622";
+const CRUMB = "#DDB872";
 
 type Mode = "home" | "approach" | "talk" | "return";
+/** 제자리에서 쉬는 동안의 작은 움직임: 앉아 있기, 둘러보기, 부스러기로 가기, 주워 먹기, 돌아오기. */
+type Idle = "rest" | "look" | "go" | "eat" | "back";
+/** 부스러기를 찾으러 종종걸음으로 가는 빠르기. */
+const HOP_SPEED = 0.85;
 
 function Fur({ color }: { color: string }) {
   return <meshLambertMaterial color={color} />;
@@ -60,7 +66,28 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     /** 한 번 나는 거리(출발할 때 잰다). 높이의 포물선에 쓴다. */
     span: 1,
     near: false,
+    idle: "rest" as Idle,
+    /** 지금의 작은 움직임을 시작한 뒤 흐른 시간과, 다음 움직임까지 기다릴 시간. */
+    idleFor: 0,
+    idleNext: 5,
+    crumb: 0,
+    /** 0 = 몸을 세움, 1 = 고개를 숙여 주워 먹는 중. */
+    nibble: 0,
   });
+  // 움직임을 줄여 달라고 한 기기에서는 가만히 앉아만 있는다.
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const crumbs = useMemo(
+    () =>
+      (home?.crumbs ?? []).flatMap((c, i) =>
+        // 한 자리에 서너 알씩 흩어 둔다.
+        [0, 1, 2, 3].slice(0, 3 + (i % 2)).map((k) => {
+          const x = c.x + Math.cos(i * 2.3 + k * 1.9) * 0.09 * (k + 1) * 0.5;
+          const z = c.z + Math.sin(i * 1.7 + k * 2.4) * 0.09 * (k + 1) * 0.5;
+          return { x, z, y: runtime.heightAt(x, z) + 0.02, size: 0.03 + ((i + k) % 3) * 0.008 };
+        }),
+      ),
+    [home, runtime],
+  );
 
   useEffect(() => {
     if (!home) return;
@@ -109,10 +136,75 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     };
 
     if (me.mode === "home") {
-      me.x = home.x;
-      me.z = home.z;
-      me.y = homeY;
-      me.heading += wrapAngle(home.heading - me.heading) * damp(6, dt);
+      const spots = reducedMotion ? [] : (home.crumbs ?? []);
+      let nibbling = false;
+      if (spots.length === 0) {
+        me.x = home.x;
+        me.z = home.z;
+        me.y = homeY;
+        me.heading += wrapAngle(home.heading - me.heading) * damp(6, dt);
+      } else {
+        // 벤치 곁에서 쉬는 모습: 앉아 있다가 가끔 둘러보고, 가끔 떨어진 부스러기를 찾아가 주워 먹고 돌아온다.
+        me.idleFor += dt;
+        /** 종종걸음으로 한 자리까지 간다. 닿으면 true. */
+        const hopTo = (tx: number, tz: number): boolean => {
+          const dx = tx - me.x;
+          const dz = tz - me.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.06) return true;
+          const step = Math.min(dist, HOP_SPEED * dt);
+          me.x += (dx / dist) * step;
+          me.z += (dz / dist) * step;
+          me.heading += wrapAngle(Math.atan2(dx, dz) - me.heading) * damp(10, dt);
+          me.y = runtime.heightAt(me.x, me.z) + Math.abs(Math.sin(t * 11)) * 0.06;
+          return false;
+        };
+        if (me.idle === "rest") {
+          me.x = home.x;
+          me.z = home.z;
+          me.y = homeY;
+          me.heading += wrapAngle(home.heading - me.heading) * damp(6, dt);
+          if (me.idleFor > me.idleNext) {
+            // 둘러보기와 부스러기 찾기를 번갈아 한다.
+            me.idle = me.crumb % 2 === 0 ? "look" : "go";
+            me.idleFor = 0;
+            if (me.idle === "look") me.crumb++;
+          }
+        } else if (me.idle === "look") {
+          // 고개를 돌리듯 몸을 좌우로 천천히 돌려 주변을 살핀다.
+          const sway = Math.sin(me.idleFor * 1.9) * 0.75;
+          me.heading += wrapAngle(home.heading + sway - me.heading) * damp(5, dt);
+          if (me.idleFor > 3.3) {
+            me.idle = "rest";
+            me.idleFor = 0;
+            // 첫 바퀴는 늘 같은 박자로(들어선 뒤 12초쯤 처음 주워 먹는다), 그 뒤로는 조금씩 다르게.
+            me.idleNext = me.crumb < 2 ? 3 : 2.5 + Math.random() * 3;
+          }
+        } else if (me.idle === "go") {
+          const c = spots[Math.floor(me.crumb / 2) % spots.length];
+          // 부스러기 바로 앞에서 멈춘다(고개를 숙이면 입이 부스러기에 닿는 거리).
+          const dx = c.x - me.x;
+          const dz = c.z - me.z;
+          const l = Math.hypot(dx, dz) || 1;
+          if (l < 0.3 || hopTo(c.x - (dx / l) * 0.24, c.z - (dz / l) * 0.24)) {
+            me.y = runtime.heightAt(me.x, me.z);
+            me.idle = "eat";
+            me.idleFor = 0;
+          }
+        } else if (me.idle === "eat") {
+          nibbling = true;
+          if (me.idleFor > 3.2) {
+            me.idle = "back";
+            me.idleFor = 0;
+            me.crumb++;
+          }
+        } else if (hopTo(home.x, home.z)) {
+          me.idle = "rest";
+          me.idleFor = 0;
+          me.idleNext = 5 + Math.random() * 5;
+        }
+      }
+      me.nibble = lerp(me.nibble, nibbling ? 1 : 0, damp(7, dt));
       const firstMeeting = free && !hasGreeted(spaceId) && me.age > 2.5 && toHome < (home.range ?? NOTICE);
       if (talk.called || firstMeeting) {
         if (toHome <= STOP + 1.2) {
@@ -151,8 +243,14 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       }
     } else {
       const from = runtime.heightAt(me.x, me.z);
-      if (flyTo(home.x, home.z, from, homeY) || me.span <= 0.5) me.mode = "home";
+      if (flyTo(home.x, home.z, from, homeY) || me.span <= 0.5) {
+        me.mode = "home";
+        me.idle = "rest";
+        me.idleFor = 0;
+        me.idleNext = 6;
+      }
     }
+    if (me.mode !== "home") me.nibble = lerp(me.nibble, 0, damp(9, dt));
 
     // 부를 수 있는 거리에 있을 때에만 "이야기하기" 버튼이 뜬다. 값이 바뀔 때에만 알린다.
     const near = free && !talk.open && !talk.called && me.mode === "home" && hasGreeted(spaceId) && toHome < (home.callRange ?? REACH);
@@ -171,7 +269,9 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     if (body.current) {
       // 잘 때는 앞으로 엎드리고, 날 때는 몸을 눕혀 앞으로 뻗는다.
       const lying = Math.max(1 - me.awake, me.glide);
-      body.current.rotation.x = lying * 1.32;
+      // 주워 먹을 때는 몸을 앞으로 숙이고 고개를 잘게 까딱인다.
+      const bow = me.nibble * (0.78 + Math.sin(t * 13) * 0.07);
+      body.current.rotation.x = Math.max(lying * 1.32, bow);
       body.current.position.y = lerp(0, 0.1, lying);
       const breath = 1 + Math.sin(t * (me.awake < 0.5 ? 1.4 : 2.4)) * (me.awake < 0.5 ? 0.035 : 0.015);
       body.current.scale.set(1, breath, 1);
@@ -184,7 +284,15 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   if (!home) return null;
 
   return (
-    <group
+    <>
+      {/* 벤치 곁에 떨어진 간식 부스러기. 보이기만 한다(줍거나 모으는 것이 아니다). */}
+      {crumbs.map((c, i) => (
+        <mesh key={i} position={[c.x, c.y, c.z]} scale={[1, 0.6, 1]}>
+          <sphereGeometry args={[c.size, 6, 5]} />
+          <meshLambertMaterial color={CRUMB} flatShading />
+        </mesh>
+      ))}
+      <group
       ref={root}
       onClick={(event) => {
         // 날다람쥐를 직접 눌러도 부를 수 있다(부를 수 있는 거리에 있을 때만).
@@ -264,5 +372,6 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
         </group>
       </group>
     </group>
+    </>
   );
 }

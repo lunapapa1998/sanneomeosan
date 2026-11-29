@@ -95,7 +95,8 @@ interface Props {
 
 /**
  * 걷는 동안의 화면. 3D 공간이 주인공이고, UI는 네 귀퉁이와 아래 가운데에만 둔다.
- * 왼쪽 위: 지금 있는 곳 / 오른쪽 위: 소리 / 아래 가운데: 이 공간에서 할 수 있는 일과 공통 메뉴.
+ * 왼쪽 위: 지금 있는 곳 / 오른쪽 위: 어느 공간에서나 쓰는 공통 메뉴(순간 담기, 장소 이동, 더보기)와 소리 / 아래 가운데: 이 공간에서 할 수 있는 일.
+ * 공통 메뉴와 공간별 메뉴는 서로 다른 자리에 따로 있다(13차). 한 띠에 섞어 두지 않는다.
  */
 export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const nearbyId = useGame((s) => s.nearbyId);
@@ -148,9 +149,11 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
     setMenuOpen(false);
     openOverlay(overlay);
   };
+  // 이 공간에서 할 일이 없거나(남산 너머) 탈것을 타는 동안에는 아래 메뉴를 그리지 않는다.
+  const showBar = quick.length > 0 && !locked;
 
   return (
-    <div className={`hud has-bar${touch ? " is-touch" : ""}`} data-squirrels={squirrels}>
+    <div className={`hud${showBar ? " has-bar" : ""}${touch ? " is-touch" : ""}`} data-squirrels={squirrels}>
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
         <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
@@ -159,6 +162,23 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
       </header>
 
       <div className="hud-tools">
+        {/* 오른쪽 위: 모든 공간에서 똑같이 쓰는 공통 메뉴. 아래의 공간별 메뉴와 따로 움직인다. */}
+        <nav className="hud-common" aria-label="공통 메뉴">
+          {onSnapshot && (
+            <button type="button" className="common-button" onClick={onSnapshot}>
+              <Icon name="camera" />
+              <span>순간 담기</span>
+            </button>
+          )}
+          <button type="button" className="common-button" onClick={() => openOverlay("spaces")} aria-haspopup="dialog">
+            <Icon name="map" />
+            <span>장소 이동</span>
+          </button>
+          <button type="button" className="common-button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog">
+            <Icon name="menu" />
+            <span>더보기</span>
+          </button>
+        </nav>
         <button
           type="button"
           className="round-button"
@@ -186,10 +206,9 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
         )}
       </div>
 
-      {/* 아래 가운데: 이 공간의 행동 메뉴와 공통 메뉴 */}
-      <nav className="hud-bar" aria-label="행동 메뉴">
-        {/* 이 공간의 행동은 왼쪽에서 옆으로 밀어 본다. 공통 메뉴는 오른쪽에 붙어 있어, 좁은 화면에서도 화면 밖으로 밀려나지 않는다. */}
-        {quick.length > 0 && !locked && (
+      {/* 아래 가운데: 이 공간에서 할 수 있는 일만 둔다. 많으면 이 띠 안에서만 옆으로 민다. */}
+      {showBar && (
+        <nav className="hud-bar" aria-label="행동 메뉴">
           <div className="bar-scroll">
             {quick.map((q) => (
               <button
@@ -206,25 +225,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
               </button>
             ))}
           </div>
-        )}
-        {quick.length > 0 && !locked && <span className="bar-gap" aria-hidden="true" />}
-        <div className="bar-common">
-          {onSnapshot && (
-            <button type="button" className="bar-button" onClick={onSnapshot}>
-              <Icon name="camera" />
-              <span>순간 담기</span>
-            </button>
-          )}
-          <button type="button" className="bar-button" onClick={() => openOverlay("spaces")} aria-haspopup="dialog">
-            <Icon name="map" />
-            <span>장소 이동</span>
-          </button>
-          <button type="button" className="bar-button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog">
-            <Icon name="menu" />
-            <span>더보기</span>
-          </button>
-        </div>
-      </nav>
+        </nav>
+      )}
 
       <div className="hud-live" role="status" aria-live="polite">
         {toast && (

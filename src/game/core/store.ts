@@ -153,7 +153,7 @@ export const useGame = create<GameState>((set, get) => ({
     }
     // 여러 곳이면 지금 서 있는 곳에서 가장 가까운 자리로 간다.
     const target = candidates.reduce((best, i) => (Math.hypot(i.x - live.playerX, i.z - live.playerZ) < Math.hypot(best.x - live.playerX, best.z - live.playerZ) ? i : best));
-    const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : null;
+    const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : target.kind === "action" ? (target.stand ?? null) : null;
     // 잠시 바라보고 돌아오는 활동은, 누르기 전에 서 있던 자리와 바라보던 방향을 기억해 둔다(마치면 그리로 돌아간다).
     const far = Math.hypot((spot?.x ?? target.x) - live.playerX, (spot?.z ?? target.z) - live.playerZ) > RETURN_MIN;
     live.returnTo = target.kind === "activity" && target.returnAfter && far ? { x: live.playerX, z: live.playerZ, heading: live.heading, cameraYaw: live.cameraYaw } : null;
@@ -304,4 +304,8 @@ export const live = {
 };
 
 // 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
-if (typeof navigator !== "undefined" && navigator.webdriver) (window as unknown as { __live?: typeof live }).__live = live;
+if (typeof navigator !== "undefined" && navigator.webdriver) {
+  (window as unknown as { __live?: typeof live }).__live = live;
+  // 자동 점검이 시설의 자리(안내판, 관찰소, 벤치)를 읽을 때 쓴다.
+  (window as unknown as { __game?: typeof useGame }).__game = useGame;
+}

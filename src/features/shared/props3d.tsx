@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { fadeNearCamera } from "@/game/core/instancing";
 import { sharedContentOn } from "@/lib/travel";
 import { useFeed } from "./api";
 
@@ -74,8 +75,13 @@ export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: numbe
     { text: "숲의 관찰소", size: 66, y: 96 },
     { text: "이번 주, 숲에서 만난 것들.", size: 32, y: 176, color: "#4E6A58" },
   ]);
+  const group = useRef<THREE.Group>(null);
+  // 맞은편의 안내판을 바라볼 때 카메라가 이 게시대 바로 뒤에 온다. 그때 화면을 덮지 않게 한다.
+  useLayoutEffect(() => {
+    if (group.current) fadeNearCamera(group.current);
+  }, []);
   return (
-    <group position={[x, y, z]} rotation={[0, heading, 0]}>
+    <group ref={group} position={[x, y, z]} rotation={[0, heading, 0]}>
       {[-0.95, 0.95].map((px) => (
         <mesh key={px} position={[px, 1.15, 0]} castShadow>
           <boxGeometry args={[0.13, 2.3, 0.13]} />

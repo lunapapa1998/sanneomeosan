@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "@/game/core/store";
 import type { ReactNode } from "react";
-import { categoryName, sharedContentOn, type TravelKind, type TravelPost } from "@/lib/travel";
+import { forestLabel, sharedContentOn, type TravelKind, type TravelPost } from "@/lib/travel";
 import { useFeed } from "./api";
 import { PostcardView } from "./SharedScreen";
 import { SoundPlayer } from "./Sound";
@@ -32,6 +32,8 @@ export function SharedDoor({ kind, label, small }: { kind: TravelKind; label: st
  * 숲의 침대에서 듣는 소리 고르기. "오늘은 어떤 숲에 머물까요?"
  * 기기가 만들어 내는 기본 숲 소리와, 여행자가 남산에서 녹음해 건넨 소리를 분명히 나눠 보여 준다.
  * 녹음을 듣는 동안에는 기본 숲 소리가 멈춰 두 소리가 겹치지 않는다.
+ * 13차에서도 이 고르기는 그대로 둔다(기획자 지시). 다만 숲의 발견이 사진만 받게 되어 새 녹음은 들어오지 않는다.
+ * 서버에 남아 있는 녹음은 지워질 때까지 여기에서 고를 수 있다.
  */
 export function ForestSounds() {
   const list = useFeed((s) => s.lists.forest);
@@ -46,7 +48,7 @@ export function ForestSounds() {
 
   const recordings = (list ?? []).filter((p) => p.audioUrl);
   const playing = recordings.find((p) => p.id === chosen) ?? null;
-  const name = (p: TravelPost) => [categoryName(p.category), p.area].filter(Boolean).join(", ");
+  const name = (p: TravelPost) => forestLabel(p);
 
   return (
     // 누워서 쉬는 화면을 가리지 않도록 접어 두고, 고르고 싶을 때만 편다.
@@ -67,7 +69,7 @@ export function ForestSounds() {
         </label>
       ))}
       {playing?.audioUrl && <SoundPlayer key={playing.id} src={playing.audioUrl} seconds={playing.audioSeconds} label={`${playing.nickname}의 녹음`} loopByDefault />}
-      {list && recordings.length === 0 && <p className="note">아직 여행자가 건넨 숲의 소리가 없어요. 숲의 관찰소에서 처음으로 건넬 수 있습니다.</p>}
+      {list && recordings.length === 0 && <p className="note">지금은 여행자가 건넨 숲의 소리가 없어요.</p>}
     </details>
   );
 }

@@ -86,6 +86,8 @@ export interface DullegilWorld {
   watch: Pose;
   cairn: Pose;
   bed: ForestBed;
+  /** 관찰소를 옮기며 걷어 낸 나무의 수(점검용 기록). */
+  treesMovedForWatch: number;
 }
 
 /** 숲의 침대: 나무 데크 위에 침대의자 세 개가 놓인 쉼터. */
@@ -505,12 +507,26 @@ export function createDullegilWorld(): DullegilWorld {
     sign.heading = Math.atan2(Math.sin(sign.heading) + (toSpawnX / l) * 0.9, Math.cos(sign.heading) + (toSpawnZ / l) * 0.9);
   }
 
-  // 숲의 관찰소는 안내판을 지나 조금 더 걸으면 길 안쪽에 있다. 판이 길을 바라보게 세운다.
-  const watch = pose(F_SPAWN + step * 2.6, -(PATH_HALF_WIDTH + 2.2));
+  // 숲의 관찰소는 들머리 안내판의 맞은편에 선다(13차, 기획자 확정). 길을 사이에 두고 안내판과 같은 거리만큼 떨어져 마주 본다.
+  // 안내판과 똑같이, 출발 지점에서 걸어오는 사람 쪽으로 판을 조금 돌려 세워 들머리에서 두 판이 함께 읽힌다.
+  const watch = pose(F_SPAWN + step, PATH_HALF_WIDTH + 1.9, "in");
   {
-    const onPath = pose(F_SPAWN + step * 2.6, 0);
-    watch.heading = Math.atan2(onPath.x - watch.x, onPath.z - watch.z);
+    const toSpawnX = spawnPose.x - watch.x;
+    const toSpawnZ = spawnPose.z - watch.z;
+    const l = Math.hypot(toSpawnX, toSpawnZ) || 1;
+    watch.heading = Math.atan2(Math.sin(watch.heading) + (toSpawnX / l) * 0.9, Math.cos(watch.heading) + (toSpawnZ / l) * 0.9);
   }
+  const watchStand = (() => {
+    const fx = Math.sin(watch.heading);
+    const fz = Math.cos(watch.heading);
+    const x = watch.x + fx * 2.0 + fz * 0.95;
+    const z = watch.z + fz * 2.0 - fx * 0.95;
+    // 게시판을 똑바로 마주 보되 한 걸음 옆에 선다. 게시판이 여행자의 머리 옆으로 온전히 보인다.
+    return { x, z, heading: watch.heading + Math.PI };
+  })();
+  // 관찰소의 예전 자리(안내판을 지나 길 안쪽). 지금은 아무것도 없지만, 나무를 심는 난수의 순서가 달라져
+  // 숲 전체가 바뀌지 않도록 "비워 둘 자리"로는 그대로 남긴다.
+  const formerWatch = pose(F_SPAWN + step * 2.6, -(PATH_HALF_WIDTH + 2.2));
 
   const lamps: Pose[] = [];
   for (let i = 0; i < 7; i++) lamps.push(pose(F_SPAWN + 0.045 + i / 7, -(PATH_HALF_WIDTH + 0.95), "out"));
@@ -545,7 +561,7 @@ export function createDullegilWorld(): DullegilWorld {
   const keepClear: CircleCollider[] = [
     { x: spawnPose.x, z: spawnPose.z, r: 6 },
     { x: sign.x, z: sign.z, r: 3 },
-    { x: watch.x, z: watch.z, r: 3.4 },
+    { x: formerWatch.x, z: formerWatch.z, r: 3.4 },
     { x: deck.x, z: deck.z, r: 4.2 },
     { x: cairn.x, z: cairn.z, r: 2.6 },
     { x: bedDeck.x, z: bedDeck.z, r: 11 },
@@ -649,6 +665,17 @@ export function createDullegilWorld(): DullegilWorld {
     trees.push({ x, y, z, heading: rng() * Math.PI * 2, type, scale, tint: rng(), lean: (rng() - 0.5) * 0.16 });
     const reachable = zone === "corridor" || (zone === "mound" && a < innerWidth(f) + 1.4);
     if (reachable) colliders.push({ x, z, r: 0.42 * scale });
+  }
+  // 새 관찰소의 둘레에 선 나무만 걷어 낸다(게시판을 가리거나 다가가는 길을 막지 않게). 다른 나무는 한 그루도 건드리지 않는다.
+  const WATCH_CLEAR = 3.2;
+  let treesMovedForWatch = 0;
+  for (let i = trees.length - 1; i >= 0; i--) {
+    const t = trees[i];
+    if (Math.hypot(t.x - watch.x, t.z - watch.z) >= WATCH_CLEAR) continue;
+    trees.splice(i, 1);
+    treesMovedForWatch++;
+    const k = colliders.findIndex((c) => c.x === t.x && c.z === t.z);
+    if (k >= 0) colliders.splice(k, 1);
   }
 
   // ---------- 덤불·바위·풀·꽃 ----------
@@ -771,6 +798,8 @@ export function createDullegilWorld(): DullegilWorld {
       z: watch.z,
       radius: 3.2,
       enabled: sharedContentOn(),
+      // 아래 메뉴의 "숲의 발견"으로 오면 게시판 앞에 선다. 머리가 게시판을 가리지 않게 한 걸음 옆으로 비켜서 게시판을 본다.
+      stand: watchStand,
     },
     {
       id: "bench-sun",
@@ -865,19 +894,35 @@ export function createDullegilWorld(): DullegilWorld {
     const p = pose(f, offset, mode);
     return { x: p.x, z: p.z, heading: p.heading };
   };
-  // 날다람쥐의 자리는 숲의 관찰소 게시판 앞이다(11차 정정본 v2의 10-3). 게시판의 글을 가리지 않게 한 걸음 옆으로 비켜, 길 쪽을 보고 앉는다.
-  // 관찰소의 자리에 붙여 두었으므로 관찰소를 옮기면 함께 옮겨진다.
-  // 공동 콘텐츠를 닫아 관찰소가 보이지 않을 때는 빈 자리에 앉아 있지 않도록 들머리의 안내판 앞으로 간다.
-  const squirrelSpot = (() => {
-    if (sharedContentOn()) {
-      const fx = Math.sin(watch.heading);
-      const fz = Math.cos(watch.heading);
-      return { x: watch.x + fx * 1.15 + fz * 0.95, z: watch.z + fz * 1.15 - fx * 0.95, heading: watch.heading, rest: "sit" as const };
+  // 날다람쥐의 자리는 일반 벤치 한 곳의 옆이다(13차, 기획자 확정). 들머리에서 가장 가까운 해맞이 벤치를 골랐다.
+  // 관찰소가 어디에 있든, 공동 콘텐츠가 열려 있든 닫혀 있든 이 자리는 바뀌지 않는다.
+  const { squirrelSpot, squirrelView } = (() => {
+    const b = benchSun;
+    const outX = Math.sin(b.heading);
+    const outZ = Math.cos(b.heading);
+    // 벤치의 양옆 가운데 들머리 쪽. 앉으러 오는 길(벤치의 뒤)과 앉는 자리(가운데)를 막지 않는다.
+    let sideX = Math.cos(b.heading);
+    let sideZ = -Math.sin(b.heading);
+    if (sideX * (spawnPose.x - b.x) + sideZ * (spawnPose.z - b.z) < 0) {
+      sideX = -sideX;
+      sideZ = -sideZ;
     }
-    const dx = spawnPose.x - sign.x;
-    const dz = spawnPose.z - sign.z;
-    const l = Math.hypot(dx, dz) || 1;
-    return { x: sign.x + (dx / l) * 1.25, z: sign.z + (dz / l) * 1.25, heading: Math.atan2(dx, dz), rest: "sit" as const };
+    const at = (side: number, out: number) => ({ x: b.x + sideX * side + outX * out, z: b.z + sideZ * side + outZ * out });
+    const home = at(1.5, 0.1);
+    // 점검과 캡처에 쓰는 자리: 들머리 쪽에서 벤치와 날다람쥐를 비스듬히 바라본다(둘 다 여행자의 옆으로 보인다).
+    const from = at(4.0, -1.4);
+    const toward = at(0.5, 4);
+    return {
+      squirrelSpot: {
+        ...home,
+        // 벤치에서 비스듬히 길 쪽을 돌아본다. 길에서 걸어오는 사람에게도, 벤치에 앉은 사람에게도 얼굴이 보인다.
+        heading: Math.atan2(sideX * 0.8 - outX * 0.6, sideZ * 0.8 - outZ * 0.6),
+        rest: "sit" as const,
+        // 벤치 다리 곁과 앞에 떨어진 간식 부스러기. 가끔 다가가 주워 먹는다(배경 연출일 뿐, 모으거나 받는 것이 없다).
+        crumbs: [at(1.05, 0.55), at(1.95, 0.7), at(0.95, -0.5)],
+      },
+      squirrelView: { x: from.x, z: from.z, heading: Math.atan2(toward.x - from.x, toward.z - from.z) },
+    };
   })();
 
   const runtime: SpaceRuntime = {
@@ -894,8 +939,9 @@ export function createDullegilWorld(): DullegilWorld {
       rest: anchor(F_REST, -1.2, "in"),
       cairn: anchor(F_CAIRN + 0.006, -2.2, "in"),
       bed: anchor(F_BED, -2.2, "in"),
-      // 관찰소를 열 수 있는 거리 안(게시판에서 약 2.9m)에 선다.
-      watch: anchor(F_SPAWN + step * 2.6, -1.0, "in"),
+      // 관찰소를 열 수 있는 거리 안(게시판에서 약 2.7m)에, 게시판을 보고 선다.
+      watch: watchStand,
+      squirrel: squirrelView,
     },
   };
 
@@ -917,5 +963,6 @@ export function createDullegilWorld(): DullegilWorld {
     watch,
     cairn,
     bed,
+    treesMovedForWatch,
   };
 }
