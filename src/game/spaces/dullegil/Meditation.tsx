@@ -152,7 +152,7 @@ export function DullegilTour() {
         <li>
           <h3>{T.cairn.place}</h3>
           <p>{T.cairn.text}</p>
-          <p>돌은 ${stones}개를 올렸습니다. 소원은 다른 사람에게 공개되지 않고 이 기기에만 저장됩니다.</p>
+          <p>돌은 {stones}개를 올렸습니다. 소원은 다른 사람에게 공개되지 않고 이 기기에만 저장됩니다.</p>
           <p><button type="button" className="button-quiet is-small" onClick={() => useGame.getState().openOverlay("cairn")}>나의 소원 적기 / 보기</button></p>
         </li>
       </ol>
