@@ -665,8 +665,9 @@ a.button-quiet {
   margin: 0;
   border-radius: 50%;
   background: var(--tone, var(--san));
-  box-shadow: inset 0 0 0 0.22em var(--tone, var(--san)), inset 0 0 0 0.32em var(--tone-ink, var(--ivory));
-  color: var(--tone-ink, var(--ivory));
+  box-shadow: inset 0 0 0 0.22em var(--tone, var(--san)), inset 0 0 0 0.32em var(--stamp-ink, var(--ivory));
+  /* 도장의 글자색. 밝은 지역 색(하늘색) 위에서는 짙은 녹색, 짙은 지역 색 위에서는 아이보리(대비 6:1 이상). */
+  color: var(--stamp-ink, var(--ivory));
   text-align: center;
   transform: rotate(-8deg);
   container-type: inline-size;

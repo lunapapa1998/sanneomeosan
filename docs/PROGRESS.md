@@ -1,10 +1,42 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 9차 E단계 운영 배포 완료. 기획자 최종 검수 대기.**
+**현재 상태: 10차 FINAL 통합 수정을 구현하고 로컬에서 검증함. 운영 배포는 하지 않았다(기획자의 최종 확인 대기).**
 
-**다음 작업: 10차 최종 수정 작업지시서를 받은 뒤 시작한다. 그 전에는 개발을 시작하지 않는다.**
+**다음 작업: 기획자가 로컬 또는 캡처로 확인 → 수정 사항 반영 → 실제 휴대전화 검수 → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
 
-## 2026-11-28 작업 종료 시점의 기준 (내일은 여기부터 읽는다)
+## 10차 (2026-11-29, `prompts/10_final_integrated.md`)
+
+| 항목 | 상태 |
+|---|---|
+| 운영 주소 | https://sanneomeosan.vercel.app. **아직 9차 E단계(`778299e`) 그대로다.** 10차의 변경은 올라가지 않았다 |
+| 저장소 | main. 2단계 `045c8f5`, 3~6단계 `d3d1adf`, 그 뒤 문서와 캡처 커밋(`git log` 의 맨 위). GitHub에 올려도 자동으로 배포되지 않음을 확인함 |
+| 타입 검사, 규칙 검사, 빌드 | 통과 |
+| 전체 자동 점검 | 94건 모두 통과(12개 파일, PC 크기와 휴대전화 크기를 합한 수). 9차의 73건에서 초대장·건네기 점검을 스탬프 점검으로 바꾸고 날다람쥐·남산탈출기·도서관·여행자 점검을 더했다 |
+| 서버 검증 | 53건 통과(로컬 서버가 실제 서버에 붙어서. 자물쇠·책속 문장의 7일 만료 6건 추가). 운영 주소는 배포 전이라 하지 않음 |
+| 실제 휴대전화 | 미실시(`docs/DEVICE_TEST.md` 11-1~) |
+
+### 10차에서 한 일 (단계별)
+
+| 단계 | 내용 | 주요 파일 |
+|---|---|---|
+| 1 | 현재 상태 점검과 보고 | - |
+| 2 | 서울로를 지역 스탬프로: 지역 먼저, 일상에서 미션, 스탬프 자동 발급, 초대장 이전, 매거진 개방, 스탬프북과 티켓, 건네기 삭제, 표기 "서울로" | `lib/journal.ts`, `lib/brand.ts`, `lib/geo.ts`, `lib/traveler.ts`, `features/seoullo/*`, `features/regions/Magazine.tsx`, `features/journey/Journey.tsx` |
+| 3 | 팝업, 통합 글꼴, 장소 이동과 더보기, 책 읽기와 집중하기, 야경 창, 돌아가기 | `app/play.css`, `app/globals.css`, `app/layout.tsx`, `components/PlacePicker.tsx`, `game/spaces/library/StudyPanel.tsx`, `game/spaces/summit/*` |
+| 4 | 반바지, 티셔츠 글자, 하트 색 원, 남산 왕돈까스, 날다람쥐 | `game/core/Avatar.tsx`, `game/core/Squirrel.tsx`, `game/core/squirrelState.ts`, `components/SquirrelTalk.tsx`, `features/traveler/TravelerPanel.tsx` |
+| 5 | 남산탈출기의 이야기(여덟 화면), 동반자 문구 | `features/escape/EscapeFlow.tsx`, `lib/brand.ts` 의 `escapeScenes` |
+| 6 | 책갈피·자물쇠 7일(서버 코드), 건넨 것의 개인 사본, 문장 담기 | `server/travel.ts`, `lib/travel.ts`, `features/shared/SharedScreen.tsx`, `scripts/verify-server.mjs` |
+| 7 | 전체 검증, 캡처, 문서 | `tests/*`, `scripts/capture.mjs`, `docs/*`, `PRD.md` |
+| 8 | 실제 휴대전화 검수와 배포 | **하지 않음.** 기획자의 확인과 승인이 필요하다 |
+
+### 기획자가 정해 줄 것 (10차에서 새로 생긴 것)
+
+`docs/DECISIONS.md` C38~C46. 급한 순서: C38(한자 없는 서울로 로고와 도장 그림), C40(통합 글꼴), C39(고요지기·언어 설정이 없음), C42(날다람쥐 대사), C43(남산탈출기의 사진).
+
+### 로컬에서 직접 보려면
+
+`npm run dev` 뒤 http://localhost:3000. 바로 가는 주소: `/?open=seoullo`(지역 고르기), `/?open=escape`(남산탈출기), `/?open=traveler`(나의 여행자), `/?open=journey`(스탬프북), `/?demo=1&open=seoullo`(시연용 스탬프), `/?space=dullegil`(날다람쥐가 다가옴), `/?space=library`, `/?space=summit`. 캡처는 `docs/screenshots/`.
+
+## (지난 기록) 2026-11-28 작업 종료 시점의 기준
 
 지시 원문: `prompts/09_day_close.md`. A~E단계의 구현은 끝났다. 남은 것은 E단계의 받지 못한 콘텐츠와 기획자의 최종 디자인 검수다.
 

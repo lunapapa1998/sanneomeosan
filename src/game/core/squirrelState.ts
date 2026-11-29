@@ -39,7 +39,23 @@ const greeted = new Set<string>();
 let toldDonkatsu = false;
 
 export function hasGreeted(spaceId: SpaceId): boolean {
-  return greeted.has(spaceId);
+  return greeted.has(spaceId) || stayHome();
+}
+
+let homeOnly: boolean | null = null;
+/**
+ * 점검용: 주소에 ?squirrel=home 을 붙이면 날다람쥐가 먼저 다가오지 않고 제자리에만 있는다.
+ * 다른 것을 찍거나 점검할 때 대화 창이 끼어들지 않게 하기 위함이다. 부르면 여전히 온다.
+ */
+function stayHome(): boolean {
+  if (homeOnly === null) {
+    try {
+      homeOnly = new URLSearchParams(window.location.search).get("squirrel") === "home";
+    } catch {
+      homeOnly = false;
+    }
+  }
+  return homeOnly;
 }
 
 const GUIDE: Partial<Record<SpaceId, string[]>> = {

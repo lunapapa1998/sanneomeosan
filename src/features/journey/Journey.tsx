@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useGame } from "@/game/core/store";
 import type { CSSProperties } from "react";
-import { EXHIBITIONS, getPlace, getRegion, isExhibitionOpen, PUBLISHED_REGIONS, toneOf } from "@/features/regions/content";
+import { BRAND_GREEN, EXHIBITIONS, getPlace, getRegion, isExhibitionOpen, PUBLISHED_REGIONS, toneOf } from "@/features/regions/content";
 import { stampedRegionIds } from "@/features/seoullo/policy";
 import { reportLabel } from "@/features/seoullo/RecordFlow";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
@@ -60,12 +60,13 @@ export function Journey() {
           {PUBLISHED_REGIONS.map((region) => {
             const stamp = j.stamps.find((s) => s.regionId === region.id);
             const { tone, ink } = toneOf(region);
+            const stampInk = ink === BRAND_GREEN ? "#22382D" : ink;
             return (
               <li key={region.id}>
                 <button
                   type="button"
                   className="stamp-slot"
-                  style={{ "--tone": tone, "--tone-ink": ink } as CSSProperties}
+                  style={{ "--tone": tone, "--tone-ink": ink, "--stamp-ink": stampInk } as CSSProperties}
                   aria-label={stamp ? `${region.name} 스탬프 받음, 매거진 열기` : `${region.name} 스탬프 아직 없음, 미션 보기`}
                   onClick={() => openOverlay("seoullo", `region:${region.id}`)}
                 >

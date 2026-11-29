@@ -2,9 +2,9 @@
 
 # 산넘어산: AI 협업 지침
 
-온라인 남산을 걷는 반응형 웹 PWA이자, 현실의 서울에서 길을 발견하면 새로운 서울의 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
+온라인 남산을 걷는 반응형 웹 PWA이자, 자신의 일상에서 길을 발견하면 궁금했던 서울의 지역 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
 
-**5차 작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).**
+**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/10_final_integrated.md`(10차)다.
 
 작업 전에 읽을 것: `PRD.md`(요구사항), `docs/DECISIONS.md`(결정과 열린 질문), `docs/QA.md`(점검 상태).
 
@@ -19,12 +19,12 @@
 
 ## 반드시 지킬 것
 
-1. **브랜드 문구를 고치지 않는다.** 확정 문장은 `src/lib/brand.ts` 와 `src/game/spaces/info.ts` 에 있다. 화면과 문서는 그것을 가져다 쓴다. 새 브랜드 카피를 지어내지 않는다. 로고는 기획자가 준 원본 파일만 쓴다(`src/lib/brandAssets.ts` 에 연결). 코드, 글꼴, 이모지, 생성 이미지로 로고를 흉내 내지 않는다. 확정 색: 산넘어산 #345443, 선넘어선 #B7A7D8, 서울路 #91C3E7, 아이보리 #F4F0E7.
-2. **하지 않은 것을 했다고 말하지 않는다.** 산넘어산은 신고를 대신 접수하지 않고, 접수 여부를 확인하지 못한다. 신고 여부는 자기 확인이다. 위치 판정은 공인 인증이 아니다. 화면과 문서 어디에서도 그 이상으로 표현하지 않는다.
+1. **브랜드 문구를 고치지 않는다.** 확정 문장은 `src/lib/brand.ts` 와 `src/game/spaces/info.ts` 에 있다. 화면과 문서는 그것을 가져다 쓴다. 새 브랜드 카피를 지어내지 않는다. 로고는 기획자가 준 원본 파일만 쓴다(`src/lib/brandAssets.ts` 에 연결). 코드, 글꼴, 이모지, 생성 이미지로 로고를 흉내 내지 않는다. 확정 색: 산넘어산 #345443, 선넘어선 #B7A7D8, 서울로 #91C3E7, 아이보리 #F4F0E7. **이용자 화면에는 "서울로"라고 적고 한자 "路"를 쓰지 않는다**(10차). 받은 서울로 로고 그림에는 한자가 있어 새 원본이 올 때까지 글자로 대신한다.
+2. **하지 않은 것을 했다고 말하지 않는다.** 산넘어산은 신고를 대신 접수하지 않고, 접수 여부를 확인하지 못한다. 신고는 선택이고 신고 여부는 자기 확인이다. 스탬프는 참여의 기록이지 그 지역에 다녀왔다는 인증이 아니다. 위치는 참여의 조건이 아니며 공인 인증도 아니다. 화면과 문서 어디에서도 그 이상으로 표현하지 않는다.
 3. **가짜 데이터를 만들지 않는다.** 다른 이용자의 자물쇠·후기·접속 현황, 확인하지 않은 장소 정보, 테스트 결과나 참여 수치를 지어내지 않는다. 임시 내용에는 "기획 검토용 샘플"이라고 적는다.
-4. **가상 튜토리얼과 시연용 기능은 실제 참여와 분리한다.** 가상 발견으로는 아무것도 열리지 않는다. 시연용 기록은 다른 저장 공간을 쓰고 화면에 시연용이라고 표시한다.
+4. **가상 튜토리얼과 시연용 기능은 실제 참여와 분리한다.** 가상 발견으로는 아무것도 열리지 않는다. 지역 스탬프(일상에서의 발견)와 온라인 남산의 방문(네 공간을 다녀오면 열리는 남산 왕돈까스)도 서로 대신하지 못한다. 시연용 기록은 다른 저장 공간을 쓰고 화면에 시연용이라고 표시한다.
 5. **블랙아웃은 시야의 재현이 아니다.** 도시의 보행 장벽을 상징한다. 눈이 없는 아바타는 모든 방문객의 디자인 언어이지 장애의 표시가 아니다. 흰지팡이와 안내견은 동반자다.
-6. **개인 기록과 서울路의 사진·위치는 기기에만 둔다.** 사진과 위치는 기기 안에서 처리하고, 위치는 자치구 이름과 약 100m 단위 좌표만 저장한다. 서버(Supabase)로 가는 것은 함께 걷기(이름·옷차림·자리, 저장하지 않음)와 방문자가 동의하고 건넨 공동 콘텐츠뿐이다. 서울路의 시민 참여 기록을 공동 콘텐츠로 내보내지 않는다. 브라우저는 표와 저장소에 직접 쓰지 않고 `src/app/api/travel/` 의 서버 경로만 쓴다. 서버 구조(`supabase/migrations/`)는 이미 적용된 이력이므로 다시 실행하거나 재설계하지 않는다. API 키와 비밀정보를 저장소에 넣지 않는다(`.env*` 는 깃에서 제외됨).
+6. **개인 기록과 서울로의 사진·위치·스탬프는 기기에만 둔다.** 사진과 위치는 기기 안에서 처리하고, 위치는 직접 적은 곳과 자치구 이름, 약 100m 단위 좌표만 저장한다. 서버(Supabase)로 가는 것은 함께 걷기(이름·옷차림·자리, 저장하지 않음)와 방문자가 동의하고 건넨 공동 콘텐츠뿐이다. 서울로의 미션 기록을 공동 콘텐츠로 내보내지 않는다. 날다람쥐는 이 기기에서만 움직이고 서버로 보내지 않는다. 공동 콘텐츠는 모두 관리자 승인 뒤 공개하고 건넨 때부터 7일 뒤 지운다(30일로 되돌리지 않는다). 브라우저는 표와 저장소에 직접 쓰지 않고 `src/app/api/travel/` 의 서버 경로만 쓴다. 서버 구조(`supabase/migrations/`)는 이미 적용된 이력이므로 다시 실행하거나 재설계하지 않는다. API 키와 비밀정보를 저장소에 넣지 않는다(`.env*` 는 깃에서 제외됨).
 7. **실제 민원을 테스트로 접수하지 않는다.** 자동 테스트는 외부 채널 접속을 가로챈다.
 8. **외부 자원을 쓰면 출처와 라이선스를 기록한다**(README의 "외부 자원" 표). 합성한 소리를 남산의 현장음이라고 하지 않는다.
 9. 첫 화면에서 사회적 메시지를 앞세우지 않는다. 온라인 남산은 참여와 무관하게 누구나 자유롭게 쓴다.
@@ -44,20 +44,21 @@
 
 ```
 src/app/                    화면 진입점, PWA 설정, 스타일(globals, features, seoullo)
-src/components/             입장 화면, 공간 선택, HUD, 조이스틱, 활동 패널, 대체 화면, 글로 둘러보기
-src/game/core/              모든 공간이 함께 쓰는 3D 시스템
+src/components/             입장 화면, 장소 고르기, HUD, 조이스틱, 활동 패널, 날다람쥐와의 대화(SquirrelTalk), 대체 화면, 글로 둘러보기
+src/game/core/              모든 공간이 함께 쓰는 3D 시스템(캐릭터 Avatar, 날다람쥐 Squirrel·squirrelState, 카메라, 입력, 함께 걷기)
 src/game/spaces/            공간들: dullegil, library, cablecar, summit, beyond / info.ts(소개), registry.ts(등록)
-src/features/escape/        남산탈출기(블랙아웃, 동반자 선택), 튜토리얼 내용
-src/features/seoullo/       서울路: 기록 흐름, 사진, 초대장, 발급 기준(policy.ts), 공식 채널(channels.ts)
+src/features/escape/        남산탈출기(여덟 화면의 이야기, 동반자 선택), 튜토리얼 내용
+src/features/seoullo/       서울로: 지역 고르기(SeoulloFlow), 미션 기록(RecordFlow), 사진, 스탬프 화면과 티켓(StampView, Ticket), 발급 기준(policy.ts), 공식 채널(channels.ts)
 src/features/regions/       매거진: 지역, 장소, 기획전, 발자취
-src/features/journey/       나의 서울路
+src/features/journey/       나의 서울로(스탬프북, 스탬프 티켓, 기록)
+src/features/traveler/      나의 여행자(옷, 하트 색, 머리 장식)
 src/features/shared/        공동 콘텐츠: 화면(SharedScreen), 서버 호출(api), 사진·소리 손보기(media), 녹음·재생(Sound), 3D 사물(props3d)
 src/features/admin/         관리자 화면(/admin)
 src/server/                 서버만 쓰는 코드: 비밀 키 연결, 사진·소리 검증, 등록·검수·삭제·만료 정리
 src/app/api/travel/         공동 콘텐츠의 서버 경로
 src/content/                콘텐츠 데이터(seoullo.json: 지역, 장소, 기획전, 편집 테마, 오리지널 화보), 서울 자치구 경계(seoul-districts.json)
 public/brand/, public/photos/   기획자가 건넨 공식 로고와 직접 찍은 사진(전망대 원경, 화보). 다른 사진이나 생성 그림을 넣지 않는다
-src/lib/                    브랜드 문구, 기기 저장(profile, journal, photoStore), 위치(geo), 타이머, 서버 연결(supabase), 공동 콘텐츠 규칙(travel)
+src/lib/                    브랜드 문구, 기기 저장(profile, journal: 스탬프와 예전 초대장의 이전, photoStore), 보상 규칙(traveler), 위치(geo), 타이머, 서버 연결(supabase), 공동 콘텐츠 규칙(travel)
 tests/                      Playwright 자동 점검
 scripts/                    화면 캡처(capture, shot, capture-together), 배포(deploy-committed.sh), 아이콘, 관리자 계정(admin-account), 서버 검증(verify-server)
 supabase/migrations/        이미 적용된 서버 구조의 이력(다시 실행하지 않는다)
@@ -68,9 +69,11 @@ docs/, prompts/             기록
 
 `src/game/core/types.ts` 가 계약이다. 공간은 `defineSpace({ createWorld, Scene, environment, ambience, Overlay?, actions?, onLeave?, Tour? })` 를 내보낸다.
 
-- `createWorld()` 의 `runtime`: 땅 높이(`heightAt`), 걸을 수 있는 범위(`constrain`), 충돌체, 상호작용 대상, 출발 지점, 점검용 출발 지점(`anchors`).
+- `createWorld()` 의 `runtime`: 땅 높이(`heightAt`), 걸을 수 있는 범위(`constrain`), 충돌체, 상호작용 대상, 출발 지점, 점검용 출발 지점(`anchors`), 날다람쥐의 자리(`squirrel`, 기획자가 정해 준 공간에만 넣는다).
 - 상호작용 종류: `seat`(앉기), `sign`(읽기), `activity`(자세 + 기준점 + 카메라 구도, 공간의 `Overlay` 가 `activity` 이름을 보고 화면을 띄움), `action`(공간이 등록한 함수 호출).
 - 활동 중 화면은 `ActivityPanel` 안에 넣는다(풍경을 가리지 않게 구석에 작게, 접을 수 있음).
+- 큰 화면(`Cover` 를 쓰는 화면)은 3D 공간 위에 창으로 뜬다. 새 화면으로 넘기는 흐름을 만들지 않는다.
+- 글꼴은 `--display`(제목)와 `--body`(본문) 두 변수만 쓴다. 화면마다 다른 글꼴을 들이지 않는다.
 - `Tour` 는 글로 둘러보기에 들어간다. 3D 없이도 핵심 기능을 쓸 수 있게 한다.
 - 기록은 `src/lib/journal.ts` 에 저장한다. 새 저장소를 만들지 않는다.
 - 공간 폴더에서 `registry.ts` 를 import 하지 않는다(순환 참조). 공간 소개는 `info.ts` 에서 가져온다.
@@ -95,11 +98,11 @@ docs/, prompts/             기록
 | `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장 |
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."] [--sample-locks 개수]` | 한 장면만 찍기(`docs/screenshots/work/`). `--sample-locks` 는 서버 응답을 "기획 검토용 샘플" 자물쇠로 바꿔 끼워 난간의 모습을 본다(실제 서버에는 보내지 않음) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
-| `node scripts/verify-server.mjs` | 공동 콘텐츠 서버 검증(권한, 등록, 검수, 삭제, 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
+| `node scripts/verify-server.mjs [주소]` | 공동 콘텐츠 서버 검증 53건(권한, 등록, 검수, 삭제, 네 종류 모두의 7일 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶). 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
 
 ## 작업을 마쳤다고 말하기 전에
 
-타입 검사, 규칙 검사, 빌드, 자동 점검을 돌리고, 화면이 바뀌었으면 캡처해서 직접 본다. 돌리지 못한 것은 못 했다고 보고한다. 배포는 커밋한 뒤 `deploy-committed.sh` 로만 한다(작업 중인 파일을 올리면 빌드가 깨진다).
+타입 검사, 규칙 검사, 빌드, 자동 점검을 돌리고, 화면이 바뀌었으면 캡처해서 직접 본다. 돌리지 못한 것은 못 했다고 보고한다. 배포는 커밋한 뒤 `deploy-committed.sh` 로만 한다(작업 중인 파일을 올리면 빌드가 깨진다). **10차의 운영 배포는 기획자의 최종 확인 뒤에만 한다.**

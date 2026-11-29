@@ -251,3 +251,9 @@
 .library-study.is-tour + .library-study.is-tour {
   margin-top: 1rem;
 }
+
+/* 터치 화면에서는 오른쪽 아래에 "일어나기" 버튼이 겹쳐 뜬다. 그 자리를 비워 아래 줄의 버튼이 가려지지 않게 한다. */
+.hud.is-touch .library-study.is-seat .library-foot {
+  justify-content: flex-start;
+  padding-right: 9.5rem;
+}

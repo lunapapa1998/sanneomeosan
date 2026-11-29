@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { toneOf, type Region } from "@/features/regions/content";
+import { BRAND_GREEN, toneOf, type Region } from "@/features/regions/content";
 import { BRAND, walkInfo } from "@/lib/brand";
 import type { Stamp } from "@/lib/journal";
 
@@ -20,10 +20,12 @@ export function stampDay(iso: string): string {
  */
 export function Ticket({ region, stamp, children, label }: { region: Region | undefined; stamp?: Stamp | null; children?: ReactNode; label?: string }) {
   const { tone, ink } = toneOf(region);
+  // 도장의 작은 글씨까지 또렷하도록, 밝은 지역 색 위에서는 로고의 녹색보다 한 단계 짙은 녹색을 쓴다.
+  const stampInk = ink === BRAND_GREEN ? "#22382D" : ink;
   const name = region?.name ?? "";
   return (
     <article className="ticket-wrap" aria-label={label ?? (stamp ? `${name} 스탬프 티켓` : `${name} 스탬프 자리, 아직 비어 있음`)}>
-      <div className={`ticket${stamp ? "" : " is-empty"}`} style={{ "--tone": tone, "--tone-ink": ink } as CSSProperties}>
+      <div className={`ticket${stamp ? "" : " is-empty"}`} style={{ "--tone": tone, "--tone-ink": ink, "--stamp-ink": stampInk } as CSSProperties}>
         <div className="ticket-main">
           <p className="ticket-word">{BRAND.seoullo}</p>
           {stamp ? (
