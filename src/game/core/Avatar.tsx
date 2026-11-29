@@ -348,36 +348,71 @@ function useShirtPrint(word: string, heart: string, outfit: string): { map: THRE
   return print;
 }
 
-/** 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. 앞과 뒤에 하나씩, 같은 글자를 붙인다. */
-function ShirtPrint({ word, heart, outfit }: { word: string; heart: string; outfit: string }) {
+/** 글자가 놓이는 면: 앞면에는 기존 지역 문구, 뒷면에는 여행자의 한글 닉네임을 붙인다. */
+function ShirtPrint({ word, heart, outfit, nickname }: { word: string; heart: string; outfit: string; nickname?: string }) {
   const print = useShirtPrint(word, heart, outfit);
+  const namePrint = useNicknamePrint(nickname ?? "", outfit);
   const aspect = print?.aspect ?? 3;
+  const nameAspect = namePrint?.aspect ?? 2;
   const band = useMemo(() => {
-    // 띠의 길이를 글자에 맞춘다. 너무 길어 옆구리로 넘어가면 높이를 줄여 한 줄을 지킨다.
     const maxArc = 1.75;
     const radius = 0.385;
     let height = 0.17;
     let arc = (aspect * height) / radius;
-    if (arc > maxArc) {
-      height *= maxArc / arc;
-      arc = maxArc;
-    }
+    if (arc > maxArc) { height *= maxArc / arc; arc = maxArc; }
     const geometry = new THREE.CylinderGeometry(0.348, 0.364, height, 24, 1, true, -arc / 2, arc);
-    // 티셔츠 몸통과 같은 비율로 눌러 겉면에 붙인다.
     geometry.scale(1.1, 1, 0.95);
     return geometry;
   }, [aspect]);
+  const nameBand = useMemo(() => {
+    const maxArc = 1.75;
+    const radius = 0.385;
+    let height = 0.17;
+    let arc = (nameAspect * height) / radius;
+    if (arc > maxArc) { height *= maxArc / arc; arc = maxArc; }
+    const geometry = new THREE.CylinderGeometry(0.348, 0.364, height, 24, 1, true, -arc / 2, arc);
+    geometry.scale(1.1, 1, 0.95);
+    return geometry;
+  }, [nameAspect]);
   useEffect(() => () => band.dispose(), [band]);
-  if (!print) return null;
+  useEffect(() => () => nameBand.dispose(), [nameBand]);
   return (
     <>
-      {[0, Math.PI].map((turn) => (
-        <mesh key={turn} geometry={band} position={[0, 0.655, 0]} rotation={[0, turn, 0]}>
-          <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
-        </mesh>
-      ))}
+      {print && <mesh geometry={band} position={[0, 0.655, 0]}>
+        <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>}
+      {namePrint && <mesh geometry={nameBand} position={[0, 0.655, 0]} rotation={[0, Math.PI, 0]}>
+        <meshLambertMaterial map={namePrint.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>}
     </>
   );
+}
+
+/** 닉네임은 기기에 이미 저장된 이름을 뒷면에만 그린다. */
+function useNicknamePrint(nickname: string, outfit: string): { map: THREE.CanvasTexture; aspect: number } | null {
+  const print = useMemo(() => {
+    if (!nickname || typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    const probe = canvas.getContext("2d");
+    if (!probe) return null;
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const font = `700 72px ${family}`;
+    probe.font = font;
+    canvas.width = Math.ceil(Math.min(360, probe.measureText(nickname).width + 32));
+    canvas.height = 112;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.font = font;
+    ctx.fillStyle = isDark(outfit) ? INK_LIGHT : INK_DARK;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(nickname, canvas.width / 2, 58, canvas.width - 20);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return { map, aspect: canvas.width / canvas.height };
+  }, [nickname, outfit]);
+  useEffect(() => () => print?.map.dispose(), [print]);
+  return print;
 }
 
 export interface AvatarProps {
@@ -389,11 +424,13 @@ export interface AvatarProps {
   cane?: CaneColors | null;
   /** 티셔츠 하트의 색. */
   heart?: string;
-  /** 티셔츠에 적히는 지역 이름("I ♥ 남산"의 남산). 없으면 글자를 붙이지 않는다. */
+  /** 티셔츠 앞면에 적히는 지역 이름("I ♥ 남산"). */
   word?: string;
+  /** 티셔츠 뒷면에 적히는 여행자의 한글 닉네임. */
+  nickname?: string;
 }
 
-export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word }: AvatarProps) {
+export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word, nickname }: AvatarProps) {
   const shirt = useShirtGeometry();
   const caneSwing = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -484,7 +521,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         <mesh geometry={shirt} castShadow>
           <Matte color={outfit} />
         </mesh>
-        {word && <ShirtPrint word={word} heart={heart} outfit={outfit} />}
+        {(word || nickname) && <ShirtPrint word={word ?? ""} heart={heart} outfit={outfit} nickname={nickname} />}
         <group ref={book} visible={false}>
           <Book />
         </group>
