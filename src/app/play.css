@@ -62,13 +62,29 @@
   font-size: 1.05rem;
 }
 
+/* 15차: 로고가 먼저 보이고 이 문구는 그 아래에서 조용히 읽힌다. PC와 휴대전화 모두 한 줄이다. */
 .entry2-title {
   margin: 0;
   font-family: var(--round);
   font-weight: 400;
-  font-size: clamp(1.7rem, 5.2vw, 2.15rem);
-  line-height: 1.3;
+  font-size: clamp(1.02rem, 5.1vw, 1.38rem);
+  line-height: 1.35;
+  white-space: nowrap;
   color: var(--san);
+}
+
+/* 소개문의 마지막 문장은 줄을 바꿔 따로 둔다. 굵게 하지 않는다. */
+.entry2-body-last {
+  display: block;
+  margin-top: 0.55rem;
+}
+
+/* 다른 이름 받기: 작은 보조 버튼. */
+.entry2-rename {
+  min-height: 0;
+  padding: 0.1rem 0;
+  font-size: 0.8rem;
+  color: #586b5f;
 }
 
 .entry2-sub {
@@ -96,23 +112,24 @@
 }
 
 .entry2-note {
-  margin: 0;
+  margin: -0.9rem 0 0;
   font-size: 0.84rem;
   line-height: 1.6;
   color: #586b5f;
 }
 
-/* 떠나기 버튼과 그 아래 한 줄을 한 덩어리로 묶어 아래에 붙인다. 바탕이 불투명해 지나가는 카드가 비치지 않고, 아래 글이 잘리지 않는다. */
+/*
+ * 떠나기 버튼은 창을 내려 보는 동안에도 아래에 붙어 있다. 버튼을 감싼 띠의 바탕이 불투명해 지나가는 카드가 비치지 않는다.
+ * 띠는 버튼만큼만 높게 잡아 장소 카드를 되도록 가리지 않고, 아래의 한 줄은 띠 밖에 있어 덮이지 않는다.
+ */
 .entry2-go {
   position: sticky;
   bottom: -1.6rem;
   z-index: 1;
-  display: grid;
-  gap: 0.55rem;
-  margin: 0 -0.4rem -0.4rem;
-  padding: 0.7rem 0.4rem 0.9rem;
+  margin: 0 -0.4rem;
+  padding: 0.6rem 0.4rem 0.55rem;
   background: var(--ivory);
-  box-shadow: 0 -0.9rem 0.9rem -0.3rem var(--ivory);
+  box-shadow: 0 -0.8rem 0.8rem -0.3rem var(--ivory);
 }
 
 /* 안내판의 글은 원고의 한 줄이 한 줄에 들어오도록 조금 넓게 연다(좁은 화면에서는 화면 너비에 맞춰 줄어든다). */
@@ -136,19 +153,124 @@
   margin-top: 0.9rem;
 }
 
-/* 선넘어선 이야기 */
-.team-story p {
-  margin: 0.8rem 0 0;
+/* 선넘어선 이야기(15차): 광고가 아니라 창작집단의 소개 글처럼, 작고 얇은 글씨로 차분하게. */
+.team-story {
+  font-family: var(--plain);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
-.team-story-head {
+.team-story p {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: #3d4f44;
+}
+
+.team-story .team-story-head {
+  font-size: 0.86rem;
+  color: #586b5f;
+}
+
+/* 글꼴의 출처: 오른쪽 아래에 작게. */
+.team-story .team-story-credit {
+  margin-top: 1rem;
+  font-size: 0.74rem;
+  text-align: right;
+  color: #6b7a70;
+}
+
+/* 서울로 처음 화면(15차) */
+.page .seoullo-sub {
+  margin-top: -0.4rem;
+}
+
+.page .seoullo-slogan {
+  margin: 0.2rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: #586b5f;
+}
+
+.howto {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.howto li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: #ffffff;
+}
+
+.howto-number {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: var(--san);
+  color: var(--ivory);
   font-family: var(--round);
-  font-size: 1.08rem;
-  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.howto li:nth-child(2) .howto-number {
+  background: #b7a7d8;
+  color: #22382d;
+}
+
+.howto li:nth-child(3) .howto-number {
+  background: #91c3e7;
+  color: #22382d;
+}
+
+.howto-text {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.howto-title {
+  font-family: var(--round);
+  font-size: 1.02rem;
+  line-height: 1.4;
+  color: #22382d;
+}
+
+.howto-body {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #4a5d51;
+}
+
+/* 나의 여정: 돌탑에 담은 소원 */
+.wish-list {
+  margin-top: 0.8rem;
+  font-size: 0.92rem;
+}
+
+.wish-list summary {
+  cursor: pointer;
   color: var(--san);
 }
 
-.team-story-credit {
+.wish-list ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wish-list .foot-date {
+  display: block;
   font-size: 0.8rem;
   color: #586b5f;
 }
@@ -276,11 +398,6 @@
   padding: 0.65rem 0.85rem 0.8rem;
 }
 
-.place-card2-verb {
-  font-size: 0.8rem;
-  color: #586b5f;
-}
-
 .place-card2-name {
   font-family: var(--round);
   font-size: 1.12rem;
@@ -288,9 +405,11 @@
   color: #22382d;
 }
 
-.place-card2-intro {
-  font-size: 0.86rem;
-  color: #4a5d51;
+/* 장소 이름 아래의 오늘 날짜(15차). 네 장소 모두 같은 글꼴과 크기다. */
+.place-card2-date {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #586b5f;
 }
 
 .place-card2-here {
@@ -353,12 +472,24 @@
 
 .region-card2-state {
   font-size: 0.82rem;
+  line-height: 1.55;
   color: #586b5f;
+}
+
+/* 15차: "남산 너머의 서울로" 아래에 브랜드 철학 한 문장을 작고 얇은 글씨로, 자연스럽게 두 줄로 둔다. */
+.region-card2.is-beyond .region-card2-state {
+  grid-column: 1 / -1;
+  max-width: 15.5em;
+  font-family: var(--plain);
+  font-weight: 400;
+  letter-spacing: 0;
+  word-break: keep-all;
 }
 
 /* 남산 너머의 서울: 지역을 늘어놓지 않고 한 줄로 둔다. 고르면 지역을 고르는 창이 따로 열린다. */
 .region-card2.is-beyond {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
+  gap: 0.2rem;
   margin-top: 0.7rem;
   border-left: 0.5rem solid var(--ro);
 }

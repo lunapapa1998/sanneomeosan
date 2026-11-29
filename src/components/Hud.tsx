@@ -121,6 +121,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const peers = useTogether((s) => s.peers);
   // 이 공간에 나와 있는 날다람쥐의 수(0 또는 1). 점검에서 "한 마리뿐"임을 확인하는 데 쓴다.
   const squirrels = useSquirrel((s) => s.count);
+  // 날다람쥐가 곁에서 건네는 한마디(말풍선). 화면을 보지 않는 이용자에게도 전한다.
+  const cheer = useSquirrel((s) => s.cheer);
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
 
@@ -235,6 +237,11 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
           </p>
         )}
         <span className="visually-hidden">{actionLabel ? `${actionLabel} 할 수 있습니다.` : ""}</span>
+        {cheer && (
+          <span key={cheer.key} className="visually-hidden" data-squirrel-says>
+            날다람쥐: {cheer.text}
+          </span>
+        )}
       </div>
 
       {sign && (
@@ -274,8 +281,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
                 <span className="more-note">모은 스탬프와 남긴 기록</span>
               </button>
               <button type="button" className="more-item" onClick={() => open("seoullo")}>
-                <span className="more-name">{BRAND.beyondTitle}</span>
-                <span className="more-note">{BRAND.seoullo}의 지역과 매거진</span>
+                <span className="more-name">{BRAND.seoullo}</span>
+                <span className="more-note">{BRAND.seoulloSub}</span>
               </button>
             </div>
 

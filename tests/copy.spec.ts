@@ -13,13 +13,29 @@ test("첫 화면에 입장 문구와 장소 질문이 원문 그대로 보인다
   // 14차: 태그라인은 첫 화면에 내놓지 않는다. 확정된 입장 제목이 제목 자리에 온다.
   await expect(panel).not.toContainText("작은 서울을 여행하고, 진짜 서울을 만나다.");
   await expect(panel.getByRole("heading", { level: 1 })).toHaveText("일상 너머, 당신만의 남산으로.");
-  await expect(panel).toContainText(
-    "숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요. 케이블카를 타고 여행자들이 남긴 풍경도 만나보세요. 마음에 드는 공간에서 원하는 만큼 머물다 가세요.",
-  );
+  // 15차: 제목은 한 줄이고, 소개문의 마지막 문장은 줄을 바꿔 따로 둔다.
+  const title = await panel.getByRole("heading", { level: 1 }).boundingBox();
+  expect(title!.height).toBeLessThan(40);
+  await expect(panel.locator(".entry2-body")).toContainText("숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요. 케이블카를 타고 여행자들이 남긴 풍경도 만나보세요.");
+  await expect(panel.locator(".entry2-body-last")).toHaveText("마음에 드는 공간에서 원하는 만큼 머물다 가세요.");
   await expect(panel).toContainText("오늘은 어디에 머물까요?");
-  for (const line of ["비우다", "산책과 명상", "채우다", "독서와 몰입", "만나다", "야경과 마음", "남기다", "풍경과 기록", "남산 너머의 서울로", "더 넓은 서울 둘러보기"]) {
-    await expect(panel).toContainText(line);
+  // 장소 카드에는 이름과 오늘 날짜만 있다. 공간의 동사와 설명은 없다.
+  const now = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
+  });
+  const cards = panel.locator(".place-card2-text");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.locator(".place-card2-name")).toHaveText(["남산둘레길", "남산도서관", "남산 전망대", "남산케이블카"]);
+  await expect(cards.locator(".place-card2-date")).toHaveText([now, now, now, now]);
+  for (const gone of ["비우다", "채우다", "만나다", "남기다", "산책과 명상", "독서와 몰입", "야경과 마음", "풍경과 기록", "오전"]) {
+    await expect(panel.locator(".picker")).not.toContainText(gone);
   }
+  // 서울로로 들어가는 카드: 제목 아래에 브랜드 철학 한 문장.
+  const beyond = panel.locator(".region-card2.is-beyond");
+  await expect(beyond.locator(".region-card2-name")).toHaveText("남산 너머의 서울로");
+  await expect(beyond.locator(".region-card2-state")).toHaveText("발밑의 길을 살피면, 남산 너머의 길이 보입니다.");
+  await expect(panel).not.toContainText("더 넓은 서울 둘러보기");
 });
 
 test("선넘어선 이야기에 기획자가 준 원고가 글자 그대로 보이고, 내부 기획 용어는 보이지 않는다 @all", async ({ page }) => {
@@ -29,7 +45,7 @@ test("선넘어선 이야기에 기획자가 준 원고가 글자 그대로 보�
   await panel.getByText("선넘어선 이야기", { exact: true }).click();
   const story = panel.locator(".team-story");
   for (const line of [
-    "일상에서 발견한 이야기를 콘텐츠로 만듭니다.",
+    "일상에서 발견한 이야기를 콘텐츠로 만드는 창작집단",
     "선넘어선은 우리가 살아가는 도시와 일상에 관심을 기울이며, 익숙한 풍경 속에서 새로운 이야기를 발견하는 작업을 합니다.",
     "산넘어산에는 남산 아래 동네 후암동에서 7년을 살아온 기획자 이필의 시선이 담겨 있습니다.",
     "일상 속에서 누려온 남산의 여유와 낭만을 더 많은 사람에게 건네고 싶어 이 공간을 만들었습니다.",
@@ -37,25 +53,49 @@ test("선넘어선 이야기에 기획자가 준 원고가 글자 그대로 보�
   ]) {
     await expect(story).toContainText(line);
   }
-  await expect(story.locator("strong")).toHaveText("시선이 담겨 있습니다.");
+  // 15차: 굵은 글씨로 강조하지 않고, 글꼴의 출처는 오른쪽 아래에 작게 적는다.
+  await expect(story.locator("strong")).toHaveCount(0);
+  await expect(story.locator(".team-story-credit")).toHaveText("제목 글꼴: 서울알림체(서울특별시)");
+  await expect(story.locator(".team-story-credit")).toHaveCSS("text-align", "right");
   // 내부 기획 용어와, 지어낸 연락처가 없다.
   await expect(panel).not.toContainText("PLAYABLE CITY MAGAZINE");
   await expect(story.locator("a")).toHaveCount(0);
   await expect(story).not.toContainText("@");
 });
 
-test("서울로 처음 화면에 핵심 카피와 핵심 경험이 원문 그대로 보인다 @all", async ({ page }) => {
+test("서울로 처음 화면은 이용 방법 네 걸음과 지금 볼 수 있는 지역·매거진만 보여 준다 @all", async ({ page }) => {
   await page.goto("/?open=seoullo");
-  // 14차: 이 화면은 "남산 너머의 서울로"라는 독립된 지역 고르기 화면이다. 장소 이동의 카드와 같은 설명을 쓴다.
-  await expect(page.getByRole("heading", { name: "남산 너머의 서울로", exact: true })).toBeVisible();
-  await expect(page.getByText("더 넓은 서울 둘러보기", { exact: true })).toBeVisible();
-  await expect(page.getByText("당신의 발견으로 남산 너머의 서울을 만나보세요.", { exact: true })).toBeVisible();
-  // 10차에 문구만 정해 두고 화면에 넣지 않았던 것(11차에 발견해 넣음).
-  await expect(page.getByText("일상에서 발견한다 → 새로운 시선을 갖는다 → 서울의 다른 지역을 만난다", { exact: true })).toBeVisible();
-  await expect(page.getByText("서울의 모든 길이 남산이 될 때까지.", { exact: true })).toBeVisible();
-  // 이용자 화면에는 한자를 쓰지 않는다.
-  await expect(page.locator("body")).not.toContainText("路");
+  await expect(page.getByRole("heading", { name: "서울로", exact: true })).toBeVisible();
+  await expect(page.getByText("남산 너머의 서울 이야기", { exact: true })).toBeVisible();
+  await expect(page.getByText("한 걸음의 시선으로, 더 넓은 서울을 만나보세요.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서울로는 이렇게 여행해요." })).toBeVisible();
+  await expect(page.locator(".howto-title")).toHaveText(["가고 싶은 동네 선택", "일상에서 발견하기", "지역 스탬프 모으기", "새로운 동네의 이야기 만나기"]);
+  await expect(page.locator(".howto-body")).toHaveText([
+    "궁금한 지역의 이야기를 살펴보세요.",
+    "그 동네에 가지 않아도 돼요. 지금 걷는 길에서 미션을 수행하세요.",
+    "발견과 기록을 완료하면 스탬프를 얻어요.",
+    "매거진과 장소별 콘텐츠가 열립니다.",
+  ]);
+  // 지금 제공하는 두 지역만, 네 가지 요소로.
+  await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
+  const regions = page.locator(".region-list .region-card");
+  await expect(regions).toHaveCount(2);
+  await expect(regions.nth(0)).toHaveText(/VOL\. 01\s*후암동\s*예술이 일상이 되는 동네\.\s*지역 이야기와 미션 보기/);
+  await expect(regions.nth(1)).toHaveText(/VOL\. 02\s*남산\s*익숙한 남산의 새로운 발견\.\s*지역 이야기와 미션 보기/);
+  // 매거진: 제목, 짧은 소개, 볼 수 있는 조건.
+  await expect(page.getByText("미션을 완료하면 지역 에디터가 발견한 장소와 이야기, 특별한 콘텐츠를 만날 수 있어요.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /남산 아래의 낭만.*아침의 맛부터 낭만의 저녁까지\. 남산과 후암동의 이야기를 만나보세요\..*스탬프 획득 후 개방\./ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산.*남산의 풍경을 담은 사진 에세이\..*누구나 감상 가능\./ })).toBeVisible();
+  // 내보이지 않는 것: 준비 중인 지역, 되풀이하던 선언, 제작 분류, 가상 공간의 발견 연습, 캠페인 문구.
+  const main = page.locator("main.page");
+  for (const gone of ["서울역", "북촌", "준비하고 있는 지역", "일상에서 발견한다 → 새로운 시선을 갖는다", "EDITOR'S JOURNEY", "ORIGINALS", "PHOTO ESSAY", "발견 연습하기", "서울의 모든 길이 남산이 될 때까지."]) {
+    await expect(main).not.toContainText(gone);
+  }
+  // 실제 기능이 있는 문은 그대로 있다.
+  await expect(page.getByRole("button", { name: "나의 여정", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "남산탈출기 다시 보기" })).toBeVisible();
 });
+
 
 test("스탬프 티켓에는 스탬프의 뜻이 확정 문장 그대로 적히고, 방문 인증이 아니라는 안내가 붙는다 @all", async ({ page }) => {
   await seed(page, KEYS.journal, stampedJournal("huam"));

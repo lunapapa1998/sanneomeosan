@@ -43,7 +43,7 @@ async function traveler(browser: Browser, name: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1100, height: 720 } });
   const page = await context.newPage();
   await page.goto("/?quality=low&server=on");
-  await page.getByLabel("여행자의 이름").fill(name);
+  await page.getByLabel("여행자 이름").fill(name);
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await expect(page.locator(".hud-place-name")).toBeVisible();
   return page;

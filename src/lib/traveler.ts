@@ -18,9 +18,9 @@ export const REWARD_REGION_IDS = ["huam", "namsan"] as const;
 export const NAMSAN_SPACE_IDS = ["dullegil", "library", "summit", "cablecar"] as const;
 export const FOUR_SPACES = "four-spaces";
 
-/** word 는 티셔츠 앞뒤에 한 줄로 적히는 글자의 지역 이름이다("I ♥ 남산"). */
+/** word 는 티셔츠 앞에 한 줄로 적히는 글자의 지역 이름이다("I ♥ 남산"). 뒤에는 여행자의 이름이 적힌다(15차). */
 export const OUTFITS = [
-  { id: "white", name: "화이트", hex: "#FFFFFF", regionId: null, from: "처음부터", word: "남산" },
+  { id: "white", name: "흰색", hex: "#FFFFFF", regionId: null, from: "처음부터", word: "남산" },
   { id: "sky", name: "스카이 블루", hex: "#91C3E7", regionId: "huam", from: "후암동 스탬프", word: "후암동" },
   { id: "forest", name: "포레스트 그린", hex: "#345443", regionId: "namsan", from: "남산 스탬프", word: "남산" },
   { id: "lavender", name: "라벤더", hex: "#B7A7D8", regionId: ALL_REGIONS, from: "후암동과 남산 스탬프 모두", word: "서울" },

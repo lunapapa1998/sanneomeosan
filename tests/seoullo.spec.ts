@@ -23,8 +23,8 @@ test.beforeEach(async ({ context }) => {
 
 test("지역을 먼저 고르면 소개와 미션이 나오고, 그 지역에 가지 않아도 된다고 알려 준다 @all", async ({ page }) => {
   await page.goto("/?open=seoullo");
-  await expect(page.getByRole("heading", { name: "남산 너머의 서울로", exact: true })).toBeVisible();
-  await expect(page.getByText("당신의 발견으로 남산 너머의 서울을 만나보세요.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "서울로", exact: true })).toBeVisible();
+  await expect(page.getByText("한 걸음의 시선으로, 더 넓은 서울을 만나보세요.")).toBeVisible();
   // 미션을 시작하는 버튼은 지역을 고르기 전에는 없다.
   await expect(page.getByRole("button", { name: "미션 시작하기" })).toHaveCount(0);
 
@@ -192,7 +192,7 @@ test("미션을 마치면 고른 지역의 스탬프가 바로 찍히고, 같은
 
   // 같은 지역으로 한 번 더.
   await page.getByRole("button", { name: "서울로 처음으로" }).first().click();
-  await expect(regionCard(page, "후암동")).toContainText("스탬프를 받았어요");
+  await expect(regionCard(page, "후암동")).toHaveClass(/is-stamped/);
   await regionCard(page, "후암동").click();
   await page.getByRole("button", { name: /바위위/ }).click();
   // 열린 지역에는 미션 안내 대신 에디터의 이야기가 있다.
@@ -224,8 +224,8 @@ test("미션을 마치면 고른 지역의 스탬프가 바로 찍히고, 같은
 test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 모으면 기획전이 자동으로 열린다", async ({ page }) => {
   await seed(page, KEYS.journal, { schema: 2, records: [{ ...finishedRecord("rec-a"), regionId: "huam", stampId: "st-1" }], stamps: [stampOf("st-1", "huam", "rec-a")], visited: [] });
   await page.goto("/?open=seoullo");
-  await expect(regionCard(page, "후암동")).toContainText("스탬프를 받았어요");
-  await expect(page.getByRole("button", { name: /남산 아래의 낭만.*스탬프를 모두 받으면 열립니다/ })).toBeVisible();
+  await expect(regionCard(page, "후암동")).toHaveClass(/is-stamped/);
+  await expect(page.getByRole("button", { name: /남산 아래의 낭만.*스탬프 획득 후 개방/ })).toBeVisible();
 
   // 잠긴 기획전에서 남은 지역의 미션으로 갈 수 있다. 기획전만을 위한 미션은 없다.
   await page.getByRole("button", { name: /남산 아래의 낭만/ }).click();
@@ -245,7 +245,7 @@ test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 �
 
   await page.reload();
   await page.goto("/?open=seoullo");
-  await page.getByRole("button", { name: /EDITOR'S JOURNEY 001.*열림/ }).click();
+  await page.getByRole("button", { name: /남산 아래의 낭만.*열림/ }).click();
   await expect(page.getByText("10:00")).toBeVisible();
   await expect(page.getByText("기획 및 큐레이션: 선넘어선")).toBeVisible();
   await expect(page.getByText(/실제 영업시간이나 예약 가능 시간을 보장하지 않습니다/)).toBeVisible();
@@ -254,9 +254,14 @@ test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 �
   await expect(page.getByRole("heading", { name: "바위위" })).toBeVisible();
 });
 
-test("발행 전 지역은 COMING SOON이며 미션이 없다", async ({ page }) => {
+test("발행 전 지역은 서울로 화면에 예고하지 않는다. 주소로 직접 열어도 COMING SOON이며 미션이 없다", async ({ page }) => {
+  // 15차: 준비 중인 지역(서울역, 북촌)은 서울로 화면에 내보이지 않는다.
   await page.goto("/?open=seoullo");
-  await page.getByRole("button", { name: "서울역" }).click();
+  await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "서울역" })).toHaveCount(0);
+  await expect(page.locator("main.page")).not.toContainText("북촌");
+  // 지역 자료는 지우지 않았다. 주소로 직접 열면 예전처럼 미션 없이 준비 중이라고만 알린다.
+  await page.goto("/?open=seoullo:region:seoul-station");
   await expect(page.getByText("COMING SOON")).toBeVisible();
   await expect(page.getByText("아직 발행되지 않은 지역입니다.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "미션 시작하기" })).toHaveCount(0);
@@ -356,16 +361,16 @@ test("예전 초대장은 스탬프로 옮겨지고, 열린 지역과 기록이 
   await expect(page.locator(".ticket")).toHaveCount(2);
 });
 
-test("나의 서울로에서 이 기기의 기록을 모두 지울 수 있다", async ({ page }) => {
+test("나의 여정에서 이 기기의 기록을 모두 지울 수 있다", async ({ page }) => {
   await seed(page, KEYS.journal, { schema: 2, records: [{ ...finishedRecord("rec-a"), regionId: "huam", stampId: "st-1" }], stamps: [stampOf("st-1", "huam", "rec-a")], visited: [] });
   await page.goto("/?open=journey");
   await expect(page.getByRole("article", { name: "후암동 스탬프 티켓" })).toBeVisible();
   // 기록을 지워도 스탬프는 남는다.
   await page.getByRole("button", { name: "이 기록과 사진 지우기" }).click();
-  await expect(page.getByText("아직 마친 기록이 없습니다.")).toBeVisible();
+  await expect(page.getByText("아직 완료한 미션이 없어요. 일상에서 첫 발견을 시작해 보세요.")).toBeVisible();
   await expect(page.getByRole("article", { name: "후암동 스탬프 티켓" })).toBeVisible();
 
-  await page.getByRole("button", { name: "이 기기의 기록 모두 지우기" }).click();
+  await page.getByRole("button", { name: "이 기기에 저장된 기록 모두 삭제하기" }).click();
   await page.getByRole("button", { name: "모두 지우기" }).click();
   await expect(page.getByText("2곳 가운데 0곳의 스탬프를 모았습니다.", { exact: false })).toBeVisible();
   expect(await readStore(page, KEYS.journal)).toBeNull();
@@ -384,14 +389,14 @@ test("시연용 스탬프는 실제 기록과 따로 저장되고, 시연용임�
 
   // 시연 표시 없이 열면 스탬프가 없고, 시연용 지름길도 보이지 않는다.
   await page.goto("/?open=seoullo");
-  await expect(regionCard(page, "후암동")).toContainText("소개 보기와 미션 확인");
+  await expect(regionCard(page, "후암동")).toContainText("지역 이야기와 미션 보기");
+  await expect(regionCard(page, "후암동")).not.toHaveClass(/is-stamped/);
   await expect(page.getByRole("button", { name: /시연용/ })).toHaveCount(0);
 });
 
 test("서울로 오리지널 화보는 스탬프 없이 열리고, 사진의 출처와 성격을 밝힌다 @all", async ({ page }) => {
   await page.goto("/?open=seoullo");
-  await expect(page.getByText("일상에서 만나는 예술")).toBeVisible();
-  await page.getByRole("button", { name: /PHOTO ESSAY 001/ }).click();
+  await page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산.*누구나 감상 가능/ }).click();
   await expect(page.getByRole("heading", { name: "서울의 오늘을 마주하는 곳, 남산" })).toBeVisible();
   await expect(page.locator(".essay-figure img")).toHaveCount(8);
   await expect(page.getByText("사진과 글 서울로 로컬 에디터")).toBeVisible();

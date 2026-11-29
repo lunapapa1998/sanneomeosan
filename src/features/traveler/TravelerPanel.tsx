@@ -12,7 +12,7 @@ import { NICKNAME_MAX } from "@/lib/profile";
 import { DEFAULT_HEART, HATS, OUTFITS, isHatOpen, isOutfitOpen, regionIdsOf, resolveLook, type Look } from "@/lib/traveler";
 
 /** 미리보기 속의 여행자. 돌려 보는 각도만 바깥에서 받는다. */
-function Figure({ look, turn, walking }: { look: Look; turn: number; walking: boolean }) {
+function Figure({ look, turn, walking, name }: { look: Look; turn: number; walking: boolean; name: string }) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0 });
   useFrame((_, dt) => {
@@ -24,7 +24,7 @@ function Figure({ look, turn, walking }: { look: Look; turn: number; walking: bo
   // 가장 키가 큰 장식(남산타워)의 끝이 상자 위쪽에 닿지 않도록 조금 낮춰 세운다.
   return (
     <group ref={group} position={[0, -1.07, 0]}>
-      <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} motion={motion} />
+      <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} name={name} motion={motion} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <circleGeometry args={[0.95, 40]} />
         <meshLambertMaterial color="#E7E0D0" />
@@ -97,15 +97,15 @@ function HeartWheel({ value, onChange }: { value: string; onChange: (color: stri
           지금의 하트 색
         </p>
         <label className="field">
-          <span>색</span>
+          <span>색상</span>
           <input type="range" min={0} max={359} step={1} value={Math.round(hue)} onChange={(e) => onChange(wheelColor(Number(e.target.value), strength || 1))} />
         </label>
         <label className="field">
-          <span>진하기</span>
+          <span>선명도</span>
           <input type="range" min={0} max={100} step={1} value={Math.round(strength * 100)} onChange={(e) => onChange(wheelColor(hue, Number(e.target.value) / 100))} />
         </label>
         <button type="button" className="link-button" onClick={() => onChange(DEFAULT_HEART)}>
-          처음 색으로
+          기본 색으로 되돌리기
         </button>
       </div>
     </div>
@@ -130,32 +130,32 @@ export function TravelerPanel() {
   const worn = isOutfitOpen(profile.outfit, unlocks) ? profile.outfit : "white";
   const outfits = OUTFITS.filter((o) => isOutfitOpen(o.id, unlocks));
   const hats = HATS.filter((h) => isHatOpen(h.id, unlocks));
-  const waiting = OUTFITS.length - outfits.length + HATS.length - hats.length;
-  const eyeName = ["졸린 듯한 실눈", "조금 동그래진 눈", "동글동글한 눈"][look.eyes];
+  // 아직 열리지 않은 것이 있는지만 본다. 몇 개인지는 세어 보이지 않는다(물건이 늘어도 문구를 고치지 않게).
+  const waiting = OUTFITS.length - outfits.length + HATS.length - hats.length > 0;
 
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="돌아가기">
-      <h1>{BRAND.traveler}</h1>
-      <p className="page-lead">{BRAND.collectionCopy}</p>
+      <h1>내 여행자 꾸미기</h1>
+      <p className="page-lead">스탬프를 모을수록 옷과 장식이 하나씩 열려요!</p>
 
       <div className="traveler-stage">
-        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠에 I 하트 ${look.word}`}>
+        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠 앞에 I 하트 ${look.word}, 뒤에 ${profile.nickname.trim() || "이름 없음"}`}>
           <color attach="background" args={["#EFE9DC"]} />
           <hemisphereLight args={["#FFFFFF", "#D9D2C2", 1.25]} />
           <directionalLight position={[2.5, 4.5, 3.5]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
-          <Figure look={look} turn={turn} walking={walking} />
+          <Figure look={look} turn={turn} walking={walking} name={profile.nickname} />
         </Canvas>
       </div>
       <div className="traveler-turn">
         <label className="field">
-          <span>돌려 보기</span>
+          <span>앞뒤 살펴보기</span>
           <input type="range" min={-3.14} max={3.14} step={0.01} value={turn} onChange={(e) => setTurn(Number(e.target.value))} />
         </label>
         <button type="button" className="choice" aria-pressed={walking} onClick={() => setWalking(!walking)}>
           걸어 보기
         </button>
       </div>
-      <p className="note">눈은 {eyeName}입니다. 스탬프를 모을수록 동그래집니다. 서울에 대한 호기심을 뜻하며, 보는 능력과는 관계가 없습니다.</p>
+      <p className="note">처음엔 살짝 졸린 눈! 스탬프를 모을수록 호기심에 눈이 동그래져요. 눈 모양은 서울에 대한 호기심을 표현한 것으로, 보는 능력과는 관계가 없습니다.</p>
 
       <section className="home-section" aria-labelledby="t-outfit">
         <h2 id="t-outfit">티셔츠</h2>
@@ -172,7 +172,7 @@ export function TravelerPanel() {
       </section>
 
       <section className="home-section" aria-labelledby="t-heart">
-        <h2 id="t-heart">하트 색</h2>
+        <h2 id="t-heart">하트 색 고르기</h2>
         <HeartWheel value={look.heart} onChange={(heart) => updateProfile({ heart })} />
       </section>
 
@@ -184,7 +184,6 @@ export function TravelerPanel() {
               <input type="radio" name="hat" checked={!look.hat} onChange={() => updateProfile({ hat: null })} />
               <span className="wardrobe-swatch is-none" aria-hidden="true" />
               <span className="wardrobe-name">없음</span>
-              <span className="wardrobe-from">장식 없이</span>
             </label>
             {hats.map((h) => (
               <label key={h.id} className="wardrobe-item">
@@ -198,15 +197,23 @@ export function TravelerPanel() {
         </section>
       )}
 
-      {waiting > 0 && <p className="note">아직 만나지 않은 옷과 장식이 {waiting}가지 있어요. 스탬프를 모으고 남산의 공간을 여행하면 하나씩 열립니다.</p>}
+      {waiting && <p className="note">아직 만나지 못한 옷과 장식이 있어요! 더 많은 장소를 둘러보고 스탬프를 모아 하나씩 만나보세요.</p>}
 
       <section className="home-section" aria-labelledby="t-name">
-        <h2 id="t-name">이름</h2>
+        <h2 id="t-name">여행자 이름</h2>
         <label className="field">
-          <span>여행자의 이름</span>
-          <input type="text" value={profile.nickname} maxLength={NICKNAME_MAX} autoComplete="off" onChange={(e) => updateProfile({ nickname: e.target.value })} />
+          <span>티셔츠 뒷면에 표시될 이름입니다.</span>
+          <input
+            type="text"
+            aria-label="여행자 이름"
+            placeholder="이름을 입력하세요"
+            value={profile.nickname}
+            maxLength={NICKNAME_MAX}
+            autoComplete="off"
+            onChange={(e) => updateProfile({ nickname: e.target.value })}
+          />
         </label>
-        <p className="note">옷과 장식, 하트 색, 이름은 이 기기에만 저장됩니다.</p>
+        <p className="note">내가 고른 옷과 장식, 하트 색, 이름은 이 기기에만 저장돼요.</p>
       </section>
     </Cover>
   );

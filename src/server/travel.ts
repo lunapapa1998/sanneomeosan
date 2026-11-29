@@ -213,7 +213,9 @@ export async function createPost(author: string, form: FormData): Promise<Travel
         audio = rawAudio;
         audioSeconds = Math.min(L.audioSeconds, Math.max(0.1, Math.round(wav.seconds * 100) / 100));
       }
-      if (!photo && !audio) throw new TravelError("invalid");
+      // 15차 9-1: 사진 한 장이 꼭 있어야 한다(등록 화면과 같은 규칙). 소리만으로는 받지 않는다.
+      // 사진에 딸려 온 소리는 예전 자료와의 호환을 위해 그대로 받는다. 데이터베이스와 검수 흐름은 바꾸지 않았다.
+      if (!photo) throw new TravelError("invalid");
     } else if (!photo) {
       throw new TravelError("photo");
     }

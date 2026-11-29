@@ -106,9 +106,12 @@ const SCREENS = [
   ["매거진 > 기획전", "open=seoullo:exhibition:romance-under-namsan", "wait:600", true],
   ["매거진 > 화보", "open=seoullo:essay:namsan-today", "wait:1200"],
   ["스탬프를 받은 화면(시연용)", "demo=1&open=seoullo", "click:시연용 후암동 스탬프 받기,wait:600"],
-  ["나의 서울로", "open=journey", "wait:600", true],
-  ["나의 서울로(처음)", "open=journey", "wait:600"],
+  ["나의 여정", "open=journey", "wait:600", true],
+  ["나의 여정(처음)", "open=journey", "wait:600"],
+  ["둘레길 > 나의 돌탑(돌을 올린 뒤)", "space=dullegil&quality=low", "click:나의 돌탑,wait:1200,click:돌 하나 올리기,wait:2500"],
+  ["둘레길 > 나의 돌탑(허물기 확인)", "space=dullegil&quality=low", "click:나의 돌탑,wait:1200,click:돌 하나 올리기,wait:2500,click:허물고 새로 올리기,wait:500"],
   ["나의 여행자", "open=traveler", "wait:1200", true],
+  ["나의 여행자(처음)", "open=traveler", "wait:1200"],
 ];
 
 async function act(page, steps) {

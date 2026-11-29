@@ -25,9 +25,21 @@ interface SquirrelState {
   near: boolean;
   /** 여행자가 날다람쥐를 불렀다. 멀리 있으면 날아와서, 곁에 있으면 그 자리에서 이야기한다. */
   called: boolean;
+  /**
+   * 곁에 와서 건네는 짧은 한마디(15차: 돌탑에 돌을 올릴 때). 대화 창을 띄우지 않고 날다람쥐 머리 위의 작은 말풍선으로만 보인다.
+   * key 가 바뀔 때마다 새로 반응한다. x, z 는 날다람쥐가 와서 설 자리, lookX, lookZ 는 바라볼 곳(돌탑)이다.
+   */
+  cheer: { key: number; text: string; x: number; z: number; lookX: number; lookZ: number } | null;
 }
 
-export const useSquirrel = create<SquirrelState>(() => ({ count: 0, spaceId: null, open: false, lines: [], index: 0, near: false, called: false }));
+export const useSquirrel = create<SquirrelState>(() => ({ count: 0, spaceId: null, open: false, lines: [], index: 0, near: false, called: false, cheer: null }));
+
+let cheerKey = 0;
+/** 날다람쥐가 곁으로 와서 한마디 건넨다. 평가하거나 점수를 주는 것이 아니라, 옆에서 지켜보고 응원하는 것이다. */
+export function cheerSquirrel(text: string, spot: { x: number; z: number; lookX: number; lookZ: number }): void {
+  cheerKey += 1;
+  useSquirrel.setState({ cheer: { key: cheerKey, text, ...spot } });
+}
 
 /** 날다람쥐를 부른다. 실제로 말을 여는 일은 날다람쥐(Squirrel)가 한다. */
 export function callSquirrel(): void {

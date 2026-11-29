@@ -300,7 +300,7 @@ function isDark(hex: string): boolean {
 }
 
 /**
- * 티셔츠의 글자 "I ♥ 남산". 앞과 뒤에 같은 글자를 한 줄로 적는다.
+ * 티셔츠 앞의 글자 "I ♥ 남산". 한 줄로 적는다(뒤에는 여행자의 이름이 적힌다: useNamePrint).
  * 글자는 화면 글꼴로 그리고, 하트는 여행자가 고른 색으로 직접 그린다(글꼴의 하트 기호는 기기마다 모양이 달라 쓰지 않는다).
  * 기기 안에서 작은 그림 한 장을 그릴 뿐이고, 서버나 그림 생성 기능을 쓰지 않는다.
  */
@@ -348,10 +348,40 @@ function useShirtPrint(word: string, heart: string, outfit: string): { map: THRE
   return print;
 }
 
-/** 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. 앞과 뒤에 하나씩, 같은 글자를 붙인다. */
-function ShirtPrint({ word, heart, outfit }: { word: string; heart: string; outfit: string }) {
-  const print = useShirtPrint(word, heart, outfit);
-  const aspect = print?.aspect ?? 3;
+/**
+ * 티셔츠 뒷면의 여행자 이름(15차). 나의 여행자에서 적은 이름을 그대로 한 줄로 적는다.
+ * 이름이 길면 띠가 길어지고, 옆구리를 넘을 만큼 길면 띠의 높이가 줄어 글자가 작아진다(잘리지 않는다).
+ */
+function useNamePrint(name: string, outfit: string): { map: THREE.CanvasTexture; aspect: number } | null {
+  const print = useMemo(() => {
+    const text = name.trim();
+    if (typeof document === "undefined" || !text) return null;
+    const canvas = document.createElement("canvas");
+    const probe = canvas.getContext("2d");
+    if (!probe) return null;
+    const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const font = `700 84px ${family}`;
+    probe.font = font;
+    canvas.width = Math.ceil(probe.measureText(text).width + 24);
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.font = font;
+    ctx.fillStyle = isDark(outfit) ? INK_LIGHT : INK_DARK;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(text, 12, 68);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return { map, aspect: canvas.width / canvas.height };
+  }, [name, outfit]);
+  useEffect(() => () => print?.map.dispose(), [print]);
+  return print;
+}
+
+/** 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. turn 이 0이면 앞, Math.PI 면 뒤다. */
+function PrintBand({ print, turn }: { print: { map: THREE.CanvasTexture; aspect: number }; turn: number }) {
+  const aspect = print.aspect;
   const band = useMemo(() => {
     // 띠의 길이를 글자에 맞춘다. 너무 길어 옆구리로 넘어가면 높이를 줄여 한 줄을 지킨다.
     const maxArc = 1.75;
@@ -368,14 +398,21 @@ function ShirtPrint({ word, heart, outfit }: { word: string; heart: string; outf
     return geometry;
   }, [aspect]);
   useEffect(() => () => band.dispose(), [band]);
-  if (!print) return null;
+  return (
+    <mesh geometry={band} position={[0, 0.655, 0]} rotation={[0, turn, 0]}>
+      <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
+}
+
+/** 앞에는 "I ♥ 지역", 뒤에는 여행자의 이름. 이름이 없으면 뒤는 비워 둔다. */
+function ShirtPrint({ word, heart, outfit, name }: { word: string; heart: string; outfit: string; name: string }) {
+  const front = useShirtPrint(word, heart, outfit);
+  const back = useNamePrint(name, outfit);
   return (
     <>
-      {[0, Math.PI].map((turn) => (
-        <mesh key={turn} geometry={band} position={[0, 0.655, 0]} rotation={[0, turn, 0]}>
-          <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
-        </mesh>
-      ))}
+      {front && <PrintBand print={front} turn={0} />}
+      {back && <PrintBand print={back} turn={Math.PI} />}
     </>
   );
 }
@@ -389,11 +426,13 @@ export interface AvatarProps {
   cane?: CaneColors | null;
   /** 티셔츠 하트의 색. */
   heart?: string;
-  /** 티셔츠에 적히는 지역 이름("I ♥ 남산"의 남산). 없으면 글자를 붙이지 않는다. */
+  /** 티셔츠 앞에 적히는 지역 이름("I ♥ 남산"의 남산). 없으면 글자를 붙이지 않는다. */
   word?: string;
+  /** 티셔츠 뒤에 적히는 여행자의 이름. */
+  name?: string;
 }
 
-export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word }: AvatarProps) {
+export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word, name = "" }: AvatarProps) {
   const shirt = useShirtGeometry();
   const caneSwing = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -484,7 +523,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         <mesh geometry={shirt} castShadow>
           <Matte color={outfit} />
         </mesh>
-        {word && <ShirtPrint word={word} heart={heart} outfit={outfit} />}
+        {word && <ShirtPrint word={word} heart={heart} outfit={outfit} name={name} />}
         <group ref={book} visible={false}>
           <Book />
         </group>

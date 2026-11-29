@@ -20,13 +20,14 @@ function day(iso: string): string {
 }
 
 /**
- * 나의 서울로: 스탬프북과 개인 기록. 받은 스탬프, 길에서 남긴 기록, 발자취, 남산에서 보낸 시간을 한곳에서 본다.
+ * 나의 여정(15차에 "나의 서울로"에서 이름을 바꿈): 스탬프북과 개인 기록. 받은 스탬프, 길에서 남긴 기록, 발자취, 남산에서 보낸 시간을 한곳에서 본다.
  * 여기의 기록은 이 기기에만 있고, 여기서 직접 지울 수 있다(공동 콘텐츠는 각 공간의 화면에서 지운다).
  */
 export function Journey() {
   const closeOverlay = useGame((s) => s.closeOverlay);
   const openOverlay = useGame((s) => s.openOverlay);
   const stones = useGame((s) => s.profile.cairnStones);
+  const wish = useGame((s) => s.profile.cairnWish);
   const updateProfile = useGame((s) => s.updateProfile);
   const j = useJournal();
   const [confirming, setConfirming] = useState(false);
@@ -42,19 +43,19 @@ export function Journey() {
   const clearAll = () => {
     void deletePhotos(j.records.map((r) => r.id));
     j.clearAll();
-    updateProfile({ nickname: "", cairnStones: 0 });
+    updateProfile({ nickname: "", cairnStones: 0, cairnWish: "" });
     setConfirming(false);
   };
 
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="돌아가기">
       <h1>{BRAND.journey}</h1>
-      <p className="page-lead">모은 스탬프와, 길에서 남긴 기록입니다.</p>
+      <p className="page-lead">내가 발견한 동네와 모은 스탬프, 남긴 기록을 한곳에 모았어요.</p>
 
       <section className="home-section" aria-labelledby="j-book">
         <h2 id="j-book">{BRAND.stampBook}</h2>
         <p>
-          {PUBLISHED_REGIONS.length}곳 가운데 {j.stamps.length}곳의 스탬프를 모았습니다. {j.stamps.length === 0 ? BRAND.seoulloCopy : ""}
+          {PUBLISHED_REGIONS.length}곳 가운데 {stampedRegionIds(j.stamps).length}곳의 스탬프를 모았습니다.
         </p>
         <ul className="stamp-book">
           {PUBLISHED_REGIONS.map((region) => {
@@ -115,9 +116,9 @@ export function Journey() {
       )}
 
       <section className="home-section" aria-labelledby="j-rec">
-        <h2 id="j-rec">길에서 남긴 기록</h2>
+        <h2 id="j-rec">나의 발견 기록</h2>
         {finished.length === 0 ? (
-          <p>아직 마친 기록이 없습니다.</p>
+          <p>아직 완료한 미션이 없어요. 일상에서 첫 발견을 시작해 보세요.</p>
         ) : (
           <ul className="foot-list">
             {finished.map((r) => {
@@ -150,9 +151,9 @@ export function Journey() {
       </section>
 
       <section className="home-section" aria-labelledby="j-foot">
-        <h2 id="j-foot">{BRAND.footprint}</h2>
+        <h2 id="j-foot">내가 남긴 발자취</h2>
         {j.footprints.length === 0 ? (
-          <p>아직 남긴 발자취가 없습니다. 매거진의 장소 화면에서 남길 수 있습니다.</p>
+          <p>아직 남긴 기록이 없어요. 매거진에서 마음에 드는 장소를 둘러보고 첫 발자취를 남겨보세요.</p>
         ) : (
           <ul className="foot-list">
             {j.footprints.map((f) => (
@@ -169,37 +170,68 @@ export function Journey() {
         )}
       </section>
 
+      {/* 15차: 공간의 동사(비우다·채우다·남기다)로 묶지 않고, 실제로 한 일의 이름으로 적는다. 세는 방식은 그대로다. */}
       <section className="home-section" aria-labelledby="j-namsan">
-        <h2 id="j-namsan">{BRAND.world}에서</h2>
+        <h2 id="j-namsan">남산에서의 기록</h2>
         <dl className="summary">
           <div>
-            <dt>비우다</dt>
+            <dt>명상하기</dt>
             <dd>
-              명상 {j.meditations.length}번, {formatMinutes(meditation)}. 돌탑에 올린 돌 {stones}개
+              {j.meditations.length}번, {formatMinutes(meditation)}
             </dd>
           </div>
           <div>
-            <dt>채우다</dt>
+            <dt>나의 돌탑</dt>
             <dd>
-              집중 {j.studies.length}번, {formatMinutes(study)}. 저장한 문장 {j.bookmarks.length}개
+              쌓은 돌 {stones}개{j.wishes.length > 0 ? `, 간직한 지난 소원 ${j.wishes.length}개` : ""}
             </dd>
           </div>
           <div>
-            <dt>남기다</dt>
-            <dd>남긴 자물쇠 {j.locks.length}개</dd>
+            <dt>집중하기</dt>
+            <dd>
+              {j.studies.length}번, {formatMinutes(study)}
+            </dd>
+          </div>
+          <div>
+            <dt>저장한 문장</dt>
+            <dd>{j.bookmarks.length}개</dd>
+          </div>
+          <div>
+            <dt>사랑의 자물쇠</dt>
+            <dd>{j.locks.length}개</dd>
           </div>
         </dl>
+        {(wish || j.wishes.length > 0) && (
+          <details className="wish-list">
+            <summary>돌탑에 담은 소원 보기</summary>
+            <ul>
+              {wish && (
+                <li>
+                  <span className="foot-date">지금 쌓는 돌탑, 돌 {stones}개</span>
+                  {wish}
+                </li>
+              )}
+              {j.wishes.map((w) => (
+                <li key={w.id}>
+                  <span className="foot-date">
+                    {day(w.at)}에 허문 돌탑, 돌 {w.stones}개
+                  </span>
+                  {w.wish || "(적지 않은 소원)"}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <section className="home-section" aria-labelledby="j-data">
-        <h2 id="j-data">기록의 보관과 삭제</h2>
-        <p>
-          여기에 보이는 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 가는 것은 함께 걷는 동안의 이름·옷차림·자리(저장하지 않음)와, 직접 건넨 숲의 발견·책갈피·자물쇠·사진뿐입니다. 브라우저 데이터를 지우거나 기기를 바꾸면 기록과 스탬프가
-          사라질 수 있습니다.
-        </p>
+        <h2 id="j-data">내 기록은 어디에 저장될까요?</h2>
+        <p>스탬프와 개인 기록은 이 기기의 브라우저에 저장됩니다.</p>
+        <p>브라우저 데이터를 지우거나 기기를 바꾸면 기록과 스탬프가 사라질 수 있어요.</p>
+        <p>함께 걷는 동안 표시되는 이름·옷차림·자리 정보는 별도로 저장하지 않습니다. 숲의 발견·책갈피·자물쇠·사진은 직접 공유한 경우 서버로 전송됩니다.</p>
         {confirming ? (
           <div className="result">
-            <p className="result-title">참여 기록, 사진, 스탬프, 발자취, 남산에서의 기록과 이름이 모두 지워집니다. 되돌릴 수 없습니다.</p>
+            <p className="result-title">참여 기록, 사진, 스탬프, 발자취, 남산에서의 기록(돌탑의 소원 포함)과 이름이 모두 지워집니다. 되돌릴 수 없습니다.</p>
             <div className="flow-actions">
               <button type="button" className="button-primary is-small" onClick={clearAll}>
                 모두 지우기
@@ -211,7 +243,7 @@ export function Journey() {
           </div>
         ) : (
           <button type="button" className="button-quiet is-small" onClick={() => setConfirming(true)}>
-            이 기기의 기록 모두 지우기
+            이 기기에 저장된 기록 모두 삭제하기
           </button>
         )}
       </section>

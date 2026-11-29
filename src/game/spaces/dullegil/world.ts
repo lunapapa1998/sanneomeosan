@@ -742,13 +742,31 @@ export function createDullegilWorld(): DullegilWorld {
   ];
 
   /** 작은 발견을 길 쪽에서 바라보는 자리. 여행자의 머리가 가리지 않게 한 걸음 옆에 선다(점검과 캡처용). */
-  const besideFind = (f: FindSpec, back: number) => {
-    nearest(f.x, f.z, hit);
-    const l = Math.hypot(f.x - hit.cx, f.z - hit.cz) || 1;
-    const nx2 = (f.x - hit.cx) / l;
-    const nz2 = (f.z - hit.cz) / l;
-    return { x: f.x - nx2 * back + nz2 * 0.75, z: f.z - nz2 * back - nx2 * 0.75, heading: Math.atan2(nx2, nz2) };
+  const besideSpot = (x: number, z: number, back: number, side = 0.75) => {
+    nearest(x, z, hit);
+    const l = Math.hypot(x - hit.cx, z - hit.cz) || 1;
+    const nx2 = (x - hit.cx) / l;
+    const nz2 = (z - hit.cz) / l;
+    return { x: x - nx2 * back + nz2 * side, z: z - nz2 * back - nx2 * side, heading: Math.atan2(nx2, nz2) };
   };
+  const besideFind = (f: FindSpec, back: number) => besideSpot(f.x, f.z, back);
+  // 돌탑 앞에 설 자리: 길가의 가로등이 카메라와 돌탑 사이에 오지 않는 쪽을 고른다(카메라는 여행자의 등 뒤 5~6m에 있다).
+  const cairnStand = (() => {
+    const clear = (s: { x: number; z: number; heading: number }) => {
+      const ax = s.x - Math.sin(s.heading) * 6;
+      const az = s.z - Math.cos(s.heading) * 6;
+      const bx = cairn.x - ax;
+      const bz = cairn.z - az;
+      let closest = Infinity;
+      for (const l of lamps) {
+        const t = Math.max(0, Math.min(1, ((l.x - ax) * bx + (l.z - az) * bz) / (bx * bx + bz * bz)));
+        closest = Math.min(closest, Math.hypot(l.x - (ax + bx * t), l.z - (az + bz * t)));
+      }
+      return closest;
+    };
+    const options = [0.75, -0.75, 1.5, -1.5, 2.2, -2.2].map((side) => besideSpot(cairn.x, cairn.z, 2.0, side));
+    return options.reduce((best, s) => (clear(best) >= 1.6 ? best : clear(s) > clear(best) ? s : best));
+  })();
 
   // ---------- 충돌·상호작용 ----------
   for (const b of benches) {
@@ -912,6 +930,9 @@ export function createDullegilWorld(): DullegilWorld {
       x: cairn.x,
       z: cairn.z,
       radius: 3,
+      // 아래 메뉴의 "나의 돌탑"으로 오면 돌탑 앞, 한 걸음 옆에 선다(머리가 돌탑을 가리지 않게).
+      stand: cairnStand,
+      cheer: T.cairn.cheer,
     },
   ];
 

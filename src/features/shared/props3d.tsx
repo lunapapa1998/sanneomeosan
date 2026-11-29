@@ -22,35 +22,45 @@ interface BoardLine {
   size: number;
   y: number;
   color?: string;
+  /** 제목이면 화면의 제목 글꼴(서울알림체)로, 아니면 본문 글꼴로 그린다. 둘레길 안내판과 같은 규칙이다. */
+  title?: boolean;
 }
 
 function drawBoard(texture: THREE.CanvasTexture, lines: BoardLine[], background: string): void {
   const canvas = texture.image as HTMLCanvasElement;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  // 그림은 적어 둔 크기의 몇 배로 크게 그린다(scale). 가까이에서 보아도 글자의 가장자리가 번지지 않는다.
+  const scale = (texture.userData.scale as number | undefined) ?? 1;
+  const width = canvas.width / scale;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.fillStyle = background;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, width, canvas.height / scale);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+  const styles = getComputedStyle(document.documentElement);
+  const titleFamily = styles.getPropertyValue("--font-round").trim() || "sans-serif";
+  const bodyFamily = styles.getPropertyValue("--font-sans-kr").trim() || getComputedStyle(document.body).fontFamily || "sans-serif";
   for (const line of lines) {
-    ctx.font = `600 ${line.size}px ${family}`;
+    ctx.font = line.title ? `700 ${line.size}px ${titleFamily}` : `${lines.some((l) => l.title) ? 400 : 600} ${line.size}px ${bodyFamily}`;
     ctx.fillStyle = line.color ?? SAN;
-    ctx.fillText(line.text, canvas.width / 2, line.y, canvas.width - 40);
+    ctx.fillText(line.text, width / 2, line.y, width - 40);
   }
   texture.needsUpdate = true;
 }
 
 /** 글자를 그린 작은 판. 화면 글꼴이 준비되면 한 번 더 그린다. */
-function useBoardTexture(lines: BoardLine[], width = 512, height = 320, background = IVORY): THREE.CanvasTexture {
+function useBoardTexture(lines: BoardLine[], width = 512, height = 320, background = IVORY, scale = 1): THREE.CanvasTexture {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    map.userData.scale = scale;
     return map;
-  }, [width, height]);
+  }, [width, height, scale]);
   const sign = JSON.stringify(lines);
 
   useEffect(() => {
@@ -71,10 +81,18 @@ function useBoardTexture(lines: BoardLine[], width = 512, height = 320, backgrou
 
 /** 숲의 관찰소: 지붕이 있는 작은 나무 게시대. 여행자들이 남산에서 만난 것을 건네고 보는 곳. */
 export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: number; heading: number }) {
-  const board = useBoardTexture([
-    { text: "숲의 관찰소", size: 66, y: 96 },
-    { text: "이번 주, 숲에서 만난 것들.", size: 32, y: 176, color: "#4E6A58" },
-  ]);
+  // 15차: 둘레길 안내판과 같은 품질로 맞춘다. 그림의 가로세로 비를 판(1.62 × 0.62m)과 똑같이 잡아 글자가 옆으로 늘어나지 않게 하고,
+  // 두 배로 크게 그려 선명하게 한다. 제목은 안내판과 같은 제목 글꼴, 둘째 줄은 본문 글꼴이다. 글의 내용은 그대로다.
+  const board = useBoardTexture(
+    [
+      { text: "숲의 관찰소", size: 84, y: 98, title: true },
+      { text: "이번 주, 숲에서 만난 것들.", size: 31, y: 182, color: "#4E6A58" },
+    ],
+    648,
+    248,
+    IVORY,
+    2,
+  );
   const group = useRef<THREE.Group>(null);
   // 맞은편의 안내판을 바라볼 때 카메라가 이 게시대 바로 뒤에 온다. 그때 화면을 덮지 않게 한다.
   useLayoutEffect(() => {

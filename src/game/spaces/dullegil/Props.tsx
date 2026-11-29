@@ -75,11 +75,15 @@ function Deck({ pose }: { pose: Pose }) {
   );
 }
 
+const SIGN_SCALE = 2;
+
 /** 안내판 그림을 다시 그린다. 글꼴 파일을 따로 싣지 않고 화면에 이미 불러온 글꼴을 쓴다. */
 function drawSign(texture: THREE.CanvasTexture, display: string, body: string): void {
   const canvas = texture.image as HTMLCanvasElement;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  // 적어 둔 좌표(640 × 400)의 두 배로 크게 그린다. 숲의 관찰소의 판과 같은 선명도다(15차).
+  ctx.setTransform(SIGN_SCALE, 0, 0, SIGN_SCALE, 0, 0);
   ctx.fillStyle = "#F2ECD6";
   ctx.fillRect(0, 0, 640, 400);
   ctx.strokeStyle = "#C9BD98";
@@ -121,11 +125,11 @@ function useSignTexture(): THREE.CanvasTexture | null {
   const texture = useMemo(() => {
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
-    canvas.width = 640;
-    canvas.height = 400;
+    canvas.width = 640 * SIGN_SCALE;
+    canvas.height = 400 * SIGN_SCALE;
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     return tex;
   }, []);
 

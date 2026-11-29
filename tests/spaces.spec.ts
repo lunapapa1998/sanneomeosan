@@ -27,8 +27,9 @@ test("아래 행동 메뉴를 누르면 그 자리로 가서 바로 시작한다
   await page.getByRole("button", { name: "명상하기" }).click();
   await expect(page.getByRole("region", { name: "숲의 침대" })).toBeVisible();
   await page.getByRole("button", { name: "일어나기" }).click();
-  await page.getByRole("button", { name: "쉬어가기" }).click();
-  await expect(page.getByRole("button", { name: "일어나기" })).toBeVisible();
+  // 15차: 쉬어가기 대신 나의 돌탑이 메인 기능이다. 누르면 돌탑 앞으로 가고 돌탑 창이 뜬다.
+  await page.getByRole("button", { name: "나의 돌탑" }).click();
+  await expect(page.getByRole("region", { name: "나의 돌탑" })).toBeVisible();
 });
 
 test("침대의자에 누웠다가 일어나고, 화면 UI를 숨겼다가 되돌린다", async ({ page }) => {
@@ -211,7 +212,7 @@ test("가상 튜토리얼을 모두 마쳐도 스탬프가 찍히거나 지역�
   await expect(page.getByText(/실제 신고가 접수되거나 도시의 문제가 해결된 것이 아니며/)).toBeVisible();
   await page.getByRole("button", { name: "서울로 열기" }).click();
 
-  await expect(page.locator(".region-card", { hasText: "VOL. 01" })).toContainText("소개 보기와 미션 확인");
+  await expect(page.locator(".region-card", { hasText: "VOL. 01" })).toContainText("지역 이야기와 미션 보기");
   const saved = await readStore<{ tutorialFound: string[]; stamps: unknown[]; records: unknown[] }>(page, KEYS.journal);
   expect(saved?.tutorialFound).toHaveLength(4);
   expect(saved?.stamps).toHaveLength(0);

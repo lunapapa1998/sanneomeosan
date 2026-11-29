@@ -35,10 +35,11 @@ test("더보기는 걷던 공간 위에 열리고, 바깥을 누르거나 닫기
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText("나의 여행자");
   await expect(items.nth(0)).toContainText("옷과 하트 색, 머리 장식");
-  await expect(items.nth(1)).toContainText("나의 서울로");
+  await expect(items.nth(1)).toContainText("나의 여정");
   await expect(items.nth(1)).toContainText("모은 스탬프와 남긴 기록");
-  await expect(items.nth(2)).toContainText("남산 너머의 서울");
-  await expect(items.nth(2)).toContainText("서울로의 지역과 매거진");
+  // 15차: 셋째 문의 이름은 "서울로", 설명은 "남산 너머의 서울 이야기"다.
+  await expect(items.nth(2).locator(".more-name")).toHaveText("서울로");
+  await expect(items.nth(2).locator(".more-note")).toHaveText("남산 너머의 서울 이야기");
   // 지역 목록은 메뉴 안에 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
   await expect(menu.locator(".more-list")).not.toContainText("후암동");
   // 접어 둔 세 영역.
@@ -81,7 +82,7 @@ test("더보기의 환경 설정에는 소리, 걷는 법, 글로 둘러보기, 
 
   // 14차: "산넘어산 이야기"는 "선넘어선 이야기"가 되었고, 기획자가 준 원고만 싣는다.
   await menu.getByText("선넘어선 이야기", { exact: true }).click();
-  for (const line of ["일상에서 발견한 이야기를 콘텐츠로 만듭니다.", "기획자 이필의 시선이 담겨 있습니다.", "제가 사랑하는 남산이 모두에게 조금 더 가까워지면 좋겠습니다."]) {
+  for (const line of ["일상에서 발견한 이야기를 콘텐츠로 만드는 창작집단", "기획자 이필의 시선이 담겨 있습니다.", "제가 사랑하는 남산이 모두에게 조금 더 가까워지면 좋겠습니다."]) {
     await expect(menu).toContainText(line);
   }
 });
@@ -95,7 +96,7 @@ test("남산 너머의 서울과 나의 서울로는 창으로 뜨고, 닫으면
   await bar.getByRole("button", { name: "더보기", exact: true }).click();
   await page.getByRole("dialog", { name: "더보기" }).locator(".more-item").nth(2).click();
   // 지역은 더보기가 아니라 따로 뜨는 창에서 고른다.
-  await expect(page.getByText("어느 서울이 궁금한가요?")).toBeVisible();
+  await expect(page.getByText("어느 동네가 궁금한가요?")).toBeVisible();
   await page.getByRole("button", { name: "남산으로 돌아가기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산 전망대");
   expect(apart(before, await spot(page))).toBeLessThan(0.05);
@@ -115,8 +116,8 @@ test("나의 여행자: 열린 것만 고를 수 있고, 없음을 고를 수 �
   await page.getByRole("navigation", { name: "공통 메뉴" }).getByRole("button", { name: "더보기", exact: true }).click();
   await page.getByRole("dialog", { name: "더보기" }).locator(".more-item").nth(0).click();
 
-  await expect(page.getByRole("heading", { name: "나의 여행자" })).toBeVisible();
-  await expect(page.getByText("서울을 여행할수록, 나만의 서울을 입게 됩니다.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "내 여행자 꾸미기" })).toBeVisible();
+  await expect(page.getByText("스탬프를 모을수록 옷과 장식이 하나씩 열려요!")).toBeVisible();
   // 후암동 스탬프만 있다: 화이트와 스카이 블루, 바게트만 보인다.
   const outfits = page.getByRole("radiogroup", { name: "티셔츠 색" });
   await expect(outfits.getByRole("radio")).toHaveCount(2);
@@ -127,9 +128,9 @@ test("나의 여행자: 열린 것만 고를 수 있고, 없음을 고를 수 �
   await expect(hats).toContainText("바게트");
   await expect(hats).not.toContainText("남산 왕돈까스");
   // 돌려 보기, 걸어 보기, 하트 색의 처음 색으로 되돌리기.
-  await expect(page.getByLabel("돌려 보기")).toBeVisible();
+  await expect(page.getByLabel("앞뒤 살펴보기")).toBeVisible();
   await expect(page.getByRole("button", { name: "걸어 보기" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "처음 색으로" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "기본 색으로 되돌리기" })).toBeVisible();
 
   await outfits.getByRole("radio", { name: /스카이 블루/ }).click();
   await hats.getByRole("radio", { name: /바게트/ }).click();

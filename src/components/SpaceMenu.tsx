@@ -13,7 +13,7 @@ export function SpaceMenu({ can3D }: { can3D: boolean }) {
   const current = useGame((s) => s.spaceId);
   const playing = useGame((s) => s.phase === "playing");
   const closeOverlay = useGame((s) => s.closeOverlay);
-  const { depart, label, stampCount } = useDepart();
+  const { depart, label } = useDepart();
   const [choice, setChoice] = useState<PlaceChoice>({ kind: "space", id: current === "beyond" ? "dullegil" : current });
   const ref = useRef<HTMLDivElement>(null);
 
@@ -32,7 +32,7 @@ export function SpaceMenu({ can3D }: { can3D: boolean }) {
             닫기
           </button>
         </div>
-        <PlacePicker name="move-place" value={choice} onChange={setChoice} stampCount={stampCount} current={playing ? current : null} can3D={can3D} />
+        <PlacePicker name="move-place" value={choice} onChange={setChoice} current={playing ? current : null} can3D={can3D} />
         <button type="button" className="button-go" disabled={here} onClick={() => depart(choice)}>
           {here ? "지금 머무는 곳이에요" : choice.kind === "space" ? "이곳으로 이동하기" : label(choice)}
         </button>

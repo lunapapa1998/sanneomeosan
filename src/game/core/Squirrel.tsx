@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import type * as THREE from "three";
+import * as THREE from "three";
 import { useJournal } from "@/lib/journal";
 import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
 import { prefersReducedMotion } from "@/lib/webgl";
@@ -29,7 +29,49 @@ const BELLY = "#F1E6D0";
 const EYE = "#2B2622";
 const CRUMB = "#DDB872";
 
-type Mode = "home" | "approach" | "talk" | "return";
+/** cheerGo: 한마디 건네러 날아가는 중, cheer: 곁에서 지켜보는 중. */
+type Mode = "home" | "approach" | "talk" | "return" | "cheerGo" | "cheer";
+/** 말풍선이 떠 있는 시간(초). */
+const BUBBLE_FOR = 3.6;
+
+/** 말풍선 그림 한 장. 날다람쥐의 머리 위에 작게 뜬다(화면 가운데의 창이 아니다). */
+function drawBubble(text: string): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  const probe = canvas.getContext("2d");
+  if (!probe) return null;
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-sans-kr").trim() || "sans-serif";
+  const font = `500 46px ${family}`;
+  probe.font = font;
+  const padX = 34;
+  canvas.width = Math.ceil(probe.measureText(text).width + padX * 2);
+  canvas.height = 132;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const w = canvas.width;
+  const r = 40;
+  // 둥근 말풍선과 아래의 작은 꼬리.
+  ctx.fillStyle = "rgba(244, 240, 231, 0.97)";
+  ctx.beginPath();
+  ctx.moveTo(r, 4);
+  ctx.arcTo(w - 4, 4, w - 4, 100, r);
+  ctx.arcTo(w - 4, 100, 4, 100, r);
+  ctx.lineTo(w / 2 + 16, 100);
+  ctx.lineTo(w / 2, 128);
+  ctx.lineTo(w / 2 - 16, 100);
+  ctx.arcTo(4, 100, 4, 4, r);
+  ctx.arcTo(4, 4, w - 4, 4, r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.font = font;
+  ctx.fillStyle = "#22382D";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillText(text, w / 2, 54);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
 /** 제자리에서 쉬는 동안의 작은 움직임: 앉아 있기, 둘러보기, 부스러기로 가기, 주워 먹기, 돌아오기. */
 type Idle = "rest" | "look" | "go" | "eat" | "back";
 /** 부스러기를 찾으러 종종걸음으로 가는 빠르기. */
@@ -73,7 +115,15 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     crumb: 0,
     /** 0 = 몸을 세움, 1 = 고개를 숙여 주워 먹는 중. */
     nibble: 0,
+    /** 마지막으로 반응한 한마디의 번호. */
+    cheerKey: 0,
+    /** 말풍선을 띄운 뒤 흐른 시간. BUBBLE_FOR 를 넘으면 사라진다. */
+    bubbleFor: BUBBLE_FOR,
   });
+  const bubble = useRef<THREE.Sprite>(null);
+  const cheerText = useSquirrel((state) => state.cheer?.text ?? "");
+  const bubbleMap = useMemo(() => (cheerText ? drawBubble(cheerText) : null), [cheerText]);
+  useEffect(() => () => bubbleMap?.dispose(), [bubbleMap]);
   // 움직임을 줄여 달라고 한 기기에서는 가만히 앉아만 있는다.
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
   const crumbs = useMemo(
@@ -91,7 +141,7 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
 
   useEffect(() => {
     if (!home) return;
-    useSquirrel.setState((state) => ({ count: state.count + 1, spaceId, open: false, near: false, called: false }));
+    useSquirrel.setState((state) => ({ count: state.count + 1, spaceId, open: false, near: false, called: false, cheer: null }));
     return () => {
       useSquirrel.setState((state) => ({ count: Math.max(0, state.count - 1), open: false, near: false, called: false }));
     };
@@ -135,7 +185,37 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       return false;
     };
 
-    if (me.mode === "home") {
+    // 곁에 와서 한마디(돌탑에 돌을 올렸을 때). 이야기 중이 아니면 하던 일을 멈추고 그 자리로 간다.
+    const cheer = talk.cheer;
+    if (cheer && cheer.key !== me.cheerKey && me.mode !== "talk" && me.mode !== "approach") {
+      me.cheerKey = cheer.key;
+      const far = Math.hypot(cheer.x - me.x, cheer.z - me.z);
+      if (far > 0.4) {
+        me.mode = "cheerGo";
+        me.span = Math.max(0.5, far);
+      } else {
+        me.mode = "cheer";
+        me.bubbleFor = 0;
+      }
+    }
+
+    if (me.mode === "cheerGo" && cheer) {
+      if (flyTo(cheer.x, cheer.z, runtime.heightAt(me.x, me.z), runtime.heightAt(cheer.x, cheer.z))) {
+        me.y = runtime.heightAt(me.x, me.z);
+        me.mode = "cheer";
+        me.bubbleFor = 0;
+      }
+    } else if (me.mode === "cheer" && cheer) {
+      // 돌탑을 바라보며 고개를 끄덕이고, 말풍선이 사라진 뒤에도 곁에서 지켜본다. 여행자가 멀어지면 제자리로 돌아간다.
+      me.y = runtime.heightAt(me.x, me.z);
+      me.heading += wrapAngle(Math.atan2(cheer.lookX - me.x, cheer.lookZ - me.z) - me.heading) * damp(8, dt);
+      me.bubbleFor += dt;
+      if (toMe > LEAVE || game.phase !== "playing") {
+        me.mode = "return";
+        me.span = Math.max(0.5, Math.hypot(home.x - me.x, home.z - me.z));
+        me.bubbleFor = BUBBLE_FOR;
+      }
+    } else if (me.mode === "home") {
       const spots = reducedMotion ? [] : (home.crumbs ?? []);
       let nibbling = false;
       if (spots.length === 0) {
@@ -259,7 +339,7 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       useSquirrel.setState({ near });
     }
 
-    const flying = me.mode === "approach" || me.mode === "return";
+    const flying = me.mode === "approach" || me.mode === "return" || me.mode === "cheerGo";
     me.glide = lerp(me.glide, flying ? 1 : 0, damp(7, dt));
     const wantAwake = me.mode !== "home" || home.rest !== "sleep" ? 1 : 0;
     me.awake = lerp(me.awake, wantAwake, damp(4, dt));
@@ -270,7 +350,9 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       // 잘 때는 앞으로 엎드리고, 날 때는 몸을 눕혀 앞으로 뻗는다.
       const lying = Math.max(1 - me.awake, me.glide);
       // 주워 먹을 때는 몸을 앞으로 숙이고 고개를 잘게 까딱인다.
-      const bow = me.nibble * (0.78 + Math.sin(t * 13) * 0.07);
+      // 한마디 건넬 때는 처음 1.4초 동안 고개를 두어 번 끄덕인다.
+      const nod = me.mode === "cheer" && me.bubbleFor < 1.4 ? Math.max(0, Math.sin(me.bubbleFor * 9)) * 0.28 : 0;
+      const bow = Math.max(me.nibble * (0.78 + Math.sin(t * 13) * 0.07), nod);
       body.current.rotation.x = Math.max(lying * 1.32, bow);
       body.current.position.y = lerp(0, 0.1, lying);
       const breath = 1 + Math.sin(t * (me.awake < 0.5 ? 1.4 : 2.4)) * (me.awake < 0.5 ? 0.035 : 0.015);
@@ -279,6 +361,13 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     if (wings.current) wings.current.scale.x = Math.max(0.001, me.glide);
     if (eyes.current) eyes.current.scale.y = lerp(0.12, 1, me.awake);
     if (tail.current) tail.current.rotation.x = lerp(-0.9, 0.5, me.glide) + Math.sin(t * 2) * 0.05;
+    if (bubble.current) {
+      // 말풍선은 곁에 자리 잡은 뒤에 뜨고, 잠시 뒤 스르르 사라진다.
+      const shown = me.mode === "cheer" && me.bubbleFor < BUBBLE_FOR;
+      const fade = shown ? Math.min(1, me.bubbleFor / 0.25, (BUBBLE_FOR - me.bubbleFor) / 0.5) : 0;
+      bubble.current.visible = fade > 0.01;
+      (bubble.current.material as THREE.SpriteMaterial).opacity = Math.max(0, fade);
+    }
   });
 
   if (!home) return null;
@@ -301,6 +390,12 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       }}
       scale={SIZE}
     >
+      {/* 날다람쥐의 머리 위에 뜨는 작은 말풍선. 화면 가운데의 창이 아니라 날다람쥐에 붙어 있다. */}
+      {bubbleMap && (
+        <sprite ref={bubble} position={[0, 1.02, 0]} scale={[(bubbleMap.image.width / bubbleMap.image.height) * 0.44, 0.44, 1]} visible={false} renderOrder={5}>
+          <spriteMaterial map={bubbleMap} transparent depthTest={false} opacity={0} />
+        </sprite>
+      )}
       <group ref={body}>
         {/* 몸과 배 */}
         <mesh position={[0, 0.2, 0]} castShadow>

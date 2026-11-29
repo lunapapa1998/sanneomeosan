@@ -1706,13 +1706,6 @@
  },
  {
   "group": "14차 선넘어선 이야기",
-  "text": "일상에서 발견한 이야기를 콘텐츠로 만듭니다.",
-  "files": [
-   "lib/brand.ts"
-  ]
- },
- {
-  "group": "14차 선넘어선 이야기",
   "text": "선넘어선은 우리가 살아가는 도시와 일상에 관심을 기울이며, 익숙한 풍경 속에서 새로운 이야기를 발견하는 작업을 합니다.",
   "files": [
    "lib/brand.ts"
@@ -1742,13 +1735,6 @@
  {
   "group": "14차 장소 이동",
   "text": "남산 너머의 서울로",
-  "files": [
-   "lib/brand.ts"
-  ]
- },
- {
-  "group": "14차 장소 이동",
-  "text": "더 넓은 서울 둘러보기",
   "files": [
    "lib/brand.ts"
   ]
@@ -1798,6 +1784,307 @@
  {
   "group": "14차 둘레길 안내판",
   "text": "※ 길 바깥쪽 울타리 너머는 비탈입니다. 울타리 안쪽으로 걸어 주세요.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "15차 서울로 브랜드",
+  "text": "발밑의 길을 살피면, 남산 너머의 길이 보입니다.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "15차 서울로 브랜드",
+  "text": "한 걸음의 시선으로, 더 넓은 서울을 만나보세요.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "15차 서울로 브랜드",
+  "text": "남산 너머의 서울 이야기",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "15차 선넘어선 이야기",
+  "text": "일상에서 발견한 이야기를 콘텐츠로 만드는 창작집단",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "내 여행자 꾸미기",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "스탬프를 모을수록 옷과 장식이 하나씩 열려요!",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "처음엔 살짝 졸린 눈! 스탬프를 모을수록 호기심에 눈이 동그래져요.",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "아직 만나지 못한 옷과 장식이 있어요! 더 많은 장소를 둘러보고 스탬프를 모아 하나씩 만나보세요.",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "티셔츠 뒷면에 표시될 이름입니다.",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여행자",
+  "text": "내가 고른 옷과 장식, 하트 색, 이름은 이 기기에만 저장돼요.",
+  "files": [
+   "features/traveler/TravelerPanel.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "서울로는 이렇게 여행해요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "가고 싶은 동네 선택",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "궁금한 지역의 이야기를 살펴보세요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "일상에서 발견하기",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "그 동네에 가지 않아도 돼요. 지금 걷는 길에서 미션을 수행하세요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "지역 스탬프 모으기",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "발견과 기록을 완료하면 스탬프를 얻어요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "새로운 동네의 이야기 만나기",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "매거진과 장소별 콘텐츠가 열립니다.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "어느 동네가 궁금한가요?",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "지역 이야기와 미션 보기",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "미션을 완료하면 지역 에디터가 발견한 장소와 이야기, 특별한 콘텐츠를 만날 수 있어요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "아침의 맛부터 낭만의 저녁까지. 남산과 후암동의 이야기를 만나보세요.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "스탬프 획득 후 개방.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "남산의 풍경을 담은 사진 에세이.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 서울로",
+  "text": "누구나 감상 가능.",
+  "files": [
+   "features/seoullo/SeoulloFlow.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "나의 여정",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "내가 발견한 동네와 모은 스탬프, 남긴 기록을 한곳에 모았어요.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "나의 발견 기록",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "아직 완료한 미션이 없어요. 일상에서 첫 발견을 시작해 보세요.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "내가 남긴 발자취",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "아직 남긴 기록이 없어요. 매거진에서 마음에 드는 장소를 둘러보고 첫 발자취를 남겨보세요.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "남산에서의 기록",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "내 기록은 어디에 저장될까요?",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "스탬프와 개인 기록은 이 기기의 브라우저에 저장됩니다.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "브라우저 데이터를 지우거나 기기를 바꾸면 기록과 스탬프가 사라질 수 있어요.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "함께 걷는 동안 표시되는 이름·옷차림·자리 정보는 별도로 저장하지 않습니다. 숲의 발견·책갈피·자물쇠·사진은 직접 공유한 경우 서버로 전송됩니다.",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 여정",
+  "text": "이 기기에 저장된 기록 모두 삭제하기",
+  "files": [
+   "features/journey/Journey.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 돌탑",
+  "text": "바람이 차곡차곡 쌓여서 높은 곳에 닿기를!",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "15차 나의 돌탑",
+  "text": "허물고 새로 올리기",
+  "files": [
+   "game/spaces/dullegil/Cairn.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 돌탑",
+  "text": "지금까지 쌓은 돌탑을 허물고 새로운 소원을 시작할까요?",
+  "files": [
+   "game/spaces/dullegil/Cairn.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 돌탑",
+  "text": "이전 소원은 나만의 기록으로 간직됩니다.",
+  "files": [
+   "game/spaces/dullegil/Cairn.tsx"
+  ]
+ },
+ {
+  "group": "15차 나의 돌탑",
+  "text": "차곡차곡 쌓아 올린 마음이 높아졌어요!",
   "files": [
    "game/spaces/dullegil/content.ts"
   ]

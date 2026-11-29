@@ -68,6 +68,7 @@ const SHOTS = [
   ["00-entry-phone", PHONE, "quality=high", ""],
   ["02-entry-story-phone", PHONE_TALL, "quality=low", "text:선넘어선 이야기,wait:700"],
   ["02-entry-full-phone", PHONE_TALL, "quality=low", "wait:500"],
+  ["02-entry-full-pc", PC_TALL, "quality=low", "wait:500"],
   ["01-spaces-pc", PC, "quality=high", "click:남산으로 떠나기,wait:900"],
   ["01-spaces-phone", PHONE, "quality=high", "click:남산으로 떠나기,wait:900"],
   // 장소 이동과 더보기: 남산 너머의 지역은 늘어놓지 않고 한 줄로 둔다.
@@ -125,17 +126,23 @@ const SHOTS = [
   ["19-find-flowers-pc", PC, "space=dullegil&spawn=flowers&quality=high", "E,wait:700"],
 
   // 13차: 남산둘레길의 시설과 상호작용, 공통 메뉴와 공간별 메뉴.
-  ["18-rest-bench-pc", PC, "space=dullegil&quality=high", "click:쉬어가기,wait:2800"],
-  ["18-rest-bench-phone", PHONE, "space=dullegil&quality=high", "click:쉬어가기,wait:2800"],
+  // 15차: "쉬어가기" 버튼은 없어졌다. 벤치와 평상은 다가가서 E로 앉는다.
+  ["18-rest-bench-pc", PC, "space=dullegil&spawn=sun&quality=high", "W:900,E,wait:2800"],
+  ["18-rest-bench-phone", PHONE, "space=dullegil&spawn=sun&quality=high", "W:900,E,wait:2800"],
   ["18-bench-and-squirrel-pc", PC, "space=dullegil&spawn=squirrel&quality=high", "wait:1200"],
   ["18-bench-and-squirrel-phone", PHONE, "space=dullegil&spawn=squirrel&quality=high", "wait:1200"],
   // 부스러기를 주워 먹는 순간(공간에 들어선 뒤 13~15초쯤).
   ["18-squirrel-crumbs-pc", PC, "space=dullegil&spawn=squirrel&quality=high", "wait:9600"],
   ["18-squirrel-crumbs-phone", PHONE, "space=dullegil&spawn=squirrel&quality=high", "wait:9600"],
   ["18-deck-rest-pc", PC, "space=dullegil&spawn=rest&quality=high", ""],
-  ["18-deck-rest-sitting-pc", PC, "space=dullegil&spawn=rest&quality=high", "click:쉬어가기,wait:2800"],
-  ["18-cairn-pc", PC, "space=dullegil&spawn=cairn&quality=high", ""],
-  ["18-cairn-stones-pc", PC, "space=dullegil&spawn=cairn&quality=high", "E,E,E,E,E,E,wait:900"],
+  ["18-deck-rest-sitting-pc", PC, "space=dullegil&spawn=rest&quality=high", "W:700,E,wait:2800"],
+  // 15차: 나의 돌탑. 아래 메뉴로 가서 소원을 적고 돌을 올리면 날다람쥐가 곁에 와서 말풍선으로 한마디 건넨다.
+  ["18-cairn-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1800"],
+  ["18-cairn-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:1800"],
+  ["18-cairn-stone-squirrel-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,fill:나의 소원 (적지 않아도 돼요)=기획 검토용 샘플 소원,click:돌 하나 올리기,wait:4300"],
+  ["18-cairn-stone-squirrel-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,click:돌 하나 올리기,wait:4300"],
+  ["18-cairn-stones-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,E,E,E,E,E,E,wait:4300"],
+  ["18-cairn-reset-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,E,E,E,wait:800,click:허물고 새로 올리기,wait:500"],
   ["18-meditation-choose-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:10분"],
   ["18-meditation-choose-phone", PHONE, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:10분"],
   ["18-meditation-running-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:3분,click:명상 시작하기,wait:1500"],
@@ -214,6 +221,10 @@ const SHOTS = [
 
   ["60-seoullo-home-pc", PC, "open=seoullo", ""],
   ["60-seoullo-home-phone", PHONE, "open=seoullo", ""],
+  // 15차: 서울로 처음 화면 전체(이용 방법 네 걸음, 두 지역, 매거진 둘)와 나의 여정 전체.
+  ["60-seoullo-home-full-phone", PHONE_TALL, "open=seoullo", ""],
+  ["60-seoullo-home-full-pc", PC_TALL, "open=seoullo", ""],
+  ["64-journey-empty-full-phone", PHONE_TALL, "open=journey", ""],
   // 서울로: 지역을 먼저 고른다 → 미션 확인 → 일상에서 기록 → 고른 지역의 스탬프.
   ["61-region-mission-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,wait:500"],
   ["61-mission-record-phone", PHONE_TALL, "open=seoullo", RECORD_STEPS],
@@ -229,17 +240,18 @@ const SHOTS = [
   ["66-magazine-place-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:바위위,wait:500", { seed: BOTH_STAMPED }],
   ["66-magazine-place-pc", PC_TALL, "open=seoullo", "click:VOL. 02,click:화이트스톤 갤러리,wait:500", { seed: BOTH_STAMPED }],
   ["66-magazine-place-locked-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:꿈앤펀,wait:500"],
-  ["67-journey-phone", PHONE_TALL, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: BOTH_STAMPED }],
-  ["67-journey-pc", PC_TALL, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: BOTH_STAMPED }],
-  ["67-journey-locked-phone", PHONE, "open=seoullo", "click:EDITOR'S JOURNEY,wait:500", { seed: HUAM_ONLY }],
-  ["68-coming-soon-phone", PHONE, "open=seoullo", "click:서울역,wait:400"],
+  ["67-journey-phone", PHONE_TALL, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: BOTH_STAMPED }],
+  ["67-journey-pc", PC_TALL, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: BOTH_STAMPED }],
+  ["67-journey-locked-phone", PHONE, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: HUAM_ONLY }],
+  // 15차: 준비 중인 지역은 서울로 화면에 예고하지 않는다. 주소로 직접 열 때의 모습만 남긴다.
+  ["68-coming-soon-phone", PHONE, "open=seoullo:region:seoul-station", "wait:400"],
   ["69-seoullo-home-magazine-phone", PHONE_TALL, "open=seoullo", "", { seed: BOTH_STAMPED }],
   ["72-essay-phone", PHONE_TALL, "open=seoullo:essay:namsan-today", "wait:1500"],
   ["72-essay-pc", PC_TALL, "open=seoullo:essay:namsan-today", "wait:1500"],
   ["73-magazine-place-senses-phone", PHONE_TALL, "open=seoullo:place:comfortable-namsan", "wait:500", { seed: BOTH_STAMPED }],
   // 큰 화면은 걷던 공간 위에 창으로 뜬다.
   ["74-popup-over-space-pc", PC, "space=library&quality=high", "click:더보기,wait:400,click:남산 너머의 서울,wait:1200"],
-  ["74-popup-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 서울로,wait:1200", { seed: HUAM_ONLY }],
+  ["74-popup-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여정,wait:1200", { seed: HUAM_ONLY }],
 
   ["80-traveler-white-phone", PHONE, "open=traveler", "wait:1500"],
   // 나의 여행자가 걷던 공간 위에 창으로 뜬 모습과, 고른 옷·장식·하트 색이 걷는 여행자에게 입혀진 모습(11-6 B).
@@ -248,8 +260,8 @@ const SHOTS = [
   ["86-traveler-applied-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
   ["80-traveler-full-phone", PHONE_TALL, "open=traveler", "wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
   ["81-traveler-sky-baguette-phone", PHONE, "open=traveler", "wait:1500", { seed: HUAM_ONLY, profile: { outfit: "sky", hat: "baguette" } }],
-  ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:돌려 보기=3.1,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "lavender", hat: "tower" } }],
-  ["83-traveler-forest-side-phone", PHONE, "open=traveler", "fill:돌려 보기=1.57,click:걸어 보기,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: null } }],
+  ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:앞뒤 살펴보기=3.1,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "lavender", hat: "tower" } }],
+  ["83-traveler-forest-side-phone", PHONE, "open=traveler", "fill:앞뒤 살펴보기=1.57,click:걸어 보기,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: null } }],
   // 남산 왕돈까스: 스탬프 없이 남산의 네 공간을 모두 다녀온 여행자. 하트 색은 직접 고른 색.
   ["84-traveler-donkatsu-heart-phone", PHONE, "open=traveler", "wait:1500", { seed: VISITED_ALL, profile: { outfit: "white", hat: "donkatsu", heart: "#2F80ED" } }],
   ["84-donkatsu-walking-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: VISITED_ALL, profile: { outfit: "white", hat: "donkatsu", heart: "#2F80ED" } }],

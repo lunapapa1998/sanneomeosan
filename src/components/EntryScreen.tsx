@@ -19,14 +19,13 @@ import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 export function useDepart() {
   const enterSpace = useGame((s) => s.enterSpace);
   const openOverlay = useGame((s) => s.openOverlay);
-  const stampCount = useJournal((s) => s.stamps.length);
   const escapeSeen = useJournal((s) => s.escapeSeen);
   const depart = (choice: PlaceChoice) => {
     if (choice.kind === "space") enterSpace(choice.id);
     else openOverlay(escapeSeen ? "seoullo" : "escape");
   };
   const label = (choice: PlaceChoice) => (choice.kind === "space" ? "남산으로 떠나기" : "남산 너머의 서울로 떠나기");
-  return { depart, label, stampCount };
+  return { depart, label };
 }
 
 /**
@@ -37,7 +36,7 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
   const profile = useGame((s) => s.profile);
   const profileLoaded = useGame((s) => s.profileLoaded);
   const enter = useGame((s) => s.enter);
-  const { depart, label, stampCount } = useDepart();
+  const { depart, label } = useDepart();
   const [draft, setDraft] = useState<string | null>(null);
   const [choice, setChoice] = useState<PlaceChoice>({ kind: "space", id: "dullegil" });
   const nickname = draft ?? profile.nickname;
@@ -64,30 +63,34 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
           )}
           {/* 14차: 태그라인("작은 서울을 여행하고, …")은 첫 화면에 내놓지 않는다. 확정된 입장 제목과 소개문만 둔다. */}
           <h1 className="entry2-title">{BRAND.entryTitle}</h1>
-          <p className="entry2-body">{BRAND.entryBody}</p>
+          <p className="entry2-body">
+            {BRAND.entryBody}
+            {/* 마지막 문장은 줄을 바꿔 따로 둔다(15차). 굵게 강조하지 않는다. */}
+            <span className="entry2-body-last">{BRAND.entryBodyLast}</span>
+          </p>
         </header>
 
-        <PlacePicker name="entry-place" value={choice} onChange={setChoice} stampCount={stampCount} can3D={can3D} />
+        <PlacePicker name="entry-place" value={choice} onChange={setChoice} can3D={can3D} />
 
         {profileLoaded && (
           <div className="entry2-name">
             <label className="field">
-              <span>여행자의 이름</span>
+              <span>여행자 이름</span>
               <input type="text" value={nickname} maxLength={NICKNAME_MAX} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
             </label>
-            <button type="button" className="link-button" onClick={() => setDraft(randomNickname())}>
+            <button type="button" className="link-button entry2-rename" onClick={() => setDraft(randomNickname())}>
               다른 이름 받기
             </button>
           </div>
         )}
 
-        {/* 떠나기 버튼과 그 아래의 한 줄은 한 덩어리로 아래에 붙는다(예전에는 버튼의 바탕이 아래 글을 덮어 잘려 보였다). */}
+        {/* 떠나기 버튼만 아래에 붙는다. 그 아래의 한 줄은 버튼의 바탕에 덮이지 않게 따로 둔다(예전에는 덮여서 잘려 보였다). */}
         <div className="entry2-go">
           <button type="submit" className="button-go">
             {label(choice)}
           </button>
-          <p className="entry2-note">가입 없이 바로 떠납니다. 기록은 이 기기에 저장되고, 이름은 같은 공간을 걷는 여행자에게 보여요.</p>
         </div>
+        <p className="entry2-note">가입 없이 바로 떠납니다. 기록은 이 기기에 저장되고, 이름은 같은 공간을 걷는 여행자에게 보여요.</p>
 
         <details className="entry2-story">
           <summary>{BRAND.teamStory.title}</summary>

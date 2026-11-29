@@ -43,6 +43,15 @@ export interface LoveLock {
   message: string;
 }
 
+/** 허문 돌탑에 담았던 소원(15차). 나만의 기록으로 이 기기에 간직한다. 서버로 보내지 않는다. */
+export interface PastWish {
+  id: string;
+  at: string;
+  wish: string;
+  /** 허물 때까지 쌓은 돌의 수. */
+  stones: number;
+}
+
 export interface Companion {
   type: "cane" | "dog";
   /** 흰지팡이 손잡이 색. 본체는 언제나 흰색. */
@@ -163,6 +172,8 @@ export interface JournalData {
   studies: StudyLog[];
   bookmarks: Bookmark[];
   locks: LoveLock[];
+  /** 허문 돌탑의 소원들(최근 것이 앞). */
+  wishes: PastWish[];
   companion: Companion | null;
   /** 남산탈출기 도입부를 본 적이 있는지. */
   escapeSeen: boolean;
@@ -182,6 +193,7 @@ const EMPTY: JournalData = {
   studies: [],
   bookmarks: [],
   locks: [],
+  wishes: [],
   companion: null,
   escapeSeen: false,
   destination: null,
@@ -268,6 +280,8 @@ function sanitize(raw: unknown): JournalData {
     studies,
     bookmarks,
     locks,
+    // 15차에 생긴 기록이다. 그 전의 저장 데이터에는 없으므로 빈 목록으로 채운다(다른 기록은 그대로 둔다).
+    wishes: list<PastWish>(r.wishes),
     companion: companion && (companion.type === "cane" || companion.type === "dog") ? companion : null,
     escapeSeen: r.escapeSeen === true,
     destination: typeof r.destination === "string" ? r.destination : null,
@@ -328,6 +342,8 @@ interface JournalState extends JournalData {
   removeBookmark: (id: string) => void;
   addLock: (input: Pick<LoveLock, "color" | "nameA" | "nameB" | "message">) => LoveLock;
   removeLock: (id: string) => void;
+  /** 돌탑을 허물 때, 담았던 소원과 쌓은 돌의 수를 간직한다. */
+  keepWish: (wish: string, stones: number) => void;
 
   setCompanion: (companion: Companion) => void;
   markEscapeSeen: () => void;
@@ -357,6 +373,7 @@ function pick(state: JournalState): JournalData {
     studies: state.studies,
     bookmarks: state.bookmarks,
     locks: state.locks,
+    wishes: state.wishes,
     companion: state.companion,
     escapeSeen: state.escapeSeen,
     destination: state.destination,
@@ -429,6 +446,10 @@ export const useJournal = create<JournalState>((set, get) => {
       return lock;
     },
     removeLock: (id) => commit({ locks: get().locks.filter((l) => l.id !== id) }),
+    keepWish: (wish, stones) => {
+      const past: PastWish = { id: newId("wish"), at: new Date().toISOString(), wish: clip(wish, 40).trim(), stones: Math.max(0, Math.floor(stones)) };
+      commit({ wishes: [past, ...get().wishes].slice(0, 60) });
+    },
 
     setCompanion: (companion) => commit({ companion }),
     setDestination: (destination) => commit({ destination }),

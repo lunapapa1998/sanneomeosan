@@ -43,7 +43,7 @@ test("입장 화면에서 가입 없이 남산둘레길로 들어간다 @all", a
   for (const name of ["남산도서관", "남산 전망대", "남산케이블카"]) await expect(page.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
   await expect(page.getByText("티셔츠")).toHaveCount(0);
   // 이름은 자동으로 지어져 있다.
-  await expect(page.getByLabel("여행자의 이름")).not.toHaveValue("");
+  await expect(page.getByLabel("여행자 이름")).not.toHaveValue("");
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   await expect(page.getByText("오늘은 어디에 머물까요?")).toBeHidden();
@@ -94,22 +94,27 @@ test("벤치에 앉았다가 일어난다", async ({ page }) => {
 
 test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다", async ({ page }) => {
   await enter(page, "&spawn=cairn");
-  await expect(page.getByRole("button", { name: "돌 하나 올리기" })).toBeVisible();
-  await page.getByRole("button", { name: "돌 하나 올리기" }).click();
-  await expect(page.getByText("돌을 하나 올렸어요. 지금까지 1개.")).toBeVisible();
+  // 다가가서 누르는 버튼(E)은 그대로다. 돌탑 곁에서는 돌탑 창에도 같은 버튼이 있다.
+  const add = page.locator(".action-button", { hasText: "돌 하나 올리기" });
+  await expect(add).toBeVisible();
+  await add.click();
+  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("지금까지 1개를 올렸어요.");
+  // 15차: 돌을 올릴 때마다 가운데에 알림을 띄우지 않는다.
+  await expect(page.locator(".toast")).toHaveCount(0);
   const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
   expect(saved.cairnStones).toBe(1);
 
   await page.reload();
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: "돌 하나 올리기" }).click();
-  await expect(page.getByText("돌을 하나 올렸어요. 지금까지 2개.")).toBeVisible();
+  await page.locator(".action-button", { hasText: "돌 하나 올리기" }).click();
+  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("지금까지 2개를 올렸어요.");
 });
+
 
 test("이름을 고치면 저장되고, 처음에는 화이트 티셔츠만 입는다", async ({ page }) => {
   await page.goto("/?quality=low");
-  await page.getByLabel("여행자의 이름").fill("산책자");
+  await page.getByLabel("여행자 이름").fill("산책자");
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
@@ -131,7 +136,7 @@ test("더보기에서 조작법을 보고, 소리를 끌 수 있다", async ({ p
   await page.getByRole("button", { name: "더보기" }).click();
   const more = page.getByRole("dialog", { name: "더보기" });
   await expect(more).toBeVisible();
-  for (const name of ["나의 여행자", "나의 서울로", "남산 너머의 서울"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  for (const name of ["나의 여행자", "나의 여정", "서울로"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
   // 지역 목록을 더보기 안에 길게 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
   await expect(more.locator(".more-list")).not.toContainText("후암동");
   await expect(more.locator(".more-item")).toHaveCount(3);

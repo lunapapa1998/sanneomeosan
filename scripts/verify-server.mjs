@@ -182,11 +182,14 @@ try {
     check("다른 여행자가 저장소에서 직접 내려받을 수 없다", authed.status !== 200);
   }
 
-  const find = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로", body: "점검용 소리" }, { audio: [wav(2), "audio.wav", "audio/wav"] }) });
+  // 15차: 숲의 발견은 사진 한 장이 필수다. 소리만으로는 받지 않는다.
+  const soundOnly = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로", body: "점검용 소리" }, { audio: [wav(2), "audio.wav", "audio/wav"] }) });
+  if (soundOnly.body?.post?.id) made.push(soundOnly.body.post.id);
+  check("소리만으로는 숲의 발견을 건넬 수 없다(사진이 필수)", soundOnly.status !== 200 && soundOnly.body?.error === "invalid", `status ${soundOnly.status} ${soundOnly.body?.error ?? ""}`);
+  const find = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "other", area: "그 밖의 남산", body: "점검용 숲길 사진" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
   const findId = find.body?.post?.id;
   if (findId) made.push(findId);
-  check("소리만으로 숲의 발견을 건넬 수 있다", find.status === 200 && Math.abs((find.body?.post?.audioSeconds ?? 0) - 2) < 0.1, `status ${find.status} ${find.body?.error ?? ""}`);
-  if (findId) check("소리 파일을 잠깐 유효한 주소로 받을 수 있다", (await fetch(find.body.post.audioUrl)).status === 200);
+  check("사진 한 장으로 숲의 발견을 건넬 수 있다(등록 화면이 보내는 값 그대로)", find.status === 200 && !!find.body?.post?.photoUrl && find.body?.post?.category === "other" && !find.body?.post?.audioUrl, `status ${find.status} ${find.body?.error ?? ""}`);
 
   console.log("\n[5] 지우기와 만료 정리(보관 기간 7일 = 168시간)");
   const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
@@ -207,6 +210,8 @@ try {
   const fullId = full.body?.post?.id;
   if (fullId) {
     made.push(fullId);
+    // 예전에 건넨 것처럼 소리가 딸린 게시물도 그대로 저장되고 들을 수 있다(예전 자료와의 호환).
+    check("사진에 딸린 소리 파일을 잠깐 유효한 주소로 받을 수 있다", Math.abs((full.body.post.audioSeconds ?? 0) - 1) < 0.1 && (await fetch(full.body.post.audioUrl)).status === 200);
     // 서버가 실제로 매긴 만료 시각을 읽어, 그 한 시간 전과 한 시간 뒤를 기준으로 정리를 돌려 본다.
     const row = (await service.from("travel_posts").select("created_at,expires_at").eq("id", fullId).single()).data;
     const keptHours = (Date.parse(row.expires_at) - Date.parse(row.created_at)) / 3600_000;
@@ -260,7 +265,7 @@ try {
     const overview3 = await api("/api/travel/admin", adminToken);
     check("관리자 화면에 실패한 정리가 드러난다", overview3.body.cleanup.deleting >= 1 && overview3.body.cleanup.failures >= 1);
     const retry = await api(`/api/travel/cleanup?only=${findId}&asOf=${encodeURIComponent(new Date().toISOString())}`, cron);
-    check("다음 정리가 실패했던 것을 다시 처리해 소리 파일까지 지운다", retry.status === 200 && retry.body.removed === 1 && !(await exists(findId)) && (await folder(findId)) === 0);
+    check("다음 정리가 실패했던 것을 다시 처리해 사진 파일까지 지운다", retry.status === 200 && retry.body.removed === 1 && !(await exists(findId)) && (await folder(findId)) === 0);
   }
 } catch (error) {
   check("검증 도중 예외가 나지 않는다", false, String(error?.message ?? error));

@@ -11,9 +11,10 @@ export function TeamStory() {
     <div className="team-story">
       <p className="team-story-head">{s.head}</p>
       <p>{s.team}</p>
+      {/* 15차: 굵은 글씨로 강조하지 않고 소개 글처럼 차분하게 적는다(문장은 원고 그대로). */}
       <p>
         {s.plannerLead}
-        <strong>{s.plannerStrong}</strong>
+        {s.plannerStrong}
       </p>
       <p>{s.background}</p>
       <p>{s.wish}</p>

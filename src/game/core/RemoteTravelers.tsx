@@ -156,7 +156,7 @@ function RemoteTraveler({ peer }: { peer: Peer }) {
   return (
     <>
       <group ref={group} visible={false}>
-        <Avatar outfit={peer.outfit} eyes={peer.eyes} hat={peer.hat} heart={peer.heart} word={peer.word} motion={motion} />
+        <Avatar outfit={peer.outfit} eyes={peer.eyes} hat={peer.hat} heart={peer.heart} word={peer.word} name={peer.nickname} motion={motion} />
       </group>
       <sprite ref={tag} material={nameTag} scale={[2, 0.5, 1]} visible={false} />
     </>

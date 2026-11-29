@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from "@/lib/profile";
 import { randomNickname } from "@/lib/traveler";
 import { ambience } from "./ambience";
+import { cheerSquirrel } from "./squirrelState";
 import type { ActivityInteractable, EnvironmentPreset, Interactable, SignInteractable, SpaceId } from "./types";
 
 export type Phase = "entry" | "playing";
@@ -153,11 +154,13 @@ export const useGame = create<GameState>((set, get) => ({
     }
     // 여러 곳이면 지금 서 있는 곳에서 가장 가까운 자리로 간다.
     const target = candidates.reduce((best, i) => (Math.hypot(i.x - live.playerX, i.z - live.playerZ) < Math.hypot(best.x - live.playerX, best.z - live.playerZ) ? i : best));
-    const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : target.kind === "action" ? (target.stand ?? null) : null;
+    const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : target.kind === "action" || target.kind === "cairn" ? (target.stand ?? null) : null;
     // 잠시 바라보고 돌아오는 활동은, 누르기 전에 서 있던 자리와 바라보던 방향을 기억해 둔다(마치면 그리로 돌아간다).
     const far = Math.hypot((spot?.x ?? target.x) - live.playerX, (spot?.z ?? target.z) - live.playerZ) > RETURN_MIN;
     live.returnTo = target.kind === "activity" && target.returnAfter && far ? { x: live.playerX, z: live.playerZ, heading: live.heading, cameraYaw: live.cameraYaw } : null;
     live.warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
+    // 사물 앞에 세울 때는 카메라도 여행자의 등 뒤로 돌려, 그 사물이 화면에 들어오게 한다(관찰소, 돌탑).
+    if (spot && (target.kind === "action" || target.kind === "cairn")) live.cameraReturn = { yaw: spot.heading + Math.PI, frames: 2 };
     if (target.kind === "seat") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
     else if (target.kind === "activity") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
     else set({ ...CLEARED, nearbyId: target.id });
@@ -211,13 +214,7 @@ export const useGame = create<GameState>((set, get) => ({
     } else if (target.kind === "sign") {
       set({ sign: s.sign?.id === target.id ? null : target });
     } else if (target.kind === "cairn") {
-      if (s.profile.cairnStones >= CAIRN_MAX) {
-        s.showToast("돌탑이 충분히 높아졌어요.");
-        return;
-      }
-      const cairnStones = s.profile.cairnStones + 1;
-      s.updateProfile({ cairnStones });
-      s.showToast(`돌을 하나 올렸어요. 지금까지 ${cairnStones}개.`);
+      addCairnStone();
     }
   },
 
@@ -304,6 +301,37 @@ export const live = {
 };
 
 // 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
+/**
+ * 돌탑에 돌을 하나 올린다(다가가서 E, 또는 돌탑 창의 버튼). 돌의 수는 이 기기에만 저장한다.
+ * 올릴 때마다 화면 가운데에 알림을 띄우지 않는다(15차). 날다람쥐가 곁으로 와서 작은 말풍선으로 한마디 건넨다.
+ * 다 쌓였을 때만 한 번 알려 준다.
+ */
+export function addCairnStone(): void {
+  const s = useGame.getState();
+  const cairn = s.interactables.find((i) => i.kind === "cairn");
+  if (s.profile.cairnStones >= CAIRN_MAX) {
+    s.showToast("돌탑이 충분히 높아졌어요.");
+    return;
+  }
+  s.updateProfile({ cairnStones: s.profile.cairnStones + 1 });
+  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
+  // 날다람쥐는 돌탑 곁, 여행자의 옆쪽에 와서 돌탑을 바라본다(여행자와 돌탑 사이를 막지 않는다).
+  let dx = live.playerX - cairn.x;
+  let dz = live.playerZ - cairn.z;
+  const l = Math.hypot(dx, dz);
+  if (l < 0.3) {
+    dx = 1;
+    dz = 0;
+  } else {
+    dx /= l;
+    dz /= l;
+  }
+  const turn = 1.15;
+  const sx = dx * Math.cos(turn) - dz * Math.sin(turn);
+  const sz = dx * Math.sin(turn) + dz * Math.cos(turn);
+  cheerSquirrel(cairn.cheer, { x: cairn.x + sx * 1.35, z: cairn.z + sz * 1.35, lookX: cairn.x, lookZ: cairn.z });
+}
+
 if (typeof navigator !== "undefined" && navigator.webdriver) {
   (window as unknown as { __live?: typeof live }).__live = live;
   // 자동 점검이 시설의 자리(안내판, 관찰소, 벤치)를 읽을 때 쓴다.

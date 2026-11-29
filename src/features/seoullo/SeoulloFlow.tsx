@@ -2,14 +2,27 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { EXHIBITIONS, getRegion, isExhibitionOpen, MAGAZINE_THEME, ORIGINALS, PUBLISHED_REGIONS, REGIONS, regionOfPlace } from "@/features/regions/content";
+import { EXHIBITIONS, getRegion, isExhibitionOpen, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace } from "@/features/regions/content";
 import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
-import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal } from "@/lib/journal";
 import { finishRecord, stampedRegionIds } from "./policy";
 import { RecordFlow, RESUME_KEY } from "./RecordFlow";
 import { StampView } from "./StampView";
+
+/** 서울로를 여행하는 네 걸음(15차, 기획자 확정 문구). */
+const HOW_TO = [
+  { title: "가고 싶은 동네 선택", body: "궁금한 지역의 이야기를 살펴보세요." },
+  { title: "일상에서 발견하기", body: "그 동네에 가지 않아도 돼요. 지금 걷는 길에서 미션을 수행하세요." },
+  { title: "지역 스탬프 모으기", body: "발견과 기록을 완료하면 스탬프를 얻어요." },
+  { title: "새로운 동네의 이야기 만나기", body: "매거진과 장소별 콘텐츠가 열립니다." },
+] as const;
+
+/** 매거진 콘텐츠의 짧은 소개(15차, 기획자 확정 문구). 콘텐츠의 이름표(id)로 찾는다. */
+const MAGAZINE_INTRO: Record<string, string> = {
+  "romance-under-namsan": "아침의 맛부터 낭만의 저녁까지. 남산과 후암동의 이야기를 만나보세요.",
+  "namsan-today": "남산의 풍경을 담은 사진 에세이.",
+};
 
 type View =
   | { name: "home" }
@@ -62,7 +75,6 @@ export function Cover({ title, onBack, backLabel, children }: { title: string; o
 export function SeoulloFlow() {
   const closeOverlay = useGame((s) => s.closeOverlay);
   const openOverlay = useGame((s) => s.openOverlay);
-  const enterSpace = useGame((s) => s.enterSpace);
   const arg = useGame((s) => s.overlayArg);
   const records = useJournal((s) => s.records);
   const stamps = useJournal((s) => s.stamps);
@@ -145,21 +157,16 @@ export function SeoulloFlow() {
   }
 
   const draftRegion = getRegion(draft?.regionId);
-  const soon = REGIONS.filter((r) => r.status !== "published");
 
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
-      {/* 14차: 장소 이동의 "남산 너머의 서울로" 카드로 들어오는 독립된 지역 고르기 화면. 제목과 설명은 그 카드와 같다. */}
-      <h1>{BRAND.beyondCard}</h1>
-      <p className="page-lead beyond-lead">{BRAND.beyondLead}</p>
-      {BRAND_ASSETS.seoulloLogo && (
-        // 확정 로고 원본이 연결되어 있으면 그대로 보여 준다.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="brand-logo" src={BRAND_ASSETS.seoulloLogo} alt={BRAND.seoullo} />
-      )}
-      <p className="brand-message">{BRAND.seoulloCopy}</p>
-      {/* 서울로의 핵심 경험(기획자의 확정 문구). 화살표는 읽는 순서를 뜻한다. */}
-      <p className="brand-flow seoullo-experience">{BRAND.seoulloFlow.join(" → ")}</p>
+      {/*
+        15차: 이 화면의 일은 둘뿐이다. ① 서울로를 어떻게 여행하는지 짧게 알려 주고 ② 지금 볼 수 있는 지역과 매거진을 보여 준다.
+        기획 의도, 제작 분류, 준비 중인 지역의 예고는 내보이지 않는다.
+      */}
+      <h1>{BRAND.seoullo}</h1>
+      <p className="page-lead seoullo-sub">{BRAND.seoulloSub}</p>
+      <p className="seoullo-slogan">{BRAND.seoulloSlogan}</p>
 
       {draft && (
         <div className="result is-ok">
@@ -175,9 +182,25 @@ export function SeoulloFlow() {
         </div>
       )}
 
+      <section aria-labelledby="seoullo-howto" className="home-section">
+        <h2 id="seoullo-howto">서울로는 이렇게 여행해요.</h2>
+        <ol className="howto">
+          {HOW_TO.map((step, i) => (
+            <li key={step.title}>
+              <span className="howto-number" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="howto-text">
+                <span className="howto-title">{step.title}</span>
+                <span className="howto-body">{step.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <section aria-labelledby="seoullo-regions" className="home-section">
-        <h2 id="seoullo-regions">어느 서울이 궁금한가요?</h2>
-        <p>지역을 고르면 그곳의 이야기와, 이야기를 만나는 미션이 나옵니다. 지역의 소개와 장소 정보는 누구나 볼 수 있습니다.</p>
+        <h2 id="seoullo-regions">어느 동네가 궁금한가요?</h2>
         <ul className="region-list">
           {PUBLISHED_REGIONS.map((r) => {
             const open = stamped.includes(r.id);
@@ -192,8 +215,7 @@ export function SeoulloFlow() {
                   <span className="region-volume">{r.volume}</span>
                   <span className="region-name">{r.name}</span>
                   <span className="region-title">{r.title}</span>
-                  {r.intro && <span className="region-intro">{r.intro.split("\n\n")[0]}</span>}
-                  <span className="region-state">{open ? "스탬프를 받았어요. 이야기가 모두 열려 있습니다" : "소개 보기와 미션 확인"}</span>
+                  <span className="region-state">지역 이야기와 미션 보기</span>
                 </button>
                 {mode === "demo" && !open && (
                   <button type="button" className="button-quiet is-small" onClick={() => demoStamp(r.id)}>
@@ -204,47 +226,23 @@ export function SeoulloFlow() {
             );
           })}
         </ul>
-        {soon.length > 0 && (
-          <p className="note">
-            준비하고 있는 지역:{" "}
-            {soon.map((r, i) => (
-              <span key={r.id}>
-                {i > 0 ? ", " : ""}
-                <button type="button" className="link-button" onClick={() => setView({ name: "region", id: r.id })}>
-                  {r.name}
-                </button>
-              </span>
-            ))}
-          </p>
-        )}
       </section>
 
       <section aria-labelledby="seoullo-magazine" className="home-section">
         <h2 id="seoullo-magazine">{BRAND.seoullo} 매거진</h2>
-        {MAGAZINE_THEME && (
-          <div className="mag-theme">
-            <p className="mag-theme-title">{MAGAZINE_THEME.title}</p>
-            <p className="mag-theme-lines">
-              {MAGAZINE_THEME.lines.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-            </p>
-          </div>
-        )}
+        <p>미션을 완료하면 지역 에디터가 발견한 장소와 이야기, 특별한 콘텐츠를 만날 수 있어요.</p>
         {EXHIBITIONS.map((e) => {
           const open = isExhibitionOpen(e, stamped);
-          const names = e.requiresRegionIds.map((id) => getRegion(id)?.name).join("과 ");
           return (
             <button key={e.id} type="button" className="region-card is-exhibition" onClick={() => setView({ name: "exhibition", id: e.id })}>
-              <span className="region-volume">{e.label}</span>
               <span className="region-name">{e.title}</span>
-              <span className="region-title">에디터 기획전. {e.lead}</span>
-              <span className="region-state">{open ? "열림" : `${names} 스탬프를 모두 받으면 열립니다`}</span>
+              <span className="region-title">{MAGAZINE_INTRO[e.id] ?? e.lead}</span>
+              <span className="region-state">{open ? "열림" : "스탬프 획득 후 개방."}</span>
             </button>
           );
         })}
         {ORIGINALS.map((essay) => {
-          const cover = essay.photos.find((p) => p.id === essay.spreads[0]?.photos?.[0]);
+          const cover = essay.photos.find((photo) => photo.id === essay.spreads[0]?.photos?.[0]);
           return (
             <button key={essay.id} type="button" className="original-card" onClick={() => setView({ name: "essay", id: essay.id })}>
               {cover && (
@@ -253,11 +251,9 @@ export function SeoulloFlow() {
                 <img src={cover.src} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />
               )}
               <span className="original-text">
-                <span className="region-volume">
-                  {essay.label}, {essay.number}
-                </span>
                 <span className="region-name">{essay.title}</span>
-                <span className="region-state">{essay.credit}의 사진 화보. 누구나 볼 수 있습니다.</span>
+                <span className="region-title">{MAGAZINE_INTRO[essay.id] ?? ""}</span>
+                <span className="region-state">누구나 감상 가능.</span>
               </span>
             </button>
           );
@@ -273,11 +269,7 @@ export function SeoulloFlow() {
           <button type="button" className="button-quiet" onClick={() => openOverlay("escape")}>
             {BRAND.escape} 다시 보기
           </button>
-          <button type="button" className="button-quiet" onClick={() => enterSpace("beyond")}>
-            발견 연습하기(가상 공간)
-          </button>
         </div>
-        <p className="campaign">{BRAND.campaignCopy}</p>
       </section>
     </Cover>
   );

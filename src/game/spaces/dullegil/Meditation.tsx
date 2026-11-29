@@ -6,9 +6,9 @@ import { ambience } from "@/game/core/ambience";
 import { useGame } from "@/game/core/store";
 import { ForestSounds, SharedDoor, SharedOnly } from "@/features/shared/Entry";
 import { useJournal } from "@/lib/journal";
-import { CAIRN_MAX } from "@/lib/profile";
 import { createTimer, formatClock, formatMinutes } from "@/lib/timer";
 import { SPACES } from "../info";
+import { CairnBody, CairnPanel } from "./Cairn";
 import { DULLEGIL_TEXT as T } from "./content";
 
 /** 명상 타이머. 화면이 다시 그려져도 이어지도록 파일 단위로 하나만 둔다. */
@@ -131,13 +131,14 @@ export function MeditationPanel({ standalone }: { standalone?: boolean }) {
 /** 남산둘레길의 화면 UI: 침대의자에 누우면 명상 화면이 뜬다. */
 export function DullegilOverlay() {
   const activity = useGame((s) => s.activity);
-  return activity === "forest-bed" ? <MeditationPanel /> : null;
+  const nearCairn = useGame((s) => s.nearbyId === "cairn" && !s.seatedId);
+  if (activity === "forest-bed") return <MeditationPanel />;
+  // 돌탑 곁에 서 있는 동안에만 돌탑 창이 뜬다. 걸어서 멀어지면 사라진다.
+  return nearCairn ? <CairnPanel /> : null;
 }
 
 /** 글로 둘러보기: 남산둘레길. */
 export function DullegilTour() {
-  const stones = useGame((s) => s.profile.cairnStones);
-  const updateProfile = useGame((s) => s.updateProfile);
   const places = [T.bed, T.seats.sun, T.seats.view, T.seats.rest, T.seats.peak];
   return (
     <>
@@ -156,17 +157,7 @@ export function DullegilTour() {
         <li>
           <h3>{T.cairn.place}</h3>
           <p>{T.cairn.text}</p>
-          <p>
-            <button
-              type="button"
-              className="button-quiet is-small"
-              disabled={stones >= CAIRN_MAX}
-              onClick={() => updateProfile({ cairnStones: Math.min(CAIRN_MAX, stones + 1) })}
-            >
-              {T.cairn.label}
-            </button>{" "}
-            <span role="status">{stones > 0 ? `지금까지 ${stones}개를 올렸어요.` : "아직 올린 돌이 없어요."}</span>
-          </p>
+          <CairnBody />
         </li>
       </ol>
       <SharedOnly>
