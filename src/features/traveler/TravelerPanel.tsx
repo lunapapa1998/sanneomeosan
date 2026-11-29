@@ -12,7 +12,7 @@ import { NICKNAME_MAX } from "@/lib/profile";
 import { DEFAULT_HEART, HATS, OUTFITS, isHatOpen, isOutfitOpen, regionIdsOf, resolveLook, type Look } from "@/lib/traveler";
 
 /** 미리보기 속의 여행자. 돌려 보는 각도만 바깥에서 받는다. */
-function Figure({ look, turn, walking }: { look: Look; turn: number; walking: boolean }) {
+function Figure({ look, turn, walking, nickname }: { look: Look; turn: number; walking: boolean; nickname: string }) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0 });
   useFrame((_, dt) => {
@@ -24,7 +24,7 @@ function Figure({ look, turn, walking }: { look: Look; turn: number; walking: bo
   // 가장 키가 큰 장식(남산타워)의 끝이 상자 위쪽에 닿지 않도록 조금 낮춰 세운다.
   return (
     <group ref={group} position={[0, -1.07, 0]}>
-      <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} motion={motion} />
+      <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} nickname={nickname} motion={motion} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <circleGeometry args={[0.95, 40]} />
         <meshLambertMaterial color="#E7E0D0" />
@@ -139,11 +139,11 @@ export function TravelerPanel() {
       <p className="page-lead">{BRAND.collectionCopy}</p>
 
       <div className="traveler-stage">
-        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠에 I 하트 ${look.word}`}>
+        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠 앞면 I 하트 ${look.word}, 뒷면 ${profile.nickname}`}>
           <color attach="background" args={["#EFE9DC"]} />
           <hemisphereLight args={["#FFFFFF", "#D9D2C2", 1.25]} />
           <directionalLight position={[2.5, 4.5, 3.5]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
-          <Figure look={look} turn={turn} walking={walking} />
+          <Figure look={look} turn={turn} walking={walking} nickname={profile.nickname} />
         </Canvas>
       </div>
       <div className="traveler-turn">
