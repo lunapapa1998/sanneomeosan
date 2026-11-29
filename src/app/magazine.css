@@ -1115,6 +1115,21 @@ a.button-quiet {
   color: var(--san);
 }
 
+/* 서울로의 핵심 경험 한 줄. 핵심 카피 바로 아래에 조용히 둔다. 좁은 화면에서는 화살표 앞에서 줄이 바뀐다. */
+.page .brand-message:has(+ .seoullo-experience) {
+  margin-bottom: 0.3rem;
+}
+
+.page .seoullo-experience {
+  margin: 0 0 1rem;
+  font-family: var(--body);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ink);
+  opacity: 0.82;
+  word-break: keep-all;
+}
+
 .mag-theme {
   margin: 1.5rem 0 2rem;
 }

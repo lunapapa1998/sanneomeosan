@@ -445,6 +445,8 @@ export function createSummitWorld(): SummitWorld {
       activity: "night-view",
       label: T.view.label,
       exitLabel: T.view.exit,
+      // 아래 메뉴의 "야경 감상"으로 멀리서 열었다면, "돌아가기"를 누를 때 누르기 전의 자리로 돌아간다(12차 정정본 v3의 11-6 C).
+      returnAfter: true,
       pose: "stand",
       x: viewAnchor.x,
       z: 9.5,

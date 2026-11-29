@@ -21,8 +21,9 @@ function Figure({ look, turn, walking }: { look: Look; turn: number; walking: bo
     m.phase += dt * 7 * m.moving;
     if (group.current) group.current.rotation.y += (turn - group.current.rotation.y) * Math.min(1, dt * 8);
   });
+  // 가장 키가 큰 장식(남산타워)의 끝이 상자 위쪽에 닿지 않도록 조금 낮춰 세운다.
   return (
-    <group ref={group} position={[0, -0.95, 0]}>
+    <group ref={group} position={[0, -1.07, 0]}>
       <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} motion={motion} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <circleGeometry args={[0.95, 40]} />

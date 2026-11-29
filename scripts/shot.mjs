@@ -59,6 +59,8 @@ page.on("pageerror", (err) => problems.push(`[pageerror] ${err.message}`));
 let failed = false;
 try {
   await page.goto(`${base}/?${query}`, { waitUntil: "networkidle" });
+  // 개발 서버가 화면 구석에 띄우는 둥근 표시(운영 화면에는 없다)가 메뉴를 가리지 않게 숨긴다.
+  await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.waitForTimeout(3500);
   for (const step of steps) {
     const [head, value] = step.split(/:(.*)/s);

@@ -359,15 +359,34 @@
   gap: 0.35rem;
   max-width: calc(100vw - 1.2rem - var(--safe-left) - var(--safe-right));
   padding: 0.4rem;
-  overflow-x: auto;
   border-radius: 999px;
   background: rgba(244, 240, 231, 0.94);
   transform: translateX(-50%);
-  scrollbar-width: none;
 }
 
-.hud-bar::-webkit-scrollbar {
+/* 이 공간의 행동: 자리가 모자라면 이 안에서만 옆으로 민다. 오른쪽 끝을 흐리게 해 더 있다는 것을 알린다. */
+.bar-scroll {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: 999px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.bar-scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* 공통 메뉴(순간 담기, 장소 이동, 더보기)는 줄어들지 않고 언제나 보인다. */
+.bar-common {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
 }
 
 .bar-button {
@@ -434,6 +453,34 @@
     max-width: none;
     transform: none;
     justify-content: flex-start;
+  }
+
+  /* 공통 메뉴는 언제나 오른쪽 끝에 붙는다. */
+  .bar-common {
+    margin-left: auto;
+  }
+
+  /* 이 공간의 행동이 없을 때(남산 너머, 탈것을 타는 동안)는 빈 띠를 길게 늘이지 않고 공통 메뉴만 한 조각으로 둔다. */
+  .hud-bar:not(:has(.bar-scroll)) {
+    left: auto;
+  }
+
+  .bar-scroll {
+    flex: 1 1 auto;
+    gap: 0.25rem;
+    /* 넘치는 행동이 오른쪽에서 흐려지며 잘려, 옆으로 밀 수 있음을 알린다. */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 0.9rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 0.9rem), transparent);
+    padding-right: 0.7rem;
+  }
+
+  .bar-button.is-space {
+    padding: 0.45rem 0.62rem;
+    font-size: 0.94rem;
+  }
+
+  .bar-gap {
+    margin: 0 0.05rem;
   }
 
   /* 좁은 화면에서는 공통 메뉴를 그림만 보여 자리를 아낀다. */
@@ -510,7 +557,8 @@
 /* ---------- 나의 여행자 ---------- */
 .traveler-stage {
   overflow: hidden;
-  height: min(72vw, 21rem);
+  /* 여행자를 크게 보도록 상자를 넉넉히 잡는다(상자가 높아지면 그 안의 여행자도 같은 비율로 커진다). */
+  height: min(82vw, 23.5rem);
   margin: 1.2rem 0 0.8rem;
   border-radius: 1.5rem;
   background: #efe9dc;

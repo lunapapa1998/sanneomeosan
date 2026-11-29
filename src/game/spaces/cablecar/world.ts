@@ -510,6 +510,9 @@ export function createCablecarWorld(): CablecarWorld {
       upperboard: { x: RIDE_X, z: -(DECK.edge + 2.4), heading: 0 },
       bench: { x: -4.3, z: -124.4, heading: bench.heading },
       postbox: { x: postbox.x - 0.6, z: postbox.z - 3.2, heading: 0.15 },
+      // 안내판의 글을 화면에서 대조할 때 쓰는 점검용 자리(판이 보는 쪽으로 두 걸음 앞).
+      sign: { x: signLower.x + Math.sin(signLower.heading) * 2, z: signLower.z + Math.cos(signLower.heading) * 2, heading: signLower.heading + Math.PI },
+      uppersign: { x: signUpper.x + Math.sin(signUpper.heading) * 2, z: signUpper.z + Math.cos(signUpper.heading) * 2, heading: signUpper.heading + Math.PI },
     },
   };
 

@@ -100,7 +100,11 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
       b.recline = activity?.recline ?? 0;
       m.recline = b.recline;
       // 걸으려고 하면 자연스럽게 일어난다(잠긴 활동은 store가 걸러 낸다).
-      if (b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) game.standUp();
+      // 걸어서 일어난 것은 그 자리에서 걸어가려는 뜻이므로, 기억해 둔 자리로 되돌리지 않는다.
+      if (b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) {
+        live.returnTo = null;
+        game.standUp();
+      }
     } else {
       b.heldFor = 0;
       const active = playing && !game.menuOpen && !game.overlay;

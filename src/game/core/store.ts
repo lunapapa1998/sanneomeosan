@@ -154,6 +154,9 @@ export const useGame = create<GameState>((set, get) => ({
     // 여러 곳이면 지금 서 있는 곳에서 가장 가까운 자리로 간다.
     const target = candidates.reduce((best, i) => (Math.hypot(i.x - live.playerX, i.z - live.playerZ) < Math.hypot(best.x - live.playerX, best.z - live.playerZ) ? i : best));
     const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : null;
+    // 잠시 바라보고 돌아오는 활동은, 누르기 전에 서 있던 자리와 바라보던 방향을 기억해 둔다(마치면 그리로 돌아간다).
+    const far = Math.hypot((spot?.x ?? target.x) - live.playerX, (spot?.z ?? target.z) - live.playerZ) > RETURN_MIN;
+    live.returnTo = target.kind === "activity" && target.returnAfter && far ? { x: live.playerX, z: live.playerZ, heading: live.heading, cameraYaw: live.cameraYaw } : null;
     live.warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
     if (target.kind === "seat") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
     else if (target.kind === "activity") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
@@ -168,6 +171,7 @@ export const useGame = create<GameState>((set, get) => ({
       set({ overlay: null, overlayArg: null, menuOpen: false });
       return;
     }
+    live.returnTo = null;
     set({ ...CLEARED, spaceId: id, phase: "playing", overlay: null, overlayArg: null, menuOpen: false, environment: null });
   },
 
@@ -222,9 +226,14 @@ export const useGame = create<GameState>((set, get) => ({
     if (!s.seatedId) return;
     const current = s.interactables.find((i) => i.id === s.seatedId) as ActivityInteractable | undefined;
     if (current?.kind === "activity" && current.locked) return;
+    goBack();
     set({ seatedId: null, activity: null, uiHidden: false });
   },
-  leaveActivity: () => set({ seatedId: null, activity: null, uiHidden: false }),
+  // 탈것에서 내리는 등 공간이 직접 끝내는 활동은 그 자리(내린 곳)에 그대로 선다.
+  leaveActivity: () => {
+    live.returnTo = null;
+    set({ seatedId: null, activity: null, uiHidden: false });
+  },
   closeSign: () => set({ sign: null }),
   setMenuOpen: (open) => set({ menuOpen: open }),
   markMoved: () => {
@@ -251,6 +260,19 @@ export const useGame = create<GameState>((set, get) => ({
   },
 }));
 
+/** 이보다 가까이에서 연 활동은 "걸어와서 시작한 것"으로 보고 자리를 되돌리지 않는다(m). */
+const RETURN_MIN = 3;
+
+/** 기억해 둔 자리가 있으면 그리로 돌아간다. 활동을 마칠 때 부른다. */
+function goBack(): void {
+  if (!live.returnTo) return;
+  const { x, z, heading, cameraYaw } = live.returnTo;
+  live.warp = { x, z, heading };
+  // 여행자가 옮겨지는 프레임과 카메라가 도는 프레임의 순서가 정해져 있지 않으므로 두 프레임에 걸쳐 맞춘다.
+  live.cameraReturn = { yaw: cameraYaw, frames: 2 };
+  live.returnTo = null;
+}
+
 /**
  * 캐릭터와 카메라가 매 프레임 주고받는 값.
  * 화면 UI가 구독할 필요가 없으므로 React 바깥에 둔다.
@@ -267,6 +289,10 @@ export const live = {
   shot: null as ActivityInteractable | null,
   /** 행동 메뉴로 자리를 옮길 때: 다음 프레임에 캐릭터를 이곳에 세운다. */
   warp: null as { x: number; z: number; heading: number } | null,
+  /** 행동 메뉴로 멀리서 연 "잠시 바라보는 활동"을 마치면 돌아갈 자리(누르기 전에 서 있던 곳). 없으면 그 자리에 그대로 선다. */
+  returnTo: null as { x: number; z: number; heading: number; cameraYaw: number } | null,
+  /** 돌아갈 때 카메라도 누르기 전에 보던 방향으로 되돌린다. 카메라(FollowCamera)가 읽고 비운다. */
+  cameraReturn: null as { yaw: number; frames: number } | null,
   /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
   hideAvatar: false,
   /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
@@ -276,3 +302,6 @@ export const live = {
   recline: 0,
   prop: null as "book" | "camera" | "postcard" | null,
 };
+
+// 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
+if (typeof navigator !== "undefined" && navigator.webdriver) (window as unknown as { __live?: typeof live }).__live = live;

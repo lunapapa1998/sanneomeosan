@@ -396,6 +396,28 @@
   }
 }
 
+/*
+ * 화면이 아주 넓지 않으면 가운데의 아래 메뉴가 왼쪽 아래의 창까지 뻗어 서로 겹친다(노트북의 1280~1440px에서 행동이 네 개인 전망대).
+ * 그 너비에서는 창을 아래 메뉴보다 위에 둔다. 아주 넓은 화면에서는 예전처럼 구석에 낮게 둔다.
+ */
+@media (max-width: 1500px) {
+  .hud.has-bar:not(.is-touch) .activity-panel {
+    bottom: calc(var(--bar-h) + 0.9rem + var(--safe-bottom));
+  }
+}
+
+/*
+ * 펼친 창은 오른쪽 아래의 "일어나기" 같은 행동 버튼(높이 3.75rem)보다 위에 둔다.
+ * 접어 둔 창은 버튼 왼쪽에 나란히 놓여도 겹치지 않으므로 그대로 둔다.
+ * 가로로 든 휴대전화는 높이가 모자라므로 예전처럼 왼쪽 아래에 둔다(버튼은 오른쪽에 있다).
+ */
+@media (orientation: portrait) {
+  .hud.is-touch.has-bar .activity-panel:not(.is-collapsed):not(.is-walking) {
+    bottom: calc(var(--bar-h) + 1rem + 3.75rem + 0.7rem + var(--safe-bottom));
+    max-height: min(62dvh, 34rem);
+  }
+}
+
 /* 걸어 다니는 동안 떠 있는 안내는 터치 화면에서 위쪽으로 올린다(조이스틱과 겹치지 않게) */
 .hud.is-touch .activity-panel.is-walking {
   top: calc(5.4rem + var(--safe-top));

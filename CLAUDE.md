@@ -4,7 +4,7 @@
 
 온라인 남산을 걷는 반응형 웹 PWA이자, 자신의 일상에서 길을 발견하면 궁금했던 서울의 지역 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
 
-**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/10_final_integrated.md`(10차)다.
+**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/12_correction_v3.md`(10차의 최종 보강·정정본 v3)이고, 그 바탕은 `prompts/11_correction_v2.md` 와 `prompts/10_final_integrated.md` 다.
 
 작업 전에 읽을 것: `PRD.md`(요구사항), `docs/DECISIONS.md`(결정과 열린 질문), `docs/QA.md`(점검 상태).
 
@@ -28,6 +28,8 @@
 7. **실제 민원을 테스트로 접수하지 않는다.** 자동 테스트는 외부 채널 접속을 가로챈다.
 8. **외부 자원을 쓰면 출처와 라이선스를 기록한다**(README의 "외부 자원" 표). 합성한 소리를 남산의 현장음이라고 하지 않는다.
 9. 첫 화면에서 사회적 메시지를 앞세우지 않는다. 온라인 남산은 참여와 무관하게 누구나 자유롭게 쓴다.
+10. **자동 테스트의 통과를 디자인이 반영되었다는 증거로 쓰지 않는다**(정정본). 화면을 바꾸면 PC 1440×900과 휴대전화 크기 390×844로 찍어 직접 열어 보고, 기능 점검과 눈으로 본 것을 따로 보고한다. 확정 문구는 코드가 아니라 화면에서 대조한다(`node scripts/copy-audit.mjs`).
+11. **기획자가 승인한 배치·레이아웃의 변경을 "기존 공간 보존"을 이유로 생략하지 않는다.** 승인된 내용을 찾지 못했으면 지어내지 않고, 찾아본 곳과 함께 미해결로 보고한다. **숲의 관찰소는 새 자리가 정해질 때까지 완료가 아니다**(`docs/DECISIONS.md` C47). AI가 정한 것(B 항목)을 기획자의 승인으로 적지 않는다.
 
 ## 기록 의무 (평가 자료)
 
@@ -39,6 +41,7 @@
 - `docs/DECISIONS.md`: 스스로 내린 판단과 포기한 대안, 기획자 결정이 필요한 질문.
 - `docs/QA.md`: 점검 항목과 결과. **자동 테스트(모바일 흉내 포함)와 실제 기기 테스트를 구분한다.**
 - `docs/DESIGN_REVIEW.md`: 화면 캡처와 개선 제안.
+- `docs/RESTORE_10v2.md`: 확정 문구의 대조표(코드와 화면)와 원문 복원의 결과. `docs/APPROVED_UI_RECONSTRUCTION.md`: 더보기·나의 여행자·야경 감상의 승인 내용과 화면의 대조.
 
 ## 코드 구조
 
@@ -95,13 +98,14 @@ docs/, prompts/             기록
 | `npm run dev` | 로컬 서버 (http://localhost:3000) |
 | `npm run typecheck`, `npm run lint`, `npm run build` | 검사와 빌드 |
 | `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용) |
-| `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장 |
+| `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장. 인자 없이 돌리면 폴더의 그림을 모두 지우고 다시 찍으므로(다른 도구로 찍은 9차의 캡처까지 지워진다), 전체를 다시 찍을 때는 `node scripts/capture.mjs "-"`, 일부만은 `node scripts/capture.mjs <이름의 일부>` |
+| `node scripts/copy-audit.mjs` | 확정 문구(`scripts/confirmed-copy.json`)가 화면에 글자 그대로 보이는지 대조. 결과는 `docs/screenshots/work/copy-audit.json` |
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."] [--sample-locks 개수]` | 한 장면만 찍기(`docs/screenshots/work/`). `--sample-locks` 는 서버 응답을 "기획 검토용 샘플" 자물쇠로 바꿔 끼워 난간의 모습을 본다(실제 서버에는 보내지 않음) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
 | `node scripts/verify-server.mjs [주소]` | 공동 콘텐츠 서버 검증 53건(권한, 등록, 검수, 삭제, 네 종류 모두의 7일 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench`.
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?season=spring|summer|autumn|winter`, `?spawn=board|upper|upperboard|bench|sign|uppersign`. 둘레길: `?spawn=watch`(숲의 관찰소 앞).
 
 ## 작업을 마쳤다고 말하기 전에
 

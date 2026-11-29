@@ -19,7 +19,7 @@ test("나의 서울로에는 스탬프북이 먼저 나오고, 받은 스탬프�
   await expect(ticket).toContainText("VOL.01");
   await expect(ticket).toContainText("2026.11.28");
   await expect(ticket).toContainText("끊어진 길");
-  await expect(ticket).toContainText("참여 기록입니다");
+  await expect(ticket).toContainText("해당 지역의 이야기를 만나기 위해 나의 일상에서 발견하고 실천했다는 기록.");
   // 한 지역만 모았을 때는 기획전으로 가는 문이 없다.
   await expect(page.locator(".journey-entry")).toHaveCount(0);
 

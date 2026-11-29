@@ -85,6 +85,15 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
       // 첫 화면은 캐릭터의 앞모습이 비스듬히 보이는 쪽에서 시작한다.
       c.yaw = live.heading + 0.7;
     }
+    if (live.cameraReturn) {
+      // 잠시 바라보는 활동(야경 감상)을 마치고 누르기 전의 자리로 돌아갈 때: 카메라도 그때 보던 방향으로, 미끄러지지 않고 바로 선다.
+      c.yaw = live.cameraReturn.yaw;
+      c.settle = 0;
+      c.tx = live.playerX;
+      c.ty = live.playerY;
+      c.tz = live.playerZ;
+      if (--live.cameraReturn.frames <= 0) live.cameraReturn = null;
+    }
     if (playing && !c.wasPlaying) c.settle = 1.8;
     if (held && !c.wasHeld) {
       c.settle = 1.5;

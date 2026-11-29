@@ -73,6 +73,12 @@ const SHOTS = [
   ["03-move-pc", PC, "space=summit&quality=high", "click:장소 이동,wait:700"],
   ["03-move-phone", PHONE, "space=dullegil&quality=high", "click:장소 이동,wait:700"],
   ["04-more-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:600"],
+  ["04-more-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:600"],
+  // 더보기의 접어 둔 영역을 펼친 모습(12차 정정본 v3의 11-6 A).
+  ["05-more-together-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:함께 여행하는 사람들,wait:500"],
+  ["05-more-settings-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:환경 설정,wait:500"],
+  ["05-more-settings-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,text:환경 설정,wait:500"],
+  ["05-more-story-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,text:산넘어산 이야기,wait:500"],
 
   ["10-dullegil-pc", PC, "space=dullegil&quality=high", ""],
   ["10-dullegil-phone", PHONE, "space=dullegil&quality=high", ""],
@@ -86,8 +92,16 @@ const SHOTS = [
   ["22-library-reading-side-pc", PC, "space=library&spawn=window&quality=high&peek=2.2,1.5,0.8", "click:창가 자리에 앉기,wait:3000,click:접기"],
 
   // 날다람쥐(남산의 터줏대감): 처음 한 번 다가와 말을 건다. 이 장면들만 날다람쥐가 먼저 움직이게 둔다.
-  ["15-squirrel-dullegil-pc", PC, "space=dullegil&quality=high", "wait:6500", { squirrel: true }],
-  ["15-squirrel-dullegil-phone", PHONE, "space=dullegil&quality=high", "wait:6500", { squirrel: true }],
+  // 둘레길의 날다람쥐는 숲의 관찰소 게시판 앞에 앉아 있다(11차 정정본 v2).
+  ["15-squirrel-dullegil-pc", PC, "space=dullegil&spawn=watch&quality=high", "wait:6500", { squirrel: true }],
+  ["15-squirrel-dullegil-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:6500", { squirrel: true }],
+  // 숲의 관찰소. 자리는 9차와 같다(기획자가 승인한 새 자리를 찾지 못해 옮기지 않았다. docs/DECISIONS.md C47).
+  ["16-observatory-current-pc", PC, "space=dullegil&spawn=watch&quality=high", "S:500,wait:500"],
+  ["16-observatory-current-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:500"],
+  ["16-observatory-from-start-pc", PC, "space=dullegil&quality=high", "W:2600,wait:600"],
+  // 공동 콘텐츠 화면은 서버에 닿지 않게 빈 목록으로 찍는다(실제 여행자의 자료가 아직 없을 때의 모습).
+  ["17-forest-discovery-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
+  ["17-forest-discovery-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
   ["23-squirrel-library-pc", PC, "space=library&spawn=window&quality=high", "wait:6000", { squirrel: true }],
   ["24-squirrel-library-sleeping-pc", PC, "space=library&spawn=window&quality=high&peek=0,0,0", "D:900,wait:1200"],
   ["44-squirrel-summit-pc", PC, "space=summit&quality=high", "wait:8500", { squirrel: true }],
@@ -101,6 +115,8 @@ const SHOTS = [
   ["25-library-read-bookmark-pc", PC, "space=library&quality=high", "click:책 읽기,wait:3200,click:문장 남기기,wait:400"],
   ["26-library-focus-pc", PC, "space=library&quality=high", "click:집중하기,wait:3200"],
   ["26-library-focus-phone", PHONE, "space=library&quality=high", "click:집중하기,wait:3200"],
+  ["25-library-read-phone", PHONE, "space=library&quality=high", "click:책 읽기,wait:3200"],
+  ["27-shared-bookmark-phone", PHONE, "space=library&quality=high&server=on", "click:여행자의 책갈피,wait:1800", { offline: true }],
 
   ["30-cablecar-pc", PC, "space=cablecar&quality=high", ""],
   ["30-cablecar-phone", PHONE, "space=cablecar&quality=high", ""],
@@ -110,13 +126,28 @@ const SHOTS = [
   ["33-cablecar-winter-phone", PHONE, "space=cablecar&spawn=board&season=winter&quality=high", "click:케이블카 타기,wait:20000"],
   ["34-cablecar-summer-bench-pc", PC, "space=cablecar&spawn=bench&season=summer&quality=high", "click:벤치에 앉기,wait:3000"],
   ["35-cablecar-arrived-pc", PC, "space=cablecar&spawn=board&ride=fast&quality=high", "click:케이블카 타기,wait:13500,click:내리기,wait:2600"],
+  // 계절 전환: 같은 자리에서 버튼으로 계절을 바꾼다.
+  ["36-cablecar-season-autumn-pc", PC, "space=cablecar&spawn=board&quality=high", "wait:800"],
+  ["36-cablecar-season-winter-pc", PC, "space=cablecar&spawn=board&quality=high", "click:겨울,wait:2200"],
+  ["36-cablecar-season-spring-phone", PHONE, "space=cablecar&spawn=board&quality=high", "click:봄,wait:2200"],
+  ["37-cablecar-sign-pc", PC, "space=cablecar&spawn=sign&quality=high", "E,wait:900"],
+  ["38-shared-postcard-phone", PHONE, "space=cablecar&quality=high&server=on", "click:사진 우체통,wait:1800", { offline: true }],
 
   ["40-summit-pc", PC, "space=summit&quality=high", ""],
   ["40-summit-phone", PHONE, "space=summit&quality=high", ""],
   // 난간 너머의 원경은 기획자가 직접 찍은 실제 서울 야경 사진이다.
   ["41-summit-night-view-pc", PC, "space=summit&spawn=view&quality=high", "E,wait:2600"],
   ["41-summit-night-view-phone", PHONE, "space=summit&spawn=view&quality=high", "E,wait:2600,click:접기"],
+  // 야경 창을 펼친 채로: 문구, 출처 안내, 화면 UI 숨기기, 돌아가기가 풍경을 얼마나 가리는지 본다.
+  ["41-summit-night-view-open-phone", PHONE, "space=summit&spawn=view&quality=high", "E,wait:2600"],
+  ["41-summit-night-view-hidden-ui-phone", PHONE, "space=summit&spawn=view&quality=high", "E,wait:2600,click:화면 UI 숨기기,wait:600"],
+  // 아래 메뉴로 멀리서 연 야경 감상과, 돌아가기를 누른 뒤(누르기 전의 자리로 돌아온다).
+  ["41-summit-night-view-from-bar-pc", PC, "space=summit&quality=high", "click:야경 감상,wait:2600"],
+  ["41-summit-night-view-returned-pc", PC, "space=summit&quality=high", "click:야경 감상,wait:2600,click:돌아가기,wait:1800"],
   ["42-summit-locks-pc", PC, "space=summit&spawn=locks&quality=high", "E,wait:2600,click:접기"],
+  ["42-summit-locks-panel-pc", PC, "space=summit&spawn=locks&quality=high", "E,wait:2600"],
+  ["42-summit-locks-panel-phone", PHONE, "space=summit&spawn=locks&quality=high", "E,wait:2600"],
+  ["43-shared-lock-phone", PHONE, "space=summit&quality=high&server=on", "click:우리가 남긴 마음,wait:1800", { offline: true }],
 
   // 남산탈출기: 여덟 화면의 이야기. 문장은 기획자의 원문, 사진은 기획자가 직접 찍은 것.
   ["50-escape-1-familiar-phone", PHONE, "open=escape", "wait:3200"],
@@ -164,6 +195,10 @@ const SHOTS = [
   ["74-popup-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 서울로,wait:1200", { seed: HUAM_ONLY }],
 
   ["80-traveler-white-phone", PHONE, "open=traveler", "wait:1500"],
+  // 나의 여행자가 걷던 공간 위에 창으로 뜬 모습과, 고른 옷·장식·하트 색이 걷는 여행자에게 입혀진 모습(11-6 B).
+  ["86-traveler-over-space-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
+  ["86-traveler-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
+  ["86-traveler-applied-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
   ["80-traveler-full-phone", PHONE_TALL, "open=traveler", "wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
   ["81-traveler-sky-baguette-phone", PHONE, "open=traveler", "wait:1500", { seed: HUAM_ONLY, profile: { outfit: "sky", hat: "baguette" } }],
   ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:돌려 보기=3.1,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "lavender", hat: "tower" } }],
@@ -223,6 +258,11 @@ for (const [name, device, query, steps, extra = {}] of SHOTS) {
   if (extra.seed) {
     await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [JOURNAL, JSON.stringify(extra.seed)]);
   }
+  if (extra.offline) {
+    // 실제 서버에 닿지 않는다: 공동 콘텐츠의 목록은 빈 목록으로 답하고, 그 밖의 서버 요청은 끊는다.
+    await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
+    await page.route(/supabase\.co/, (route) => route.abort());
+  }
   if (extra.profile) {
     await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [PROFILE, JSON.stringify({ nickname: "느긋한 여행자", ...extra.profile })]);
   }
@@ -238,6 +278,8 @@ for (const [name, device, query, steps, extra = {}] of SHOTS) {
   try {
     // "/"로 시작하면 주소 그대로, 아니면 첫 화면의 옵션으로 연다.
     await page.goto(query.startsWith("/") ? `${base}${query}` : `${base}/?${query}${quiet}`, { waitUntil: "networkidle" });
+    // 개발 서버가 화면 구석에 띄우는 둥근 표시(운영 화면에는 없다)가 메뉴를 가리지 않게 숨긴다.
+    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
     await page.waitForTimeout(is3D ? 3500 : 700);
     await act(page, device, steps);
     await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: "jpeg", quality: 84 });

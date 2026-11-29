@@ -62,11 +62,20 @@
   box-shadow: 0 10px 30px rgba(var(--ink-rgb), 0.2);
 }
 
-/* 좁은 화면에서는 아래쪽 가운데에 가로로 꽉 채운다 */
+/*
+ * 화면이 넓지 않으면 가운데의 아래 메뉴(순간 담기·장소 이동·더보기)와 자리가 겹친다.
+ * 판을 아래 메뉴 위로 올려, "조금 빨리"·"안에서 보기"·"화면 UI 숨기기"가 메뉴에 가려지지 않게 한다.
+ */
+@media (max-width: 1200px) {
+  .cablecar-ride {
+    bottom: calc(var(--bar-h, 4.4rem) + 0.9rem + var(--safe-bottom));
+  }
+}
+
+/* 좁은 화면에서는 아래 메뉴 바로 위에 가로로 꽉 채운다 */
 @media (max-width: 720px) {
   .cablecar-ride {
     left: 50%;
-    bottom: calc(1rem + var(--safe-bottom));
     width: calc(100vw - 1.5rem);
     transform: translateX(-50%);
   }

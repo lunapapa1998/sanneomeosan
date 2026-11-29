@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactStrictMode: true,
+  // 개발 서버가 화면 왼쪽 아래에 띄우는 둥근 표시를 끈다(운영 화면에는 원래 없다).
+  // 휴대전화 크기에서 아래 메뉴의 첫 버튼 위에 얹혀, 로컬에서 써 볼 때와 자동 점검에서 그 버튼을 누르지 못하게 했다. 오류 안내는 그대로 뜬다.
+  devIndicators: false,
   // 건네기 기능은 10차에 없앴다. 이미 건네진 링크가 끊기지 않도록, 누구나 볼 수 있는 지역 미리보기로 잇는다.
   async redirects() {
     return [

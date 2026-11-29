@@ -159,6 +159,8 @@ export function SeoulloFlow() {
         )}
       </h1>
       <p className="brand-message">{BRAND.seoulloCopy}</p>
+      {/* 서울로의 핵심 경험(기획자의 확정 문구). 화살표는 읽는 순서를 뜻한다. */}
+      <p className="brand-flow seoullo-experience">{BRAND.seoulloFlow.join(" → ")}</p>
 
       {draft && (
         <div className="result is-ok">

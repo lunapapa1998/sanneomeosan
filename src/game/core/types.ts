@@ -103,6 +103,11 @@ export interface ActivityInteractable extends InteractableBase {
   shot?: CameraShot;
   /** true면 걸으려 해도 저절로 일어나지 않는다(탑승 중 등). 끝내려면 leaveActivity()를 부른다. */
   locked?: boolean;
+  /**
+   * true면, 아래 행동 메뉴로 멀리서 이 활동을 열었을 때 마친 뒤 누르기 전의 자리로 돌아간다.
+   * 풍경을 잠시 바라보는 활동(야경 감상)에 쓴다. 직접 걸어와서 시작했다면 그 자리에 그대로 선다.
+   */
+  returnAfter?: boolean;
 }
 
 /** 다가가서 누르면 공간이 등록한 함수(SpaceModule.actions)를 부르는 대상. */

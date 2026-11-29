@@ -68,7 +68,10 @@ export function StampTicket({ region, stamp }: { region: Region | undefined; sta
           </div>
         )}
       </dl>
-      <p className="ticket-preview">일상에서 발견하고 실천한 참여 기록입니다. 이 지역에 다녀왔다는 인증은 아닙니다.</p>
+      {/* 스탬프의 뜻은 기획자의 확정 문장을 그대로 적는다. 다녀왔다는 인증이 아니라는 안내를 바로 뒤에 붙인다. */}
+      <p className="ticket-preview">
+        {BRAND.stampMeaning} 이 지역에 다녀왔다는 인증은 아닙니다.
+      </p>
     </Ticket>
   );
 }

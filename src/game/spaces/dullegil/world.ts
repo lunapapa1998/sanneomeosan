@@ -865,8 +865,15 @@ export function createDullegilWorld(): DullegilWorld {
     const p = pose(f, offset, mode);
     return { x: p.x, z: p.z, heading: p.heading };
   };
-  // 날다람쥐는 들머리의 안내판 앞, 걸어오는 사람 쪽으로 한 걸음 나와 앉아 있다.
+  // 날다람쥐의 자리는 숲의 관찰소 게시판 앞이다(11차 정정본 v2의 10-3). 게시판의 글을 가리지 않게 한 걸음 옆으로 비켜, 길 쪽을 보고 앉는다.
+  // 관찰소의 자리에 붙여 두었으므로 관찰소를 옮기면 함께 옮겨진다.
+  // 공동 콘텐츠를 닫아 관찰소가 보이지 않을 때는 빈 자리에 앉아 있지 않도록 들머리의 안내판 앞으로 간다.
   const squirrelSpot = (() => {
+    if (sharedContentOn()) {
+      const fx = Math.sin(watch.heading);
+      const fz = Math.cos(watch.heading);
+      return { x: watch.x + fx * 1.15 + fz * 0.95, z: watch.z + fz * 1.15 - fx * 0.95, heading: watch.heading, rest: "sit" as const };
+    }
     const dx = spawnPose.x - sign.x;
     const dz = spawnPose.z - sign.z;
     const l = Math.hypot(dx, dz) || 1;
@@ -887,7 +894,8 @@ export function createDullegilWorld(): DullegilWorld {
       rest: anchor(F_REST, -1.2, "in"),
       cairn: anchor(F_CAIRN + 0.006, -2.2, "in"),
       bed: anchor(F_BED, -2.2, "in"),
-      watch: anchor(F_SPAWN + step * 2.6, -0.4, "in"),
+      // 관찰소를 열 수 있는 거리 안(게시판에서 약 2.9m)에 선다.
+      watch: anchor(F_SPAWN + step * 2.6, -1.0, "in"),
     },
   };
 
