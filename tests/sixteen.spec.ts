@@ -265,3 +265,34 @@ test("다른 여행자가 누워 있는 침대에는 겹쳐 눕지 않는다. �
   await page.getByRole("button", { name: "일어나기" }).click();
   await expect(common(page)).toBeVisible();
 });
+
+test("다른 여행자가 차지했다고 알린 침대는, 그 사람이 아직 자리로 들어가는 중이어도 고르지 않고 제자리에서 알림을 받는다(18차) @all", async ({ page }) => {
+  await openSpace(page, "dullegil", "&spawn=bed&squirrel=home&server=mock");
+  // 함께 걷기로 받은 것처럼: 다른 여행자 한 명이 두 번째 침대를 방금 차지했고, 아직 기준점에서 0.6m 떨어진 채 눕는 중이다(서버에는 보내지 않는다).
+  const before = await page.evaluate(() => {
+    const w = window as unknown as {
+      __game: { getState: () => { interactables: { id: string; anchor?: { x: number; y: number; z: number } }[] } };
+      __peerSpots: Map<string, object>;
+      __together: { setState: (s: object) => void };
+      __live: { playerX: number; playerZ: number };
+    };
+    const bed = w.__game.getState().interactables.find((i) => i.id === "forest-bed-2")!;
+    const peer = { id: "00000000-peer", nickname: "다른 여행자", outfit: "#ffffff", hat: null, eyes: 0, heart: "#e25b5b", word: "", seat: "forest-bed-2", seatAt: Date.now() - 1000, focusAt: null, breakAt: null };
+    w.__together.setState({ status: "online", peers: [peer] });
+    w.__peerSpots.set(peer.id, { x: bed.anchor!.x, y: bed.anchor!.y, z: bed.anchor!.z - 0.6, heading: 0, pose: "lie", recline: 0.5, prop: null });
+    return { x: w.__live.playerX, z: w.__live.playerZ };
+  });
+  const visit = (ids: string[]) => page.evaluate((list) => (window as unknown as { __game: { getState: () => { visit: (l: string[]) => void } } }).__game.getState().visit(list), ids);
+  const seated = () => page.evaluate(() => (window as unknown as { __game: { getState: () => { seatedId: string | null } } }).__game.getState().seatedId);
+  await visit(["forest-bed-2"]);
+  await expect(page.locator(".toast")).toContainText("다른 여행자가 쉬고 있는 자리예요.");
+  await page.waitForTimeout(1200);
+  expect(await seated()).toBeNull();
+  // 자리를 놓치면 그 침대 곁으로 옮겨 가지 않고 서 있던 곳에 그대로 있다.
+  const after = await page.evaluate(() => (window as unknown as { __live: { playerX: number; playerZ: number } }).__live);
+  expect(Math.hypot(after.playerX - before.x, after.playerZ - before.z)).toBeLessThan(0.3);
+  // 여러 침대 가운데 고르면 비어 있는 침대로 간다(자리 확인을 기다린 뒤).
+  await visit(["forest-bed-1", "forest-bed-2", "forest-bed-3"]);
+  await expect.poll(() => seated()).not.toBeNull();
+  expect(["forest-bed-1", "forest-bed-3"]).toContain(await seated());
+});

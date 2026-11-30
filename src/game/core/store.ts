@@ -3,7 +3,7 @@ import { acceptNickname, CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, t
 import { randomNickname } from "@/lib/traveler";
 import { ambience } from "./ambience";
 import { attendSquirrel, cheerSquirrel, pickLine, useSquirrel } from "./squirrelState";
-import { claimSeat, hasPeers, onSeatLost, peerSpots, seatRival } from "./together";
+import { claimSeat, hasPeers, onSeatLost, peerSpots, seatHolder, seatRival, useTogether } from "./together";
 import type { ActivityInteractable, CameraShot, EnvironmentPreset, FloorPose, Interactable, SignInteractable, SpaceId } from "./types";
 
 export type Phase = "entry" | "playing";
@@ -110,8 +110,17 @@ const withoutSpot = (list: Interactable[]) => list.filter((i) => i.id !== MEDITA
 /**
  * 16차: 다른 여행자가 이미 앉거나 누워 있는 자리인지. 함께 걷기로 받은 자리와 자세만 본다(서버에 저장하지 않는 값).
  * 동시에 같은 자리를 고르면 서로의 소식이 닿기 전이라 겹칠 수 있다(예약 제도는 두지 않는다, docs/DECISIONS.md B180).
+ *
+ * 18차: 다른 여행자가 "차지한 자리"로 알려 온 자리(seatHolder)도 차 있는 것으로 본다. 자세와 위치만 보면,
+ * 막 눕는 중인 사람(아직 자리로 미끄러져 들어가는 중)은 기준점에서 0.45m 넘게 떨어져 있어 빈자리로 보였다.
  */
 export function takenByOther(target: Interactable): boolean {
+  if (sharedSeat(target) && seatHolder(target.id)) return true;
+  return occupiedNearby(target);
+}
+
+/** 다른 여행자가 그 자리 가까이에 앉거나 누운 자세로 있는지(함께 걷기로 받은 자리와 자세). */
+function occupiedNearby(target: Interactable): boolean {
   const spot = target.kind === "seat" ? target.seat : target.kind === "activity" ? target.anchor : null;
   if (!spot || target.id === MEDITATE_SPOT) return false;
   for (const peer of peerSpots.values()) {
@@ -137,6 +146,9 @@ function sharedSeat(target: Interactable): boolean {
  * 17차(지시 7-1): 자리에 앉기 전에 빈자리인지 확인한다. 다른 여행자가 같은 방에 있으면 내가 고른 자리를 먼저 알리고
  * 잠깐(CLAIM_WAIT) 기다린 뒤, 그사이 다른 여행자가 먼저 고른 것이 확인되면 앉지 않고 선 채로 알린다.
  * 혼자이거나 함께 걷기가 꺼져 있으면 기다리지 않고 바로 앉는다.
+ *
+ * 18차: 기다린 뒤의 판단에서는 "차지한 자리"를 서로 같은 자리로 알린 두 사람이 모두 물러서지 않도록,
+ * 동시 규칙(seatRival)과 자세·위치(occupiedNearby)만 본다. 이미 알려진 남의 자리는 고르기 전에(takenByOther) 걸러진다.
  */
 let claimTicket = 0;
 function occupy(target: Interactable, sit: () => void): void {
@@ -149,7 +161,7 @@ function occupy(target: Interactable, sit: () => void): void {
   window.setTimeout(() => {
     if (ticket !== claimTicket) return;
     const s = useGame.getState();
-    if (seatRival(target.id) || takenByOther(target)) {
+    if (seatRival(target.id) || occupiedNearby(target)) {
       claimSeat(s.seatedId);
       s.showToast(TAKEN_JUST_NOW);
       return;
@@ -247,13 +259,30 @@ export const useGame = create<GameState>((set, get) => ({
     const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : target.kind === "action" || target.kind === "cairn" ? (target.stand ?? null) : null;
     // 잠시 바라보고 돌아오는 활동은, 누르기 전에 서 있던 자리와 바라보던 방향을 기억해 둔다(마치면 그리로 돌아간다).
     const far = Math.hypot((spot?.x ?? target.x) - live.playerX, (spot?.z ?? target.z) - live.playerZ) > RETURN_MIN;
-    live.returnTo = target.kind === "activity" && target.returnAfter && far ? { x: live.playerX, z: live.playerZ, heading: live.heading, cameraYaw: live.cameraYaw } : null;
-    live.warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
-    // 사물 앞에 세울 때는 카메라도 여행자의 등 뒤로 돌려, 그 사물이 화면에 들어오게 한다(관찰소, 돌탑).
-    if (spot && (target.kind === "action" || target.kind === "cairn")) live.cameraReturn = { yaw: spot.heading + Math.PI, frames: 2 };
-    if (target.kind === "seat") occupy(target, () => set({ ...CLEARED, nearbyId: target.id, seatedId: target.id }));
-    else if (target.kind === "activity") occupy(target, () => set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity }));
-    else set({ ...CLEARED, nearbyId: target.id });
+    const returnTo = target.kind === "activity" && target.returnAfter && far ? { x: live.playerX, z: live.playerZ, heading: live.heading, cameraYaw: live.cameraYaw } : null;
+    const warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
+    // 18차: 앉을 자리로는 자리가 확인된 뒤에 옮긴다. 먼저 옮기면 확인을 기다리는 동안 선 채로 침대·의자의 충돌체에 밀려
+    // 자리 가장자리로 비켜나고(상대에게는 자리에서 벗어난 위치로 보인다), 자리를 놓쳐도 남의 자리 곁에 서 있게 되었다.
+    const moveThere = () => {
+      live.returnTo = returnTo;
+      live.warp = warp;
+    };
+    if (target.kind === "seat") {
+      occupy(target, () => {
+        moveThere();
+        set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
+      });
+    } else if (target.kind === "activity") {
+      occupy(target, () => {
+        moveThere();
+        set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
+      });
+    } else {
+      moveThere();
+      // 사물 앞에 세울 때는 카메라도 여행자의 등 뒤로 돌려, 그 사물이 화면에 들어오게 한다(관찰소, 돌탑).
+      if (spot && (target.kind === "action" || target.kind === "cairn")) live.cameraReturn = { yaw: spot.heading + Math.PI, frames: 2 };
+      set({ ...CLEARED, nearbyId: target.id });
+    }
     // 사물 앞에 서면 바로 그 일을 한다(예: 숲의 관찰소 앞에 서면 숲의 발견이 열린다).
     if (target.kind === "action") s.actions[target.action]?.();
   },
@@ -526,4 +555,6 @@ if (typeof navigator !== "undefined" && navigator.webdriver) {
   // 16차: 다른 여행자의 자리(함께 걷기로 받은 값)와 날다람쥐의 상태를 점검이 읽고, 겹쳐 앉기 막기를 확인할 때 자리를 하나 넣어 본다.
   (window as unknown as { __peerSpots?: typeof peerSpots }).__peerSpots = peerSpots;
   (window as unknown as { __squirrel?: typeof useSquirrel }).__squirrel = useSquirrel;
+  // 18차: 서버 없이도 "다른 여행자가 차지한 자리"를 넣어 보고 겹쳐 앉기 막기를 확인한다(연결이 없으므로 아무것도 보내지 않는다).
+  (window as unknown as { __together?: typeof useTogether }).__together = useTogether;
 }

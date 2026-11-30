@@ -223,6 +223,15 @@ export function seatRival(seat: string, mine = mySeat === seat ? mySeatAt : Date
   return null;
 }
 
+/**
+ * 18차: 이 자리를 이미 차지했다고 알려 온 다른 여행자(시각은 따지지 않는다). 없으면 null.
+ * 이미 알고 있는 남의 자리는 고르지 않는다. 고르면 1.5초 "동시" 규칙 때문에, 먼저 와서 누워 있던 사람이
+ * 번호 순서로 밀려날 수 있었다(docs/AI_WORKLOG.md 169). 동시 규칙(seatRival)은 서로의 소식을 아직 모를 때만 쓴다.
+ */
+export function seatHolder(seat: string): Peer | null {
+  return useTogether.getState().peers.find((p) => p.seat === seat) ?? null;
+}
+
 /** 같은 방에 다른 여행자가 실제로 있는지(자리 확인을 기다릴 필요가 있는지). */
 export function hasPeers(): boolean {
   return useTogether.getState().status === "online" && useTogether.getState().peers.length > 0;

@@ -67,6 +67,9 @@ test("두 여행자: 명상 자세가 서로 같게 보이고, 남이 누운 침
   await visit(b, ["forest-bed-2"]);
   await expect(b.locator(".toast")).toContainText("다른 여행자가 쉬고 있는 자리예요.");
   expect(await game(b)).toBeNull();
+  // 18차: 먼저 누운 A는 B가 고른 뒤에도 그대로 누워 있다(예전에는 1.5초 안에 고르면 번호 순서로 A가 밀려날 수 있었다).
+  await a.waitForTimeout(1500);
+  expect(await game(a)).toBe("forest-bed-2");
   await visit(b, ["forest-bed-1", "forest-bed-2", "forest-bed-3"]);
   await expect.poll(() => game(b)).not.toBeNull();
   expect(["forest-bed-1", "forest-bed-3"]).toContain(await game(b));
@@ -131,6 +134,16 @@ for (const [space, seat] of [
       await expect.poll(() => peerSeat(loser), { timeout: 15_000 }).toMatchObject({ seat, focus: true, rest: false });
       await winner.getByRole("region", { name: "몰입하기" }).getByRole("button", { name: "잠시 멈추기" }).click();
       await expect.poll(() => peerSeat(loser), { timeout: 15_000 }).toMatchObject({ focus: true, rest: true });
+    }
+
+    if (space === "dullegil") {
+      // 18차: 창을 닫지 않고 일어나기만 해도 자리가 풀려, 다른 사람이 누울 수 있다. 확인한 뒤 다시 비워 둔다.
+      await winner.getByRole("button", { name: /일어나기/ }).first().click();
+      await expect.poll(() => peerSeat(loser), { timeout: 15_000 }).toMatchObject({ seat: null });
+      await visit(loser, [seat]);
+      await expect.poll(() => game(loser)).toBe(seat);
+      await loser.getByRole("button", { name: /일어나기/ }).first().click();
+      await expect.poll(() => game(loser)).toBeNull();
     }
 
     // 이긴 사람이 떠나면(접속 종료) 자리가 풀려 다른 사람이 앉을 수 있다.
