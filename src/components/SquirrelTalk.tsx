@@ -16,16 +16,26 @@ import {
 } from "@/game/core/squirrelState";
 import { useGame } from "@/game/core/store";
 import type { SpaceId } from "@/game/core/types";
-import { sendPost, TravelFailure } from "@/features/shared/api";
+import { removePost, sendPost, TravelFailure } from "@/features/shared/api";
 import { getSpaceInfo } from "@/game/spaces/info";
-import { FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_PLACES, FEEDBACK_TOPICS, sharedContentOn, TRAVEL_ERRORS, TRAVEL_LIMITS, type FeedbackTopic } from "@/lib/travel";
+import {
+  FEEDBACK_KEEP_AFTER_CONFIRM_DAYS,
+  FEEDBACK_KEEP_UNCONFIRMED_DAYS,
+  FEEDBACK_PLACES,
+  FEEDBACK_TOPICS,
+  sharedContentOn,
+  TRAVEL_ERRORS,
+  TRAVEL_LIMITS,
+  type FeedbackTopic,
+} from "@/lib/travel";
 
 /**
  * 후암동불주먹과의 대화(17차). 걷던 공간 위에 작은 창으로 뜬다(화면을 넘기지 않는다).
  * - 처음 만났을 때(튜토리얼): 한 번에 한 마디씩, 다음·닫기.
  * - 그 뒤 말을 걸면: 재방문 인사와 메뉴 ① 말 걸기(공간 안내, 숲을 지키는 이야기) ② 의견 전달하기.
  * 의견은 실제로 서버에 저장되어 관리자 화면의 "여행자 의견"에서 읽힌다. 서버가 저장했다고 답한 뒤에만 보냈다고 알린다.
- * 의견은 공개되지 않고, 운영자가 확인할 때까지 지워지지 않으며, 확인한 때부터 7일 뒤 지워진다(17차 검토).
+ * 의견은 공개되지 않는다. 운영자가 확인하면 확인한 때부터 7일 뒤, 확인하지 않아도 보낸 때부터 90일 뒤 지워진다(17차 검토).
+ * 보낸 바로 뒤의 화면에서 본인이 보낸 의견을 지울 수 있다(지우기 전에 한 번 더 묻는다). 서버는 본인의 글만 지운다.
  */
 export function SquirrelTalk({ spaceId }: { spaceId: SpaceId }) {
   const open = useSquirrel((s) => s.open);
@@ -133,7 +143,10 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
+  // 보낸 의견의 번호(본인이 바로 지울 때 쓴다). 화면을 닫으면 잊는다(기기에 남기지 않는다).
+  const [sentId, setSentId] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const placeName = getSpaceInfo(spaceId)?.name ?? "";
   const place = FEEDBACK_PLACES.find((p) => p === placeName) ?? null;
 
@@ -153,8 +166,8 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
     setBusy(true);
     setError("");
     try {
-      await sendPost(form);
-      setSent(true);
+      const post = await sendPost(form);
+      setSentId(post.id);
     } catch (failure) {
       const code = failure instanceof TravelFailure ? failure.code : "server";
       setError(TRAVEL_ERRORS[code] ?? TRAVEL_ERRORS.server);
@@ -163,12 +176,52 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
     }
   };
 
-  if (sent) {
+  // 본인이 보낸 의견 지우기(지우기 전에 한 번 더 묻는다).
+  const remove = async () => {
+    if (!sentId || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await removePost(sentId);
+      setRemoved(true);
+      setAsking(false);
+    } catch (failure) {
+      const code = failure instanceof TravelFailure ? failure.code : "server";
+      setError(TRAVEL_ERRORS[code] ?? TRAVEL_ERRORS.server);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sentId) {
     return (
       <>
         <p className="squirrel-talk-line" role="status">
-          의견을 보냈어요. 운영자가 관리자 화면에서 확인합니다.
+          {removed ? "보낸 의견을 지웠어요." : "의견을 보냈어요. 운영자가 관리자 화면에서 확인합니다."}
         </p>
+        {!removed &&
+          (asking ? (
+            <div className="squirrel-feedback-ask" role="group" aria-label="보낸 의견 지우기">
+              <p className="note">이 의견을 지울까요? 지우면 운영자도 볼 수 없고 되돌릴 수 없어요.</p>
+              <div className="squirrel-talk-actions">
+                <button type="button" className="button-quiet is-small" disabled={busy} onClick={remove}>
+                  {busy ? "지우는 중" : "네, 지울게요"}
+                </button>
+                <button type="button" className="link-button" disabled={busy} onClick={() => setAsking(false)}>
+                  그대로 둘게요
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="link-button squirrel-feedback-remove" onClick={() => setAsking(true)}>
+              보낸 의견 지우기
+            </button>
+          ))}
+        {error && (
+          <p className="shared-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="squirrel-talk-actions">
           <button type="button" className="button-quiet is-small" onClick={talkMenu}>
             다른 이야기
@@ -197,7 +250,7 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
         <textarea value={text} rows={3} maxLength={TRAVEL_LIMITS.feedback} placeholder="불편했던 점, 바라는 점, 새로운 아이디어를 적어 주세요." onChange={(e) => setText(e.target.value)} />
       </label>
       <p className="note squirrel-feedback-note">
-        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않아요. 운영자가 확인한 뒤 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일이 지나면 지워져요.
+        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않아요. 운영자가 확인하면 그때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일 뒤, 확인하지 않아도 보낸 날부터 {FEEDBACK_KEEP_UNCONFIRMED_DAYS}일 뒤 지워져요.
       </p>
       {error && (
         <p className="shared-error" role="alert">

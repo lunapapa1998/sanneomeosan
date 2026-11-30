@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SoundPlayer } from "@/features/shared/Sound";
 import { getAdminAuth } from "@/lib/supabase";
-import { categoryName, FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
+import { categoryName, FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_KEEP_UNCONFIRMED_DAYS, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
 
 /**
  * 관리자 화면: 여행자들이 건넨 것을 확인해 공개하거나, 공개를 멈추거나, 지운다.
@@ -20,7 +20,7 @@ interface Overview {
   approved: AdminPost[];
   hidden: AdminPost[];
   /** 17차 검토: 후암동불주먹에게 건넨 의견. 공개 검수 목록과 따로, 확인 전·확인함으로 나뉜다. */
-  feedback?: { unread: AdminPost[]; confirmed: AdminPost[] };
+  feedback?: { unread: AdminPost[]; confirmed: AdminPost[]; unreadTotal?: number };
   cleanup: { expiredWaiting: number; deleting: number; failures: number; lastFailureAt: string | null };
   storage: { files: number; bytes: number; counted: number };
 }
@@ -37,6 +37,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "hidden", label: "공개 멈춤" },
   { id: "state", label: "저장과 정리" },
 ];
+
+/** 지워지는 날(YYYY-MM-DD)까지 남은 날 수(서울 기준). 날이 없으면 아주 큰 수. */
+function daysLeft(day: string | null | undefined): number {
+  if (!day) return Number.POSITIVE_INFINITY;
+  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000);
+}
 
 /** 서울 시각으로 "2026. 11. 30. 오후 6:08:00" 꼴. */
 function seoulTime(iso: string): string {
@@ -91,7 +98,7 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
           {post.kind === "feedback"
             ? post.reviewedAt
               ? `, ${seoulTime(post.reviewedAt)}에 확인함 · ${post.expiresOn ?? ""}에 지워짐`
-              : `, 확인 전(확인할 때까지 지우지 않음)`
+              : `, 확인 전 · 확인하지 않으면 ${post.expiresOn ?? ""}에 지워짐(보낸 날부터 ${FEEDBACK_KEEP_UNCONFIRMED_DAYS}일)`
             : post.expiresOn
               ? `, ${post.expiresOn}에 사라짐`
               : ""}
@@ -102,6 +109,9 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
               <li key={`${reason}-${index}`}>{reason}</li>
             ))}
           </ul>
+        )}
+        {post.kind === "feedback" && !post.reviewedAt && daysLeft(post.expiresOn) <= 14 && (
+          <p className="admin-warn">{daysLeft(post.expiresOn) <= 0 ? "보관 기간이 지나 다음 정리 때 지워집니다." : `${daysLeft(post.expiresOn)}일 안에 지워집니다. 먼저 확인해 주세요.`}</p>
         )}
         <div className="row">
           {post.status !== "approved" && post.kind !== "feedback" && (
@@ -116,7 +126,8 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
           )}
           {/* 17차 검토: 의견은 승인·공개 멈춤이 없고 "확인 완료"만 있다(서버와 데이터베이스도 승인을 막는다). */}
           {post.kind === "feedback"
-            ? !post.reviewedAt && (
+            ? !post.reviewedAt &&
+              daysLeft(post.expiresOn) > 0 && (
                 <button type="button" className="button-primary is-small" disabled={busy} onClick={() => onAct(post.id, "confirm")}>
                   확인 완료
                 </button>
@@ -279,7 +290,7 @@ export function AdminScreen() {
               {TABS.map((t) => (
                 <button key={t.id} type="button" className="choice" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
                   {t.label}
-                  {t.id !== "state" ? ` ${lists[t.id].length}` : ""}
+                  {t.id === "feedback" ? ` ${data?.feedback?.unreadTotal ?? lists.feedback.length}` : t.id !== "state" ? ` ${lists[t.id].length}` : ""}
                 </button>
               ))}
               <button type="button" className="link-button" onClick={() => load(token)}>
@@ -297,7 +308,9 @@ export function AdminScreen() {
 
             {tab === "feedback" && (
               <p className="note">
-                여행자에게는 공개되지 않습니다. 확인 완료를 누르기 전에는 지워지지 않고, 확인한 때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일이 지나면 만료 정리가 지웁니다.
+                여행자에게는 공개되지 않습니다. 확인 전 의견은 오래된 것부터 보이고, 보낸 날부터 {FEEDBACK_KEEP_UNCONFIRMED_DAYS}일까지 남습니다. 확인 완료를 누르면 그때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일 뒤 만료 정리가 지웁니다.
+                {(data?.feedback?.unreadTotal ?? 0) > (data?.feedback?.unread.length ?? 0) &&
+                  ` 확인 전 의견이 모두 ${data?.feedback?.unreadTotal}개라, 오래된 ${data?.feedback?.unread.length}개만 보입니다. 확인하면 다음 것이 이어서 보입니다.`}
               </p>
             )}
             {tab !== "state" &&

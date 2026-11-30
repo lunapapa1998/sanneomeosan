@@ -1866,3 +1866,18 @@
     line-height: 1.45;
   }
 }
+
+/* 17차 검토: 의견을 보낸 뒤 본인이 지우기. 지우기 전에 한 번 더 묻는다. */
+.squirrel-feedback-remove {
+  justify-self: start;
+  font-size: 0.85rem;
+}
+
+.squirrel-feedback-ask {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.squirrel-feedback-ask .note {
+  margin: 0;
+}

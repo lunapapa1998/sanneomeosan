@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { pickLine } from "../src/game/core/squirrelState";
 import { DULLEGIL_TEXT } from "../src/game/spaces/dullegil/content";
 import { seasonNow, TREE_SEASONS } from "../src/game/spaces/dullegil/trees";
 import { LIBRARY_SEAT_IDS, seatNoteLines } from "../src/game/spaces/library/seats";
 import { acceptNickname } from "../src/lib/profile";
+import { FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_KEEP_UNCONFIRMED_DAYS } from "../src/lib/travel";
+import { cleanupFilter, FEEDBACK_CONFIRMED_KEEP_HOURS, FEEDBACK_UNCONFIRMED_KEEP_HOURS, KEEP_DAYS, MEDIA_KEEP_HOURS } from "../src/server/retention";
 import { KEYS, openSpace, seed } from "./helpers";
 
 /**
@@ -175,4 +178,82 @@ test("사진 우체통: 건네기 전에 사람·미성년자·개인정보·난
   const checks = page.getByRole("group", { name: "건네기 전에 확인해 주세요" }).getByRole("checkbox");
   await expect(checks).toHaveCount(5);
   await expect(page.getByText("‘추억이 걸리는 난간’과 객실 액자에 전시되는 데 동의합니다.", { exact: false })).toBeVisible();
+});
+
+/**
+ * 17차 검토 반영: SQL 파일과 서버의 보관 규칙이 같은지(데이터베이스 없이 글과 규칙만 대조한다).
+ * 실제 데이터베이스에서의 동작(89일·91일, 167·169시간, 확인 시각, 본인 삭제)은 SQL 실행 뒤 scripts/verify-server.mjs 로 확인한다.
+ */
+test("의견의 보관 규칙: SQL의 시간 값, 서버의 정리 조건, 화면 안내가 같고, SQL은 줄을 고치거나 지우지 않는다 @all", async () => {
+  const sql = readFileSync("supabase/migrations/20261130120000_sanneomeosan_forest_no_category_and_feedback.sql", "utf8");
+  // 주석을 뺀 실제 문장만 본다.
+  const code = sql
+    .split("\n")
+    .map((line) => line.replace(/--.*$/, ""))
+    .join("\n");
+  const hoursOf = (re: RegExp) => Number(code.match(re)?.[1]);
+  const media = hoursOf(/when new\.kind in \('forest','postcard'\) then new\.created_at \+ interval '(\d+) hours'/);
+  const confirmed = hoursOf(/when new\.kind = 'feedback' and new\.reviewed_at is not null then new\.reviewed_at \+ interval '(\d+) hours'/);
+  const unconfirmed = hoursOf(/when new\.kind = 'feedback' then new\.created_at \+ interval '(\d+) hours'/);
+  expect(media).toBe(MEDIA_KEEP_HOURS);
+  expect(confirmed).toBe(FEEDBACK_CONFIRMED_KEEP_HOURS);
+  expect(unconfirmed).toBe(FEEDBACK_UNCONFIRMED_KEEP_HOURS);
+  expect(confirmed).toBe(FEEDBACK_KEEP_AFTER_CONFIRM_DAYS * 24);
+  expect(unconfirmed).toBe(FEEDBACK_KEEP_UNCONFIRMED_DAYS * 24);
+  // 확인 시각은 데이터베이스의 now() 로만, 확인 전에는 비움, 한 번 적히면 그대로.
+  expect(code).toContain("new.reviewed_at := now();");
+  expect(code).toContain("new.reviewed_at := null;");
+  expect(code).toContain("new.reviewed_at := old.reviewed_at;");
+  // 의견의 승인 금지, 여행자 계정 차단.
+  expect(code).toContain("check (kind <> 'feedback' or status <> 'approved')");
+  expect(code).toMatch(/as restrictive for all to anon, authenticated\s+using \(kind <> 'feedback'\)/);
+  // 기존 줄을 고치거나 지우는 문장이 없다.
+  expect(code).not.toMatch(/\bupdate\s+public\.travel_posts\b/i);
+  expect(code).not.toMatch(/\bdelete\s+from\b/i);
+  expect(code).not.toMatch(/\btruncate\b/i);
+
+  // 서버의 정리 조건(PostgREST 의 or 필터)을 그대로 풀어, SQL의 시간 값으로 매긴 만료 시각에 적용해 본다.
+  const HOUR = 3600_000;
+  type Row = { kind: string; status: string; created_at: number; expires_at: number | null };
+  const matches = (filter: string, row: Row): boolean => {
+    const parts: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of filter) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === "," && depth === 0) {
+        parts.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    parts.push(cur);
+    const atom = (a: string): boolean => {
+      const [col, op, ...rest] = a.split(".");
+      const raw = rest.join(".").replace(/^"|"$/g, "");
+      const value = (row as unknown as Record<string, string | number | null>)[col];
+      if (op === "is" && raw === "null") return value === null;
+      if (op === "eq") return value === raw;
+      if (op === "neq") return value !== raw;
+      if (op === "lt") return value !== null && Number(value) < Date.parse(raw);
+      throw new Error(`모르는 조건: ${a}`);
+    };
+    return parts.some((p) => (p.startsWith("and(") ? p.slice(4, -1).split(",").every(atom) : atom(p)));
+  };
+  const selectAt = (row: Row, asOf: number) =>
+    matches(cleanupFilter(new Date(asOf).toISOString(), new Date(asOf - KEEP_DAYS * 24 * HOUR).toISOString(), new Date(Date.now() - HOUR).toISOString()), row);
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  const unread: Row = { kind: "feedback", status: "pending", created_at: t0, expires_at: t0 + unconfirmed * HOUR };
+  expect(selectAt(unread, t0 + 89 * 24 * HOUR)).toBe(false);
+  expect(selectAt(unread, t0 + 91 * 24 * HOUR)).toBe(true);
+  const reviewed = t0 + 30 * 24 * HOUR;
+  const read: Row = { kind: "feedback", status: "hidden", created_at: t0, expires_at: reviewed + confirmed * HOUR };
+  expect(selectAt(read, reviewed + 167 * HOUR)).toBe(false);
+  expect(selectAt(read, reviewed + 169 * HOUR)).toBe(true);
+  // 만료 시각이 비어 있어도 의견은 건넨 때로 지우지 않는다. 책갈피·자물쇠는 예전처럼 7일, 숲의 발견은 168시간.
+  expect(selectAt({ kind: "feedback", status: "pending", created_at: t0, expires_at: null }, t0 + 400 * 24 * HOUR)).toBe(false);
+  expect(selectAt({ kind: "lock", status: "approved", created_at: t0, expires_at: null }, t0 + 6 * 24 * HOUR)).toBe(false);
+  expect(selectAt({ kind: "lock", status: "approved", created_at: t0, expires_at: null }, t0 + 8 * 24 * HOUR)).toBe(true);
+  expect(selectAt({ kind: "forest", status: "approved", created_at: t0, expires_at: t0 + media * HOUR }, t0 + 167 * HOUR)).toBe(false);
+  expect(selectAt({ kind: "forest", status: "approved", created_at: t0, expires_at: t0 + media * HOUR }, t0 + 169 * HOUR)).toBe(true);
 });

@@ -75,8 +75,8 @@ test("의견 전달하기: 갈래와 이야기를 적는 창이 뜨고, 함께 �
   await expect(form).toContainText("뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!");
   await expect(form.getByRole("button", { name: /서비스 의견|불편사항·오류 제보|새로운 콘텐츠 아이디어|기존 기능 개선 제안/ })).toHaveCount(4);
   await expect(form).toContainText("보낸 시각이 함께 전해져요");
-  // 17차 검토: 운영자가 확인할 때까지 남고, 확인한 뒤 7일이 지나면 지워진다.
-  await expect(form).toContainText("운영자가 확인한 뒤 7일이 지나면 지워져요.");
+  // 17차 검토: 확인하면 그때부터 7일 뒤, 확인하지 않아도 보낸 날부터 90일 뒤 지워진다.
+  await expect(form).toContainText("운영자가 확인하면 그때부터 7일 뒤, 확인하지 않아도 보낸 날부터 90일 뒤 지워져요.");
   // 갈래를 고르지 않으면 보내지 않고 알려 준다.
   await form.getByRole("button", { name: "의견 보내기" }).click();
   await expect(form.getByRole("alert")).toContainText("어떤 이야기인지 하나를 골라 주세요.");
@@ -132,4 +132,50 @@ test("네 공간을 모두 다녀오면 말 걸기에서 새로 쓸 수 있는 �
   await call(page).click();
   await talk(page).getByRole("button", { name: "말 걸기" }).click();
   await expect(talk(page)).toContainText("남산 왕돈까스");
+});
+
+test("의견을 보낸 뒤 본인이 지울 수 있고, 지우기 전에 한 번 더 묻는다(서버 응답은 점검용으로 흉내 냄)", async ({ page }) => {
+  // 실제 서버에 보내지 않는다: 익명 번호(가짜)를 심고, 공동 콘텐츠의 서버 경로를 모두 가로챈다. 함께 걷기는 끈다.
+  const id = "11111111-1111-4111-8111-111111111111";
+  await tutorialDone(page);
+  await seed(page, KEYS.profile, { nickname: "점검여행자", together: false });
+  await seed(page, "sanneomeosan:v1:auth", {
+    access_token: "test-token",
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 86_400,
+    refresh_token: "test-refresh",
+    user: { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: "2026-11-30T00:00:00Z" },
+  });
+  const calls: string[] = [];
+  await page.route("**/api/travel/posts**", async (route) => {
+    const req = route.request();
+    calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
+    if (req.method() === "GET") return route.fulfill({ json: { posts: [] } });
+    if (req.method() === "POST") return route.fulfill({ json: { post: { id, kind: "feedback", status: "pending" } } });
+    if (req.method() === "DELETE") return route.fulfill({ json: { deleted: true } });
+    return route.abort();
+  });
+  await openSpace(page, "dullegil", "&spawn=squirrel&server=on");
+  await expect(call(page)).toBeVisible({ timeout: 15_000 });
+  await call(page).click();
+  const feedback = talk(page).getByRole("button", { name: "의견 전달하기" });
+  if ((await feedback.count()) === 0) return;
+  await feedback.click();
+  const form = page.getByRole("dialog", { name: "후암동불주먹에게 의견 전달하기" });
+  await expect(form).toContainText("운영자가 확인하면 그때부터 7일 뒤, 확인하지 않아도 보낸 날부터 90일 뒤 지워져요.");
+  await form.getByRole("button", { name: "서비스 의견" }).click();
+  await form.getByRole("textbox").fill("점검용 의견");
+  await form.getByRole("button", { name: "의견 보내기" }).click();
+  await expect(form.getByRole("status")).toHaveText("의견을 보냈어요. 운영자가 관리자 화면에서 확인합니다.");
+  // 지우기 전에 한 번 더 묻는다. "그대로 둘게요"를 누르면 지우지 않는다.
+  await form.getByRole("button", { name: "보낸 의견 지우기" }).click();
+  await expect(form.getByRole("group", { name: "보낸 의견 지우기" })).toContainText("이 의견을 지울까요?");
+  await form.getByRole("button", { name: "그대로 둘게요" }).click();
+  expect(calls.filter((c) => c.startsWith("DELETE"))).toHaveLength(0);
+  await form.getByRole("button", { name: "보낸 의견 지우기" }).click();
+  await form.getByRole("button", { name: "네, 지울게요" }).click();
+  await expect(form.getByRole("status")).toHaveText("보낸 의견을 지웠어요.");
+  expect(calls).toContain(`DELETE /api/travel/posts/${id}`);
+  await expect(form.getByRole("button", { name: "보낸 의견 지우기" })).toHaveCount(0);
 });

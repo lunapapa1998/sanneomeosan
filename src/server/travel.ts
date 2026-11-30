@@ -14,6 +14,7 @@ import {
   type TravelStatus,
 } from "@/lib/travel";
 import { cleanJpeg, readWav } from "./media";
+import { cleanupFilter, KEEP_DAYS, STALE_DRAFT_MS } from "./retention";
 import { adminClient, BUCKET } from "./supabase";
 
 /**
@@ -126,14 +127,14 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
   });
 }
 
-const KEEP_MS = L.keepDays * 24 * 3600_000;
+const KEEP_MS = KEEP_DAYS * 24 * 3600_000;
 
 /**
  * 서버에서 사라지는 시각.
  * 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각을 쓴다.
  * 책갈피와 자물쇠는 데이터베이스가 만료 시각을 비워 두므로, 건넨 때부터 7일을 여기서 센다(10차).
- * 17차 검토: 의견은 관리자가 확인하기 전에는 만료 시각이 비어 있고 지우지 않는다(null). 확인하면 데이터베이스가
- * 확인한 때부터 7일 뒤를 매긴다(supabase/migrations/20261130120000_…).
+ * 17차 검토: 의견의 만료 시각은 데이터베이스가 매긴 값 그대로다(확인 전: 보낸 때부터 90일, 확인 뒤: 확인한 때부터 7일).
+ * 건넨 때로 대신 세지 않는다(supabase/migrations/20261130120000_…, src/server/retention.ts).
  */
 function expiryOf(row: { kind: string; expires_at: string | null; created_at: string }): string | null {
   if (row.kind === "feedback") return row.expires_at;
@@ -367,7 +368,7 @@ export async function adminOverview() {
   const pick = (status: string, limit: number, ascending: boolean) =>
     db.from("travel_posts").select("*").eq("status", status).neq("kind", "feedback").order("created_at", { ascending }).limit(limit);
   const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
-  const [pending, approved, hidden, reports, deleting, expired, expiredNoStamp, failed, unread, confirmed] = await Promise.all([
+  const [pending, approved, hidden, reports, deleting, expired, expiredNoStamp, failed, unread, confirmed, unreadCount] = await Promise.all([
     pick("pending", 100, true),
     pick("approved", 100, false),
     pick("hidden", 100, false),
@@ -380,6 +381,8 @@ export async function adminOverview() {
     // 의견: 확인 전(오래된 것부터 모두), 확인함(최근에 확인한 것부터).
     db.from("travel_posts").select("*").eq("kind", "feedback").eq("status", "pending").order("created_at", { ascending: true }).limit(500),
     db.from("travel_posts").select("*").eq("kind", "feedback").eq("status", "hidden").order("reviewed_at", { ascending: false }).limit(100),
+    // 확인 전 의견의 전체 수. 목록(오래된 것부터 500개)보다 많으면 관리자 화면이 알려 준다(오래된 것이 빠지지 않게 오래된 것부터 보낸다).
+    db.from("travel_posts").select("id", { count: "exact", head: true }).eq("kind", "feedback").eq("status", "pending"),
   ]);
   if (pending.error || approved.error || hidden.error || reports.error || unread.error || confirmed.error) throw new TravelError("server", 500);
 
@@ -410,7 +413,7 @@ export async function adminOverview() {
     pending: list(pending.data as Row[]),
     approved: list(approved.data as Row[]),
     hidden: list(hidden.data as Row[]),
-    feedback: { unread: list(unread.data as Row[]), confirmed: list(confirmed.data as Row[]) },
+    feedback: { unread: list(unread.data as Row[]), confirmed: list(confirmed.data as Row[]), unreadTotal: unreadCount.count ?? (unread.data ?? []).length },
     cleanup: {
       /** 보관 기간(7일)이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
       expiredWaiting: (expired.count ?? 0) + (expiredNoStamp.count ?? 0),
@@ -431,14 +434,17 @@ export async function adminAct(id: string, action: string): Promise<void> {
     return;
   }
   if (action === "confirm") {
-    // 17차 검토: 의견의 확인 완료. 상태를 hidden(공개하지 않음)으로 두고 확인한 때를 적는다. 데이터베이스가 그때부터 7일 뒤를
-    // 만료 시각으로 매기고, 만료 정리가 그 뒤에 지운다. 이미 확인한 것은 다시 적지 않는다(보관 기간이 늘어나지 않게).
-    const found = await db.from("travel_posts").select("status,kind").eq("id", id).maybeSingle();
+    // 17차 검토: 의견의 확인 완료. 상태를 hidden(공개하지 않음)으로 둔다. 데이터베이스가 확인 시각을 now() 로 적고,
+    // 그때부터 7일 뒤를 만료 시각으로 매긴다. 이미 확인한 것은 그대로 둔다(확인 시각은 데이터베이스가 지켜 바뀌지 않는다).
+    const found = await db.from("travel_posts").select("status,kind,expires_at").eq("id", id).maybeSingle();
     if (found.error) throw new TravelError("server", 500);
     if (!found.data || found.data.kind !== "feedback") throw new TravelError("not_found", 404);
     if (found.data.status === "hidden") return;
     if (found.data.status !== "pending") throw new TravelError("not_found", 404);
-    const saved = await db.from("travel_posts").update({ status: "hidden", reviewed_at: now }).eq("id", id).eq("kind", "feedback").eq("status", "pending");
+    // 확인 전 보관 기간(보낸 때부터 90일)이 지난 의견은 확인하지 않는다(데이터베이스도 막는다). 다음 만료 정리가 지운다.
+    if (found.data.expires_at && Date.parse(found.data.expires_at) <= Date.now()) throw new TravelError("expired", 410);
+    // 확인 시각은 보내지 않는다. 데이터베이스가 now() 로 한 번만 적는다(17차 검토).
+    const saved = await db.from("travel_posts").update({ status: "hidden" }).eq("id", id).eq("kind", "feedback").eq("status", "pending");
     if (saved.error) throw new TravelError("server", 500);
     return;
   }
@@ -460,20 +466,19 @@ export async function adminAct(id: string, action: string): Promise<void> {
 /**
  * 만료 정리: 보관 기간(7일)이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
  * 보관 기간은 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각으로, 책갈피와 자물쇠는 건넨 때부터 7일로 센다.
- * 17차 검토: 의견은 관리자가 확인하기 전에는 지우지 않는다(만료 시각이 비어 있고, 아래 두 번째 조건에서 빠진다).
- * 확인하면 데이터베이스가 확인한 때부터 7일 뒤를 만료 시각으로 매기므로, 첫 번째 조건이 그 뒤에 지운다.
- * 이 규칙은 supabase/migrations/20261130120000_… 의 설명 (다)와 같다.
+ * 17차 검토: 의견은 데이터베이스가 매긴 만료 시각(확인 전: 보낸 지 90일, 확인 뒤: 확인한 지 7일)으로만 지운다.
+ * 규칙은 src/server/retention.ts 의 cleanupFilter 한 곳에 있고, supabase/migrations/20261130120000_… 의 설명 (라)와 같다.
  * asOf 와 only 는 검증용이다(시험 게시물 하나만 만료 직전·직후의 시각으로 정리해 보기).
  */
 export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
   const db = adminClient();
   const asOf = (options.asOf ?? new Date()).toISOString();
-  const stale = new Date(Date.now() - 3600_000).toISOString();
+  const stale = new Date(Date.now() - STALE_DRAFT_MS).toISOString();
   const weekBefore = new Date(Date.parse(asOf) - KEEP_MS).toISOString();
   let query = db
     .from("travel_posts")
     .select("id")
-    .or(`expires_at.lt."${asOf}",and(expires_at.is.null,kind.neq.feedback,created_at.lt."${weekBefore}"),status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`)
+    .or(cleanupFilter(asOf, weekBefore, stale))
     .order("created_at", { ascending: true })
     .limit(100);
   if (options.only) query = query.eq("id", options.only);

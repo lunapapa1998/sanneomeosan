@@ -893,3 +893,10 @@
   padding: 0;
   border: 0;
 }
+
+/* 17차 검토: 관리자 화면의 의견. 보관 기간(보낸 날부터 90일)이 얼마 남지 않은 확인 전 의견을 알려 준다. */
+.admin-warn {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: #a1442f;
+}
