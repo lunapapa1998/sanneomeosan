@@ -6,17 +6,16 @@ import { live, useGame } from "@/game/core/store";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
 import { useJournal } from "@/lib/journal";
 import {
-  forestLabel,
   hasMedia,
-  FOREST_NO_AREA,
-  FOREST_PHOTO_KINDS,
   LOCK_COLORS,
   TRAVEL_ERRORS,
   TRAVEL_KINDS,
   TRAVEL_LIMITS as L,
+  type SharedKind,
   type TravelKind,
   type TravelPost,
 } from "@/lib/travel";
+import { cheerSquirrel, SQUIRREL_LINES, SQUIRREL_NAME } from "@/game/core/squirrelState";
 import { removePost, reportPost, sendPost, TravelFailure, useTravelPosts } from "./api";
 import { preparePhoto, type PreparedPhoto } from "./media";
 import { SoundPlayer } from "./Sound";
@@ -49,7 +48,7 @@ interface KindText {
 const KEEP_WEEK = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 사진과 함께 지워집니다.`;
 const KEEP_COPY = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 서버에서 지워집니다. 내 기기에 함께 남긴 기록은 그대로 있습니다.`;
 
-const TEXT: Record<TravelKind, KindText> = {
+const TEXT: Record<SharedKind, KindText> = {
   // 16차: 여행자들이 함께 만드는 작은 자연 관찰일지. 문구는 기획자 확정안 그대로다("이번 주, 숲에서 만난 것들."은 내렸다).
   forest: {
     place: "남산둘레길",
@@ -100,9 +99,22 @@ const TEXT: Record<TravelKind, KindText> = {
     composeLead: ["최근 남산을 다녀오셨나요?", "당신이 만난 남산의 풍경을 다음 여행자에게 건네주세요."],
     empty: "아직 도착한 사진이 없어요. 당신이 만난 남산을 처음으로 건네 보세요.",
     send: "사진 건네기",
-    promises: ["남산에서 직접 찍은 사진입니다.", "다른 사람의 얼굴, 개인정보가 담겨 있지 않습니다.", KEEP_WEEK],
+    // 17차(지시 11-6): 사람이 나온 사진도 건넬 수 있으므로, 아래의 확인(POSTCARD_CHECKS)을 하나씩 받는다.
+    promises: ["남산에서 직접 찍은 사진입니다.", KEEP_WEEK, "사진의 위치(GPS) 같은 촬영 기록은 지우고 보냅니다."],
   },
 };
+
+/**
+ * 17차(지시 11-6): 사진 우체통에 건네기 전의 확인. 모두 표시해야 건넬 수 있다. 신분증이나 얼굴 인식은 쓰지 않는다.
+ * 난간 전시 동의는 공개 동의와 따로 받는다. 문장은 지시의 확인 항목을 옮긴 것이다(AI가 쓴 문장, B201).
+ */
+const POSTCARD_CHECKS = [
+  "사진에 내가 나온다면, 다른 여행자에게 공개되어도 괜찮습니다.",
+  "다른 사람이 나온다면, 그 사람에게 찍고 공개해도 된다는 동의를 받았습니다.",
+  "미성년자가 나온다면, 보호자의 동의를 받았습니다.",
+  "연락처, 차량번호, 집 주소처럼 개인정보가 보이지 않습니다.",
+  "산 위 승강장의 ‘추억이 걸리는 난간’과 객실 액자에 전시되는 데 동의합니다.",
+] as const;
 
 const REPORT_REASONS = ["다른 사람의 얼굴이나 개인정보가 보여요", "남산과 관계없거나 불편한 내용이에요", "다른 사람의 사진이나 글을 가져온 것 같아요", "야생동물이 사는 자리가 드러나요"];
 
@@ -242,7 +254,7 @@ export function PostcardView({ post, onClose, onNext }: { post: TravelPost; onCl
         <img className="postcard-photo" src={post.photoUrl ?? post.thumbUrl ?? ""} alt={post.body || `${post.nickname} 여행자가 건넨 남산 사진`} />
         <div className="postcard-back">
           <div className="postcard-text">
-            {post.kind === "forest" && <p className="postcard-kind">{forestLabel(post)}</p>}
+            {/* 17차: 숲의 발견은 분류 없이 한 목록이다. 예전 글의 분류 값은 서버에 그대로 두되 화면에는 붙이지 않는다. */}
             {post.body && <p className="postcard-body">{post.body}</p>}
             <p className="postcard-from">{post.nickname}</p>
           </div>
@@ -319,7 +331,7 @@ function PostCard({ post, onOpen, onRemoved }: { post: TravelPost; onOpen: (post
       </li>
     );
   }
-  const label = post.kind === "forest" ? forestLabel(post) : "";
+  const label = "";
   return (
     <li className={`shared-card is-${post.kind}`}>
       {post.thumbUrl ? (
@@ -412,13 +424,11 @@ function PhotoPick({ value, onChange, required }: { value: PreparedPhoto | null;
   );
 }
 
-function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost) => void }) {
+function Compose({ kind, onSent }: { kind: SharedKind; onSent: (post: TravelPost) => void }) {
   const t = TEXT[kind];
   const id = useId();
   const nickname = useGame((s) => s.profile.nickname).trim().slice(0, L.nickname) || "여행자";
   const [body, setBody] = useState("");
-  // 16차: 숲의 발견은 분류를 미리 골라 두지 않는다(고르지 않고 건네 엉뚱한 분류로 공개되지 않게).
-  const [category, setCategory] = useState<string>(kind === "forest" ? "" : "bird");
   const [visitedOn, setVisitedOn] = useState(todayLocal);
   const [bookTitle, setBookTitle] = useState("");
   const [bookAuthor, setBookAuthor] = useState("");
@@ -426,6 +436,7 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
   const [color, setColor] = useState<string>(LOCK_COLORS[0]);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [consent, setConsent] = useState(false);
+  const [checks, setChecks] = useState<boolean[]>(() => POSTCARD_CHECKS.map(() => false));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -437,9 +448,9 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
     if (busy) return;
     // 무엇이 빠졌는지 서버에 보내기 전에 먼저 알려 준다.
     if (withMedia && !photo) return setError(kind === "forest" ? "남길 사진을 한 장 골라 주세요." : "건넬 사진을 골라 주세요.");
-    if (kind === "forest" && !category) return setError("무엇을 발견했는지 하나를 골라 주세요.");
     if (kind === "bookmark" && (!bookTitle.trim() || !bookAuthor.trim() || !quote.trim())) return setError("책 제목, 저자, 옮긴 문장을 모두 적어 주세요.");
     if (kind === "lock" && !body.trim()) return setError("자물쇠에 적을 마음을 한 줄 남겨 주세요.");
+    if (kind === "postcard" && checks.some((c) => !c)) return setError("사진 확인 항목을 모두 읽고 표시해 주세요. 해당하지 않는 항목도 표시하면 됩니다.");
     if (!consent) return setError(TRAVEL_ERRORS.consent);
 
     const form = new FormData();
@@ -449,11 +460,9 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
     form.set("body", body.trim());
     if (kind === "postcard") form.set("visitedOn", visitedOn);
     if (kind === "forest") {
-      form.set("category", category);
-      // 숲의 발견은 찍은 날과 장소를 묻지 않는다. 서버와 데이터베이스는 예전 그대로 두 값을 꼭 받으므로(바꾸지 않는다),
-      // 건넨 날(서버와 같은 서울 기준 날짜)과 가장 넓은 장소 이름을 화면이 대신 채워 보낸다. 화면에는 보여 주지 않는다.
+      // 17차: 숲의 발견은 분류도 장소도 묻지 않고, 보내지도 않는다(서버도 담지 않는다).
+      // 찍은 날은 묻지 않되 데이터베이스가 날짜를 받으므로 건넨 날(서울 기준)을 붙인다. 화면에는 보여 주지 않는다.
       form.set("visitedOn", new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
-      form.set("area", FOREST_NO_AREA);
     }
     if (withMedia && photo) {
       form.set("photo", photo.photo, "photo.jpg");
@@ -505,18 +514,7 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
         </div>
       )}
 
-      {kind === "forest" && (
-        <fieldset className="shared-field shared-choices">
-          <legend className="shared-label">무엇을 발견했나요?</legend>
-          <div className="choice-row">
-            {FOREST_PHOTO_KINDS.map((c) => (
-              <button key={c.id} type="button" className="choice" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      {/* 17차: 분류 고르기("무엇을 발견했나요?")를 뺐다. 숲길에서 발견한 모든 것을 자유롭게 건넨다. */}
 
       {kind === "postcard" && (
         <label className="field shared-field">
@@ -599,6 +597,18 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
           ))}
         </ul>
       )}
+      {kind === "postcard" && (
+        <fieldset className="shared-field shared-checks">
+          <legend className="shared-label">건네기 전에 확인해 주세요</legend>
+          {POSTCARD_CHECKS.map((line, i) => (
+            <label key={line} className="check">
+              <input type="checkbox" checked={checks[i]} onChange={(e) => setChecks((list) => list.map((v, k) => (k === i ? e.target.checked : v)))} />
+              <span>{line}</span>
+            </label>
+          ))}
+          <p className="note">문제가 있는 사진은 다른 여행자가 신고할 수 있고, 관리자가 공개를 멈추거나 지웁니다.</p>
+        </fieldset>
+      )}
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>{kind === "forest" ? "사진 등록 안내를 확인하고 공개에 동의합니다." : "위 내용을 확인했고, 다른 여행자에게 공개하는 데 동의합니다."}</span>
@@ -616,27 +626,33 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
   );
 }
 
-export function isTravelKind(value: string | null): value is TravelKind {
-  return !!value && TRAVEL_KINDS.includes(value as TravelKind);
+export function isTravelKind(value: string | null): value is SharedKind {
+  return !!value && value !== "feedback" && TRAVEL_KINDS.includes(value as TravelKind);
 }
 
-export function SharedScreen({ kind }: { kind: TravelKind }) {
+export function SharedScreen({ kind }: { kind: SharedKind }) {
   const t = TEXT[kind];
   const closeOverlay = useGame((s) => s.closeOverlay);
   const { state, posts, setPosts, reload } = useTravelPosts(kind);
   const [view, setView] = useState<"browse" | "compose">("browse");
   const [opened, setOpened] = useState<TravelPost | null>(null);
   const [notice, setNotice] = useState("");
-  // 숲의 발견의 분류 고르기(16차). null 이면 전체.
-  const [only, setOnly] = useState<string | null>(null);
-  const shown = only ? posts.filter((p) => p.category === only) : posts;
+  const [praise, setPraise] = useState(false);
+  // 17차: 숲의 발견은 분류 없이 전체를 한 목록으로 본다(16차의 분류 고르기를 뺐다).
+  const shown = posts;
 
   const onSent = (post: TravelPost) => {
     setPosts((list) => [post, ...list]);
     setNotice(kind === "forest" ? "발견을 남겼어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다." : "건넸어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다.");
+    // 17차(지시 8-5 "숲의 발견"): 발견을 실제로 건넨 뒤에만 후암동불주먹이 한마디 한다(창 안, 그리고 창을 닫은 뒤 머리 위 말풍선).
+    if (kind === "forest") {
+      setPraise(true);
+      cheerSquirrel(SQUIRREL_LINES.forest);
+    }
     setView("browse");
   };
   const onRemoved = (id: string) => {
+    setPraise(false);
     setPosts((list) => list.filter((p) => p.id !== id));
     setNotice("지웠어요.");
   };
@@ -665,22 +681,15 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
           {notice}
         </p>
       )}
+      {praise && view === "browse" && (
+        <p className="shared-praise">
+          <span>{SQUIRREL_NAME}</span> {SQUIRREL_LINES.forest}
+        </p>
+      )}
 
       {view === "browse" && (
         <section aria-label={t.browseTitle ?? t.browse}>
           {t.browseTitle && <h2 className="shared-subtitle">{t.browseTitle}</h2>}
-          {kind === "forest" && state === "ready" && posts.length > 0 && (
-            <div className="choice-row shared-filter" role="group" aria-label="분류">
-              <button type="button" className="choice" aria-pressed={only === null} onClick={() => setOnly(null)}>
-                전체
-              </button>
-              {FOREST_PHOTO_KINDS.map((c) => (
-                <button key={c.id} type="button" className="choice" aria-pressed={only === c.id} onClick={() => setOnly(c.id)}>
-                  {c.name}
-                </button>
-              ))}
-            </div>
-          )}
           {state === "loading" && <p className="note">불러오는 중</p>}
           {state === "offline" && (
             <div className="shared-empty">
@@ -698,7 +707,6 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
               </button>
             </div>
           )}
-          {state === "ready" && posts.length > 0 && shown.length === 0 && <p className="note">아직 이 분류의 발견이 없어요.</p>}
           {state === "ready" && shown.length > 0 && (
             <ul className={`shared-list is-${kind}`}>
               {shown.map((post) => (

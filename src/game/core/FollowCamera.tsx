@@ -80,7 +80,9 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
       ? { offset: peeking, look: (onFloor && !live.shot ? [0, 0.45, 0] : [0, 0.7, -0.5]) as [number, number, number], fov: 50 }
       : live.shot
         ? (live.gaze ?? live.shot.shot)
-        : null;
+        : held
+          ? live.focus
+          : null;
     const now = state.clock.elapsedTime;
     const camera = state.camera as THREE.PerspectiveCamera;
 

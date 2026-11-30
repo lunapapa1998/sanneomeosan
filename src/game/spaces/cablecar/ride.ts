@@ -113,7 +113,8 @@ export function stepRide(rig: RideRig, parts: RideParts, rawDt: number, time: nu
     // 양 끝에서는 느리고 가운데에서는 일정하다.
     const edge = Math.min(r.progress, 1 - r.progress);
     const ease = 0.16 + 0.84 * smoothstep(0, 0.075, edge);
-    const boost = st.withRider ? (st.fast ? 2.2 : 1) : 3;
+    // 17차: 건너뛰기를 고르면 아주 빠르게(약 5초) 건너간다. 차는 줄을 따라 그대로 움직이므로 순간이동하지 않는다.
+    const boost = st.withRider ? (st.skip ? 11 : st.fast ? 2.2 : 1) : 3;
     r.speed = ease * boost;
     direction = station === "lower" ? 1 : -1;
     r.progress = Math.min(1, r.progress + (dt * r.speed) / CRUISE_SECONDS);
@@ -124,6 +125,7 @@ export function stepRide(rig: RideRig, parts: RideParts, rawDt: number, time: nu
       station = station === "lower" ? "upper" : "lower";
       phase = "opening";
       st.patch({ phase, station });
+      if (st.skip) st.setSkip(false);
     }
   } else if (phase === "opening") {
     r.door = Math.min(1, r.door + dt / DOOR_SECONDS);

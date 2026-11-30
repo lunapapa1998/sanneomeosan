@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { fbm2, lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
 import type { ActivityInteractable, CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
 import { DULLEGIL_TEXT as T } from "./content";
+import { SQUIRREL_LINES } from "@/game/core/squirrelState";
 
 /**
  * 남산둘레길의 지형·길·배치를 계산한다.
@@ -445,7 +446,13 @@ export function createDullegilWorld(): DullegilWorld {
 
   // ---------- 시설 배치 ----------
   const benchSun = pose(F_SUN, outerWidth(F_SUN) - 1.7);
-  const benchPeak = pose(F_PEAK, outerWidth(F_PEAK) - 1.7);
+  // 17차: 실제 남산둘레길처럼 앉은 여행자의 등 뒤에 남산이 오게 한다. 다른 벤치는 이미 남산(골짜기 너머 봉우리와 타워)을
+  // 등지고 바깥쪽을 보지만, 이 벤치만 북쪽의 봉우리를 마주 보고 있었다. 자리와 높이는 그대로 두고 반 바퀴 돌려,
+  // 남산을 등지고 숲길 쪽을 보게 한다. 앉는 방향(seat.heading)과 카메라(앉은 사람의 뒤)는 같은 heading 을 따라 함께 돈다.
+  const benchPeak = (() => {
+    const p = pose(F_PEAK, outerWidth(F_PEAK) - 1.7);
+    return { ...p, heading: p.heading + Math.PI };
+  })();
   const benchViewA = pose(F_VIEW - 0.013, outerWidth(F_VIEW - 0.013) - 2);
   const benchViewB = pose(F_VIEW + 0.013, outerWidth(F_VIEW + 0.013) - 2);
   const benches = [benchSun, benchPeak, benchViewA, benchViewB];
@@ -466,7 +473,9 @@ export function createDullegilWorld(): DullegilWorld {
     const z = bedDeck.z - deckFrame.sin * lx + deckFrame.cos * lz;
     return { x, z, y: heightAt(x, z), heading: bedDeck.heading + turn };
   };
-  const loungers = [onDeck(-3.3, 1.3, 0.5), onDeck(-0.7, 0.3, 0.5), onDeck(1.9, -0.7, 0.5)];
+  // 17차(지시 7): 기존 셋의 자리는 그대로 두고, 같은 모델 둘을 데크 안쪽 뒷줄에 더해 다섯으로.
+  // 앞줄과 약 2.8m씩 떨어져 사이로 걸어 들어갈 수 있고, 난간과 데크의 소나무에도 닿지 않는다. 숲길(데크 밖)은 건드리지 않는다.
+  const loungers = [onDeck(-3.3, 1.3, 0.5), onDeck(-0.7, 0.3, 0.5), onDeck(1.9, -0.7, 0.5), onDeck(1.0, 2.6, 0.5), onDeck(3.6, 1.6, 0.5)];
   // 누웠을 때 하늘을 가리지 않도록, 데크의 소나무는 머리맡과 입구 쪽 모서리에 둔다.
   const deckTrunks = [onDeck(5.4, -2.4), onDeck(-5.6, -2.6), onDeck(-2.6, -3.0)];
   const railPosts: Pose[] = [];
@@ -933,7 +942,8 @@ export function createDullegilWorld(): DullegilWorld {
       radius: 3,
       // 아래 메뉴의 "나의 돌탑"으로 오면 돌탑 앞, 한 걸음 옆에 선다(머리가 돌탑을 가리지 않게).
       stand: cairnStand,
-      cheer: T.cairn.cheer,
+      cheers: T.cairn.cheers,
+      welcome: SQUIRREL_LINES.cairn,
     },
   ];
 
@@ -959,34 +969,32 @@ export function createDullegilWorld(): DullegilWorld {
     const p = pose(f, offset, mode);
     return { x: p.x, z: p.z, heading: p.heading };
   };
-  // 날다람쥐의 자리는 일반 벤치 한 곳의 옆이다(13차, 기획자 확정). 들머리에서 가장 가까운 해맞이 벤치를 골랐다.
-  // 관찰소가 어디에 있든, 공동 콘텐츠가 열려 있든 닫혀 있든 이 자리는 바뀌지 않는다.
+  // 17차(지시 8-3·8-6): 후암동불주먹의 자리는 나의 돌탑 곁이다(13차의 해맞이 벤치 옆에서 옮김).
+  // 돌탑 앞에 서는 자리(cairnStand)의 반대쪽 옆, 돌탑에서 약 1.4m. 돌탑을 가리지 않고, 돌탑을 쓰는 여행자와 마주 본다.
+  // 돌탑을 쓰는 동안에도 날아오지 않고 이 자리에서 돌탑을 바라보며 끄덕인다.
   const { squirrelSpot, squirrelView } = (() => {
-    const b = benchSun;
-    const outX = Math.sin(b.heading);
-    const outZ = Math.cos(b.heading);
-    // 벤치의 양옆 가운데 들머리 쪽. 앉으러 오는 길(벤치의 뒤)과 앉는 자리(가운데)를 막지 않는다.
-    let sideX = Math.cos(b.heading);
-    let sideZ = -Math.sin(b.heading);
-    if (sideX * (spawnPose.x - b.x) + sideZ * (spawnPose.z - b.z) < 0) {
-      sideX = -sideX;
-      sideZ = -sideZ;
-    }
-    const at = (side: number, out: number) => ({ x: b.x + sideX * side + outX * out, z: b.z + sideZ * side + outZ * out });
-    const home = at(1.5, 0.1);
-    // 점검과 캡처에 쓰는 자리: 들머리 쪽에서 벤치와 날다람쥐를 비스듬히 바라본다(둘 다 여행자의 옆으로 보인다).
-    const from = at(4.0, -1.4);
-    const toward = at(0.5, 4);
+    nearest(cairn.x, cairn.z, hit);
+    const l = Math.hypot(cairn.x - hit.cx, cairn.z - hit.cz) || 1;
+    // 돌탑에서 길 쪽(안쪽→길)과, 그에 수직인 옆 방향.
+    const nx2 = (cairn.x - hit.cx) / l;
+    const nz2 = (cairn.z - hit.cz) / l;
+    const latX = nz2;
+    const latZ = -nx2;
+    const standSide = Math.sign((cairnStand.x - cairn.x) * latX + (cairnStand.z - cairn.z) * latZ) || 1;
+    const at = (side: number, back: number) => ({ x: cairn.x - nx2 * back - latX * standSide * side, z: cairn.z - nz2 * back - latZ * standSide * side });
+    const home = at(1.4, 0.35);
+    // 점검과 캡처에 쓰는 자리(?spawn=squirrel): 길 쪽에서 돌탑과 후암동불주먹을 함께 바라본다.
+    const from = at(1.0, 2.4);
     return {
       squirrelSpot: {
         ...home,
-        // 벤치에서 비스듬히 길 쪽을 돌아본다. 길에서 걸어오는 사람에게도, 벤치에 앉은 사람에게도 얼굴이 보인다.
-        heading: Math.atan2(sideX * 0.8 - outX * 0.6, sideZ * 0.8 - outZ * 0.6),
+        // 돌탑 앞에 선 여행자 쪽을 비스듬히 바라본다.
+        heading: Math.atan2(cairnStand.x - home.x, cairnStand.z - home.z),
         rest: "sit" as const,
-        // 벤치 다리 곁과 앞에 떨어진 간식 부스러기. 가끔 다가가 주워 먹는다(배경 연출일 뿐, 모으거나 받는 것이 없다).
-        crumbs: [at(1.05, 0.55), at(1.95, 0.7), at(0.95, -0.5)],
+        // 곁에 떨어진 간식 부스러기. 가끔 다가가 주워 먹는다(배경 연출일 뿐, 모으거나 받는 것이 없다).
+        crumbs: [at(1.85, 0.75), at(2.1, -0.1), at(1.1, 0.95)],
       },
-      squirrelView: { x: from.x, z: from.z, heading: Math.atan2(toward.x - from.x, toward.z - from.z) },
+      squirrelView: { x: from.x, z: from.z, heading: Math.atan2(cairn.x - from.x, cairn.z - from.z) },
     };
   })();
 

@@ -2,16 +2,65 @@ import { create } from "zustand";
 import type { SpaceId } from "./types";
 
 /**
- * 날다람쥐, 남산의 터줏대감.
- * 남산에 오래 살아온 안내자다. 공간마다 한 마리만, 정해진 자리에 있다(도서관의 창가 책상, 둘레길의 해맞이 벤치 옆, 전망대의 정자).
+ * 후암동불주먹(17차에 정한 공식 이름). 종족은 날다람쥐, 별명은 남산의 수호자, 남산의 오래된 터줏대감이다.
+ * 공간마다 한 마리만, 정해진 자리에 있다(도서관의 창가 책상, 둘레길의 나의 돌탑 곁, 전망대의 정자 쪽 광장 모퉁이).
+ * 코드 안의 이름(squirrel)과 저장 열쇠는 예전 그대로 둔다(지시 8-6: 내부 식별자 보존).
  *
  * - 이 기기 안에서만 산다. 다른 여행자의 화면에는 보이지 않고, 함께 걷기의 서버로 아무것도 보내지 않는다.
- * - 처음 가까이 왔을 때 한 번만 다가와 말을 건다. 그 뒤로는 여행자가 먼저 말을 걸 때만 이야기한다(대화를 강요하지 않는다).
+ * - 17차: 처음 온 여행자에게만 한 번 다가와 튜토리얼을 들려준다. 마친 것은 이 기기에 저장하고(TUTORIAL_KEY),
+ *   그 뒤로는 어느 공간에서도, 다시 들어와도 먼저 다가오거나 대화창을 열지 않는다. 여행자가 곁에 가서 말을 걸 때만 이야기한다.
  * - 케이블카처럼 자리를 정해 주지 않은 공간에는 나타나지 않는다.
+ * - 대사는 기획자가 정한 상황별 대사(지시 8-5)를 그대로 쓴다. 튜토리얼과 공간 안내는 예전 안내를 이 친구의 말투로 옮긴 것이다(B197).
  */
 
-export const SQUIRREL_NAME = "날다람쥐";
-export const SQUIRREL_TITLE = "남산의 터줏대감";
+export const SQUIRREL_NAME = "후암동불주먹";
+export const SQUIRREL_TITLE = "남산의 수호자";
+/** 종족 이름. 화면 읽기 안내에서 무엇인지 알려 줄 때 쓴다. */
+export const SQUIRREL_KIND = "날다람쥐";
+
+/** 기획자가 정한 상황별 대사(17차 지시 8-5). 글자 그대로 쓴다. */
+export const SQUIRREL_LINES = {
+  first: "어이, 신참 여행자! 남산은 내가 좀 알지!",
+  again: "오, 또 왔구먼! 이제 제법 남산 사람이 다 됐네?",
+  forest: "오호! 이런 걸 발견하다니 눈썰미가 좋은데?",
+  cairn: "좋아, 그 소원 내가 옆에서 지켜봐 줄게!",
+  litter: "잠깐! 쓰레기는 주머니에 넣어! 남산은 내가 지킨다!",
+  smoking: "여기서 담배라니! 숲속 친구들도 생각해 줘!",
+  feedback: "뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!",
+  bye: "또 와! 남산 지키는 건 내가 맡고 있을 테니까!",
+  /** 대표 대사(지시 8-1). */
+  fist: "내 밤주먹 맛 좀 볼래? 가만두지 않을 거야!",
+} as const;
+
+/** 튜토리얼을 마쳤는지 이 기기에 적어 두는 곳. 서버로 보내지 않는다. */
+const TUTORIAL_KEY = "sanneomeosan:v1:squirrel";
+
+let tutorialDone: boolean | null = null;
+
+/** 이 기기에서 튜토리얼을 마쳤는지. */
+export function isTutorialDone(): boolean {
+  if (tutorialDone === null) {
+    try {
+      tutorialDone = JSON.parse(window.localStorage.getItem(TUTORIAL_KEY) ?? "{}").tutorial === true;
+    } catch {
+      tutorialDone = false;
+    }
+  }
+  return tutorialDone;
+}
+
+/** 튜토리얼을 마쳤다고 적는다. 대화창을 닫는 순간(마지막까지 보지 않고 닫아도) 마친 것으로 본다. */
+export function markTutorialDone(): void {
+  tutorialDone = true;
+  try {
+    window.localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ tutorial: true, at: new Date().toISOString() }));
+  } catch {
+    // 저장소를 쓸 수 없는 브라우저: 이번 방문 동안만 기억한다.
+  }
+}
+
+/** 대화창 안에서 보이는 것: 고르는 메뉴, 이야기, 의견 쓰기. */
+export type TalkView = "menu" | "talk" | "feedback";
 
 interface SquirrelState {
   /** 지금 이 공간에 나와 있는 날다람쥐의 수. 언제나 0 또는 1이다. */
@@ -19,19 +68,22 @@ interface SquirrelState {
   spaceId: SpaceId | null;
   /** 대화 창이 열려 있는지. */
   open: boolean;
+  view: TalkView;
+  /** 지금 이야기가 튜토리얼인지(닫으면 마친 것으로 적는다). */
+  tutorial: boolean;
   lines: string[];
   index: number;
-  /** 여행자가 날다람쥐를 부를 수 있는 거리에 있는지. */
+  /** 여행자가 말을 걸 수 있는 거리에 있는지. */
   near: boolean;
-  /** 여행자가 날다람쥐를 불렀다. 멀리 있으면 날아와서, 곁에 있으면 그 자리에서 이야기한다. */
+  /** 여행자가 말을 걸었다. 곁에 있으면 그 자리에서 이야기한다. */
   called: boolean;
   /**
-   * 곁에 머무는 자리(16차). 여행자가 돌탑을 쓰는 동안(돌탑 창이 떠 있는 동안) 날다람쥐가 와서 지켜보는 곳이다.
-   * x, z 는 설 자리, lookX, lookZ 는 바라볼 곳(돌탑). null 이 되면 제자리로 돌아간다.
+   * 돌탑을 쓰는 동안(돌탑 창이 떠 있는 동안) 곁에서 지켜본다(16차). 17차부터는 돌탑 곁이 제자리라 날아오지 않고
+   * 그 자리에서 돌탑을 바라본다. lookX, lookZ 는 바라볼 곳(돌탑). null 이면 쉬던 모습으로 돌아간다.
    */
   attend: { x: number; z: number; lookX: number; lookZ: number } | null;
   /**
-   * 곁에서 건네는 짧은 한마디(돌탑에 돌을 올릴 때). 대화 창을 띄우지 않고 날다람쥐 머리 위의 작은 말풍선으로만 보인다.
+   * 곁에서 건네는 짧은 한마디(돌탑에 돌을 올릴 때, 작별할 때). 대화 창을 띄우지 않고 머리 위의 작은 말풍선으로만 보인다.
    * key 가 바뀔 때마다 새로 반응한다. 말풍선이 사라질 즈음이나 돌탑을 떠날 때 비워, 다음 화면에 남지 않게 한다.
    */
   cheer: { key: number; text: string } | null;
@@ -43,6 +95,8 @@ export const useSquirrel = create<SquirrelState>(() => ({
   count: 0,
   spaceId: null,
   open: false,
+  view: "menu",
+  tutorial: false,
   lines: [],
   index: 0,
   near: false,
@@ -57,7 +111,7 @@ let cheerTimer: ReturnType<typeof setTimeout> | null = null;
 /** 말풍선이 떠 있는 시간(초). 날다람쥐의 그림과 화면 읽기 안내가 같은 값을 쓴다. */
 export const BUBBLE_SECONDS = 3.6;
 
-/** 날다람쥐가 곁에서 한마디 건넨다. 평가하거나 점수를 주는 것이 아니라, 옆에서 지켜보고 응원하는 것이다. */
+/** 곁에서 한마디 건넨다. 평가하거나 점수를 주는 것이 아니라, 옆에서 지켜보고 응원하는 것이다. */
 export function cheerSquirrel(text: string): void {
   cheerKey += 1;
   const key = cheerKey;
@@ -68,29 +122,47 @@ export function cheerSquirrel(text: string): void {
   }, (BUBBLE_SECONDS + 0.4) * 1000);
 }
 
-/** 날다람쥐에게 곁에 와 있어 달라고 하거나(spot), 이제 돌아가도 된다고 한다(null). 돌아갈 때는 남은 한마디도 지운다. */
+let lastPick = -1;
+/**
+ * 17차(지시 9): 돌을 올릴 때마다 대사 풀에서 하나를 고른다. 바로 앞의 대사는 다시 고르지 않는다.
+ * 무작위라 같은 순서를 반복하지 않지만, 두 번 연달아 같은 말은 하지 않는다.
+ */
+export function pickLine(pool: readonly string[], random: () => number = Math.random): string {
+  if (pool.length === 0) return "";
+  if (pool.length === 1) return pool[0];
+  let i = Math.floor(random() * (pool.length - 1));
+  if (i >= lastPick && lastPick >= 0) i += 1;
+  i = Math.min(pool.length - 1, i);
+  lastPick = i;
+  return pool[i];
+}
+
+/** 곁에서 지켜봐 달라고 하거나(spot), 이제 쉬어도 된다고 한다(null). 그만둘 때는 남은 한마디도 지운다. */
 export function attendSquirrel(spot: { x: number; z: number; lookX: number; lookZ: number } | null): void {
   if (spot) useSquirrel.setState({ attend: spot });
   else useSquirrel.setState({ attend: null, cheer: null });
 }
 
-/** 날다람쥐를 부른다. 실제로 말을 여는 일은 날다람쥐(Squirrel)가 한다. */
+/** 말을 건다. 실제로 대화를 여는 일은 날다람쥐(Squirrel)가 한다. */
 export function callSquirrel(): void {
   useSquirrel.setState({ called: true, near: false });
 }
 
-/** 이번 방문에서 이미 먼저 말을 건 공간. 한 공간에서 두 번 다가가지 않는다. */
-const greeted = new Set<string>();
 let toldDonkatsu = false;
+/** 이번 방문에서 이미 튜토리얼로 다가간 적이 있는지(다른 공간으로 옮겨도 다시 다가가지 않는다). */
+let approachedOnce = false;
 
-export function hasGreeted(spaceId: SpaceId): boolean {
-  return greeted.has(spaceId) || stayHome();
+/**
+ * 먼저 다가가 말을 걸 일이 이미 끝났는지. 17차: 공간마다가 아니라, 이 기기에서 튜토리얼을 한 번 마쳤으면 어디서든 끝이다.
+ */
+export function hasGreeted(): boolean {
+  return isTutorialDone() || approachedOnce || stayHome();
 }
 
 let homeOnly: boolean | null = null;
 /**
  * 점검용: 주소에 ?squirrel=home 을 붙이면 날다람쥐가 먼저 다가오지 않고 제자리에만 있는다.
- * 다른 것을 찍거나 점검할 때 대화 창이 끼어들지 않게 하기 위함이다. 부르면 여전히 온다.
+ * 다른 것을 찍거나 점검할 때 대화 창이 끼어들지 않게 하기 위함이다. 말을 걸면 여전히 이야기한다.
  */
 function stayHome(): boolean {
   if (homeOnly === null) {
@@ -103,23 +175,35 @@ function stayHome(): boolean {
   return homeOnly;
 }
 
+/**
+ * 공간 안내(말 걸기). 16차까지의 안내 내용을 후암동불주먹의 말투로 옮겼다(B197).
+ * 튜토리얼은 처음 만난 공간의 안내 앞에 첫 인사를, 뒤에 기본 이용 방법을 붙인다.
+ */
 const GUIDE: Partial<Record<SpaceId, string[]>> = {
   dullegil: [
-    "어서 와요. 나는 남산에 오래 산 날다람쥐예요.",
-    "길을 따라 조금 걸으면 숲의 침대가 있어요. 누워서 하늘을 올려다보기 좋아요.",
-    "어디로 갈지 모르겠으면 화면 아래의 버튼을 눌러 보세요. 그 자리로 바로 데려다줘요.",
+    "길을 따라 조금 걸으면 숲의 침대가 있어. 누워서 하늘을 올려다보기 딱 좋지.",
+    "나는 주로 나의 돌탑 곁에 있어. 소원을 적고 돌을 올리면 옆에서 지켜봐 줄게.",
   ],
   library: [
-    "…아, 햇볕이 좋아서 깜빡 졸았어요.",
-    "창가 자리에 앉으면 책을 읽거나, 시간을 정해 집중할 수 있어요.",
-    "마음에 남은 문장은 책갈피로 남겨 두세요. 날짜와 함께 간직돼요.",
+    "…아, 햇볕이 좋아서 깜빡 졸았네.",
+    "빈 의자에 앉으면 책을 읽거나, 몰입하기를 눌러 각자 할 일에 몰입할 수 있어.",
+    "마음에 남은 문장은 책갈피로 남겨 둬. 날짜와 함께 간직돼.",
   ],
   summit: [
-    "서울의 밤을 보러 왔군요.",
-    "난간에 서면 야경을 볼 수 있고, 하트 앞에서는 자물쇠를 걸 수 있어요.",
-    "남산 너머의 서울이 궁금해지면 ‘장소 이동’에서 찾아보세요.",
+    "서울의 밤을 보러 왔구먼.",
+    "난간에 서면 야경을 볼 수 있고, 하트 앞에서는 자물쇠를 걸 수 있어.",
+    "남산 너머의 서울이 궁금해지면 ‘장소 이동’에서 찾아봐.",
   ],
 };
+
+/** 튜토리얼의 기본 이용 방법(처음 한 번). 예전 둘레길 안내의 "화면 아래 버튼" 문장을 옮겼다. */
+const BASICS = [
+  "어디로 갈지 모르겠으면 화면 아래의 버튼을 눌러 봐. 그 자리로 바로 데려다줄 거야.",
+  "다른 곳이 궁금하면 오른쪽 위의 ‘장소 이동’을 눌러. 나한테 할 말이 생기면 언제든 곁에 와서 말을 걸고.",
+];
+
+/** 숲을 지키는 이야기(말 걸기 안의 한 갈래). 기획자가 정한 대사만 쓴다. 여행자의 행동을 살피고 하는 말이 아니다. */
+const GUARDIAN = [SQUIRREL_LINES.litter, SQUIRREL_LINES.smoking, SQUIRREL_LINES.fist];
 
 export interface SquirrelContext {
   /** 남산의 네 공간을 모두 다녀왔는지. */
@@ -128,23 +212,56 @@ export interface SquirrelContext {
   wearingDonkatsu: boolean;
 }
 
+let lastSpace: SpaceId | null = null;
+let lastContext: SquirrelContext = { visitedAll: false, wearingDonkatsu: false };
+
 /**
- * 대화를 연다. 처음 만났을 때는 인사부터, 다시 말을 걸었을 때는 안내만 들려준다.
- * 네 공간을 모두 다녀온 뒤에는 새로 쓸 수 있게 된 장식을 한 번 알려 준다.
+ * 대화를 연다. 17차: 처음 온 여행자(튜토리얼을 마치지 않음)에게는 첫 인사와 이 공간의 안내, 기본 이용 방법을 들려준다.
+ * 튜토리얼을 마친 여행자가 말을 걸면 재방문 인사와 함께 메뉴(말 걸기, 의견 전달하기)를 보여 준다.
  */
 export function openSquirrelTalk(spaceId: SpaceId, context: SquirrelContext): void {
   const guide = GUIDE[spaceId] ?? [];
   if (guide.length === 0) return;
-  const first = !greeted.has(spaceId);
-  greeted.add(spaceId);
-  const lines = first ? [...guide] : guide.slice(1);
-  if (context.visitedAll && !context.wearingDonkatsu && !toldDonkatsu) {
-    toldDonkatsu = true;
-    lines.splice(first ? 1 : 0, 0, "남산의 네 곳을 모두 다녀왔네요. ‘나의 여행자’에서 남산 왕돈까스를 머리에 올려 볼 수 있어요.");
+  lastSpace = spaceId;
+  lastContext = context;
+  approachedOnce = true;
+  if (!isTutorialDone()) {
+    useSquirrel.setState({ open: true, view: "talk", tutorial: true, lines: [SQUIRREL_LINES.first, ...guide, ...BASICS], index: 0, near: false, called: false });
+    return;
   }
-  useSquirrel.setState({ open: true, lines, index: 0, near: false, called: false });
+  useSquirrel.setState({ open: true, view: "menu", tutorial: false, lines: [SQUIRREL_LINES.again], index: 0, near: false, called: false });
 }
 
+/** 메뉴의 "말 걸기": 이 공간의 안내와, 네 곳을 다 다녀왔으면 새 장식 소식을 한 번. */
+export function talkGuide(): void {
+  const lines = [...(lastSpace ? (GUIDE[lastSpace] ?? []) : [])];
+  if (lastContext.visitedAll && !lastContext.wearingDonkatsu && !toldDonkatsu) {
+    toldDonkatsu = true;
+    lines.unshift("남산의 네 곳을 모두 다녀왔구먼. ‘나의 여행자’에서 남산 왕돈까스를 머리에 올려 볼 수 있어.");
+  }
+  useSquirrel.setState({ view: "talk", lines, index: 0 });
+}
+
+/** 말 걸기 안의 "숲을 지키는 이야기". */
+export function talkGuardian(): void {
+  useSquirrel.setState({ view: "talk", lines: [...GUARDIAN], index: 0 });
+}
+
+/** 메뉴로 돌아간다. */
+export function talkMenu(): void {
+  useSquirrel.setState({ view: "menu", lines: [SQUIRREL_LINES.again], index: 0 });
+}
+
+/** 메뉴의 "의견 전달하기". */
+export function talkFeedback(): void {
+  useSquirrel.setState({ view: "feedback" });
+}
+
+/** 대화를 닫는다. 튜토리얼이었으면 마친 것으로 적는다. 작별 인사는 머리 위의 작은 말풍선으로 남긴다. */
 export function closeSquirrelTalk(): void {
-  if (useSquirrel.getState().open) useSquirrel.setState({ open: false });
+  const state = useSquirrel.getState();
+  if (!state.open) return;
+  if (state.tutorial) markTutorialDone();
+  useSquirrel.setState({ open: false, tutorial: false, view: "menu" });
+  cheerSquirrel(SQUIRREL_LINES.bye);
 }

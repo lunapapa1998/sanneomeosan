@@ -45,12 +45,15 @@ interface CablecarState {
   /** 방문자가 타고 있는지(빈 차로 건너오는 경우가 있다). */
   withRider: boolean;
   fast: boolean;
+  /** 17차(지시 11-2): 이동 연출 건너뛰기. 순간이동하지 않고, 몇 초 만에 빠르게 건너가 도착한다. */
+  skip: boolean;
   view: RideView;
   /** 도착 뒤 "내리기"를 눌렀는지. */
   exitRequested: boolean;
 
   setSeason: (season: Season) => void;
   setFast: (fast: boolean) => void;
+  setSkip: (skip: boolean) => void;
   setView: (view: RideView) => void;
   requestExit: () => void;
   /** 장면의 탑승 진행 코드가 단계를 넘길 때 쓴다. */
@@ -85,6 +88,7 @@ export const useCablecar = create<CablecarState>((set, get) => ({
   stage: "depart",
   withRider: false,
   fast: false,
+  skip: false,
   view: "outside",
   exitRequested: false,
 
@@ -95,6 +99,7 @@ export const useCablecar = create<CablecarState>((set, get) => ({
     useGame.getState().setEnvironment(SEASON_ENV[season]);
   },
   setFast: (fast) => set({ fast }),
+  setSkip: (skip) => set({ skip }),
   setView: (view) => set({ view }),
   requestExit: () => {
     if (get().phase === "arrived") set({ exitRequested: true });
@@ -109,6 +114,6 @@ export const useCablecar = create<CablecarState>((set, get) => ({
     rideLive.cooldown = 0;
     rideLive.away = 0;
     rideLive.speed = 0;
-    set({ phase: "docked", station: INITIAL_STATION, stage: "depart", withRider: false, fast: false, view: "outside", exitRequested: false });
+    set({ phase: "docked", station: INITIAL_STATION, stage: "depart", withRider: false, fast: false, skip: false, view: "outside", exitRequested: false });
   },
 }));

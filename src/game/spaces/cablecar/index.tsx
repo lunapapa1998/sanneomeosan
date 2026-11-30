@@ -17,7 +17,8 @@ import { DEFAULT_SEASON, SEASON_ENV } from "./seasons";
 import { useCablecar } from "./state";
 import { Stations } from "./Stations";
 import { Weather } from "./Weather";
-import { createCablecarWorld, LOWER_Y, type CablecarWorld } from "./world";
+import { MemoryRail } from "./MemoryRail";
+import { createCablecarWorld, UPPER_Y, type CablecarWorld } from "./world";
 import "./styles.css";
 
 /**
@@ -46,7 +47,9 @@ function CablecarScene({ world }: { world: CablecarWorld }) {
       <Stations world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} />
       <Cabins world={world} wheelLower={wheelLower} wheelUpper={wheelUpper} reducedMotion={reducedMotion} />
       <Weather reducedMotion={reducedMotion} />
-      {sharedContentOn() && <Postbox x={world.postbox.x} y={LOWER_Y} z={world.postbox.z} heading={world.postbox.heading} />}
+      {/* 17차: 사진 우체통은 산 위 승강장으로 옮겼다(내린 뒤에 쓰는 곳). 그 곁의 서쪽 난간에 여행자들의 사진이 걸린다. */}
+      {sharedContentOn() && <Postbox x={world.postbox.x} y={UPPER_Y} z={world.postbox.z} heading={world.postbox.heading} />}
+      {sharedContentOn() && <MemoryRail />}
     </group>
   );
 }

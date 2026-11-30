@@ -207,13 +207,15 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       return false;
     };
 
-    // 16차: 돌탑을 쓰는 동안 곁에 머문다(attend). 이야기 중이 아니면 하던 일을 멈추고 그 자리로 한 번 날아간다.
+    // 16차: 돌탑을 쓰는 동안 곁에 머문다(attend). 17차: 돌탑 곁이 제자리라 날아가지 않고, 그 자리에서 돌탑을 바라본다.
+    // 제자리가 돌탑과 먼 공간(정해 둔 곳이 없음)에서만 예전처럼 한 번 날아간다.
     const attend = talk.attend;
     const cheer = talk.cheer;
+    const flyingNow = me.mode === "approach" || me.mode === "return" || me.mode === "cheerGo";
     if (cheer && cheer.key !== me.cheerKey) {
       me.cheerKey = cheer.key;
-      if (me.mode === "cheer") {
-        // 이미 곁에 있다: 고개를 끄덕이고 말풍선을 다시 띄운다. 빠르게 여러 번 올려도 말풍선은 하나이고,
+      if (!flyingNow) {
+        // 곁에 있다(쉬는 중, 이야기 중, 지켜보는 중): 고개를 끄덕이고 말풍선을 띄운다. 빠르게 여러 번 올려도 말풍선은 하나이고,
         // 떠 있는 동안이면 처음부터 다시 나타나지 않고 이어서 보인다(깜박이거나 겹치지 않게).
         me.bubbleFor = me.bubbleFor < BUBBLE_FOR ? Math.min(me.bubbleFor, 0.25) : 0;
         me.nodFor = 0;
@@ -222,10 +224,16 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
         me.pending = true;
       }
     }
-    if (attend && me.mode !== "talk" && me.mode !== "approach" && me.mode !== "cheerGo" && me.mode !== "cheer") {
-      const far = Math.hypot(attend.x - me.x, attend.z - me.z);
-      me.mode = far > 0.4 ? "cheerGo" : "cheer";
-      me.span = Math.max(0.5, far);
+    if (attend && me.mode === "home") {
+      const far = Math.hypot(attend.lookX - home.x, attend.lookZ - home.z) > 6;
+      if (far) {
+        me.mode = "cheerGo";
+        me.span = Math.max(0.5, Math.hypot(attend.x - me.x, attend.z - me.z));
+      } else {
+        // 하던 작은 움직임(부스러기 줍기)을 멈추고 그 자리에서 돌탑 쪽으로 몸을 돌린다.
+        me.mode = "cheer";
+        me.nibble = 0;
+      }
     }
 
     if (me.mode === "cheerGo") {
@@ -241,14 +249,27 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
         me.pending = false;
       }
     } else if (me.mode === "cheer") {
-      // 돌탑을 바라보며 곁에서 지켜본다. 돌을 올리면 고개를 끄덕인다. 돌탑을 떠나면(창이 사라지면) 제자리로 돌아간다.
-      me.y = runtime.heightAt(me.x, me.z);
+      // 돌탑을 바라보며 곁에서 지켜본다. 돌을 올리면 고개를 끄덕인다. 돌탑을 떠나면(창이 사라지면) 쉬던 모습으로 돌아간다.
+      me.y = home.y !== undefined && Math.hypot(home.x - me.x, home.z - me.z) < 0.3 ? homeY : runtime.heightAt(me.x, me.z);
       if (attend) me.heading += wrapAngle(Math.atan2(attend.lookX - me.x, attend.lookZ - me.z) - me.heading) * damp(8, dt);
       me.bubbleFor += dt;
       me.nodFor += dt;
-      if (!attend || toMe > LEAVE || game.phase !== "playing") {
-        me.mode = "return";
-        me.span = Math.max(0.5, Math.hypot(home.x - me.x, home.z - me.z));
+      // 17차: 돌탑 곁(제자리)에서 지켜보는 중에도 말을 걸 수 있고, 처음 만난 여행자에게는 튜토리얼을 들려준다.
+      if (talk.called || (free && !hasGreeted() && me.age > 2.5 && toMe < (home.range ?? NOTICE))) {
+        me.mode = "talk";
+        if (talk.called) useSquirrel.setState({ called: false });
+        openSquirrelTalk(spaceId, context());
+      } else if (!attend || toMe > LEAVE || game.phase !== "playing") {
+        const away = Math.hypot(home.x - me.x, home.z - me.z);
+        if (away > 1.2) {
+          me.mode = "return";
+          me.span = Math.max(0.5, away);
+        } else {
+          // 제자리 곁이다: 날지 않고 종종걸음으로 제자리에 돌아가 쉰다.
+          me.mode = "home";
+          me.idle = "back";
+          me.idleFor = 0;
+        }
         me.bubbleFor = BUBBLE_FOR;
       }
     } else if (me.mode === "home") {
@@ -321,9 +342,11 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
         }
       }
       me.nibble = lerp(me.nibble, nibbling ? 1 : 0, damp(7, dt));
-      const firstMeeting = free && !hasGreeted(spaceId) && me.age > 2.5 && toHome < (home.range ?? NOTICE);
+      // 17차: 먼저 다가가는 것은 이 기기에서 처음 만날 때(튜토리얼) 한 번뿐이다.
+      const firstMeeting = free && !hasGreeted() && me.age > 2.5 && toHome < (home.range ?? NOTICE);
       if (talk.called || firstMeeting) {
-        if (toHome <= STOP + 1.2) {
+        // 말을 건 여행자는 곁에 와 있다(말을 걸 수 있는 거리). 그 자리에서 이야기한다(날아가지 않는다).
+        if (Math.min(toHome, toMe) <= Math.max(STOP + 1.2, home.callRange ?? REACH)) {
           // 이미 곁에 있다. 제자리에서 깨어나 이야기한다.
           me.mode = "talk";
           openSquirrelTalk(spaceId, context());
@@ -367,11 +390,16 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       }
     }
     if (me.mode !== "home") me.nibble = lerp(me.nibble, 0, damp(9, dt));
+    if (me.mode !== "cheer") {
+      me.bubbleFor += dt;
+      me.nodFor += dt;
+    }
 
     // 부를 수 있는 거리에 있을 때에만 "이야기하기" 버튼이 뜬다. 값이 바뀔 때에만 알린다.
     // 자동 점검에서만: 날다람쥐가 지금 어디에서 무엇을 하는지(돌탑 곁에 왔다가 돌아가는지 확인한다).
     if (navigator.webdriver) (window as unknown as { __squirrelAt?: object }).__squirrelAt = { x: me.x, z: me.z, mode: me.mode };
-    const near = free && !talk.open && !talk.called && me.mode === "home" && hasGreeted(spaceId) && toHome < (home.callRange ?? REACH);
+    // 17차: 말을 걸 수 있는 거리는 날다람쥐가 지금 있는 곳에서 잰다(걸어서 닿을 수 있는 곳에만 둔다).
+    const near = free && !talk.open && !talk.called && (me.mode === "home" || me.mode === "cheer") && hasGreeted() && toMe < (home.callRange ?? REACH);
     if (near !== me.near) {
       me.near = near;
       useSquirrel.setState({ near });
@@ -389,7 +417,7 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       const lying = Math.max(1 - me.awake, me.glide);
       // 주워 먹을 때는 몸을 앞으로 숙이고 고개를 잘게 까딱인다.
       // 한마디 건넬 때는 처음 1.4초 동안 고개를 두어 번 끄덕인다.
-      const nod = me.mode === "cheer" && me.nodFor < NOD_FOR ? Math.max(0, Math.sin(me.nodFor * 9)) * 0.28 : 0;
+      const nod = !flying && me.nodFor < NOD_FOR ? Math.max(0, Math.sin(me.nodFor * 9)) * 0.28 : 0;
       const bow = Math.max(me.nibble * (0.78 + Math.sin(t * 13) * 0.07), nod);
       body.current.rotation.x = Math.max(lying * 1.32, bow);
       body.current.position.y = lerp(0, 0.1, lying);
@@ -400,8 +428,8 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     if (eyes.current) eyes.current.scale.y = lerp(0.12, 1, me.awake);
     if (tail.current) tail.current.rotation.x = lerp(-0.9, 0.5, me.glide) + Math.sin(t * 2) * 0.05;
     if (bubble.current) {
-      // 말풍선은 곁에 자리 잡은 뒤에 뜨고, 잠시 뒤 스르르 사라진다.
-      const shown = me.mode === "cheer" && me.bubbleFor < BUBBLE_FOR;
+      // 말풍선은 자리 잡은 뒤에 뜨고(나는 동안에는 뜨지 않는다), 잠시 뒤 스르르 사라진다.
+      const shown = !flying && me.bubbleFor < BUBBLE_FOR;
       const fade = shown ? Math.min(1, me.bubbleFor / 0.25, (BUBBLE_FOR - me.bubbleFor) / 0.5) : 0;
       bubble.current.visible = fade > 0.01;
       (bubble.current.material as THREE.SpriteMaterial).opacity = Math.max(0, fade);

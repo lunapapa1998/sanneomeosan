@@ -187,7 +187,7 @@ export function Journey() {
             </dd>
           </div>
           <div>
-            <dt>집중하기</dt>
+            <dt>몰입하기</dt>
             <dd>
               {j.studies.length}번, {formatMinutes(study)}
             </dd>

@@ -28,7 +28,7 @@ export interface BookmarkDraft {
   memo: string;
 }
 
-/** 창가 자리에서 하는 두 가지 일. 책 읽기는 쉬며 감상하는 일, 집중하기는 공부와 업무를 위한 타이머다. */
+/** 의자에서 하는 두 가지 일. 책 읽기는 쉬며 감상하는 일, 몰입하기(focus)는 공부와 업무를 위한 타이머다. */
 export type SeatMode = "read" | "focus";
 /** 책 읽기 안의 화면: 쉬는 중 / 문장 남기기 / 내 책갈피. */
 export type ReadView = "rest" | "write" | "mine";
@@ -97,8 +97,8 @@ export function finishStudy(reason: "button" | "leave" | "unload"): void {
   const seconds = timer.stop();
   if (seconds >= MIN_RECORD_SECONDS) {
     record(seconds, planned);
-    if (reason === "leave") notify(`도서관을 나서며 ${formatSpan(seconds)} 집중한 시간을 기록했어요.`, true);
-    else if (reason === "button") notify(`${formatSpan(seconds)} 집중한 시간을 기록했어요.`);
+    if (reason === "leave") notify(`도서관을 나서며 ${formatSpan(seconds)} 몰입한 시간을 기록했어요.`, true);
+    else if (reason === "button") notify(`${formatSpan(seconds)} 몰입한 시간을 기록했어요.`);
   } else if (reason === "button") {
     notify(`${MIN_RECORD_SECONDS}초가 안 되는 시간은 기록하지 않았어요.`);
   }
@@ -109,7 +109,7 @@ export function pauseForAway(): void {
   const timer = studyTimer.getState();
   if (timer.status !== "running") return;
   timer.pause();
-  notify("자리에서 일어나 타이머를 잠시 멈췄어요. 다시 앉으면 이어서 할 수 있어요.", true);
+  notify("자리에서 일어나 몰입을 잠시 쉬어요. 다시 앉으면 이어서 할 수 있어요.", true);
 }
 
 // ---------- 화면 켜 두기 ----------

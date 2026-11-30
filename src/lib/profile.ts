@@ -43,7 +43,29 @@ export const DEFAULT_PROFILE: Profile = {
 };
 
 const KEY = "sanneomeosan:v1:profile";
-export const NICKNAME_MAX = 10;
+/** 17차: 새로 적는 이름은 8자까지. */
+export const NICKNAME_MAX = 8;
+/**
+ * 예전 판(16차까지)은 10자까지 받았다. 이미 저장된 9~10자 이름은 지우거나 자르지 않고 그대로 읽는다(17차 2-2).
+ * 이름을 고치기 시작하면 8자 안으로 줄여야 저장된다(acceptNickname).
+ */
+export const NICKNAME_STORED_MAX = 10;
+
+/** 글자 수(한글 한 음절이 한 글자). */
+export function nicknameLength(name: string): number {
+  return Array.from(name).length;
+}
+
+/**
+ * 입력한 이름을 받아들일지. 8자 이하면 받는다. 8자를 넘으면, 예전 이름을 줄이는 중(전보다 짧아짐)일 때만 받고
+ * 새로 늘리는 것은 받지 않는다(이전 값을 그대로 둔다). 저장 단계(updateProfile, enter)도 이 함수를 거친다.
+ */
+export function acceptNickname(next: string, prev: string): string {
+  if (nicknameLength(next) <= NICKNAME_MAX) return next;
+  if (next === prev) return prev;
+  if (nicknameLength(next) < nicknameLength(prev)) return next;
+  return prev;
+}
 export const CAIRN_MAX = 9;
 // 16차: 소원을 여러 줄로 편히 적도록 늘렸다(예전 40자 이하의 소원은 그대로 읽힌다).
 export const WISH_MAX = 200;
@@ -52,7 +74,7 @@ function sanitize(raw: unknown): Profile {
   const p = { ...DEFAULT_PROFILE };
   if (!raw || typeof raw !== "object") return p;
   const r = raw as Record<string, unknown>;
-  if (typeof r.nickname === "string") p.nickname = r.nickname.slice(0, NICKNAME_MAX);
+  if (typeof r.nickname === "string") p.nickname = Array.from(r.nickname).slice(0, NICKNAME_STORED_MAX).join("");
   // 예전 판의 옷 색(쑥빛 등)은 더 쓰지 않는다. 모르는 값이면 기본 화이트로 둔다.
   if (typeof r.outfit === "string" && OUTFITS.some((c) => c.id === r.outfit)) p.outfit = r.outfit as OutfitId;
   if (typeof r.hat === "string" && HATS.some((h) => h.id === r.hat)) p.hat = r.hat as HatId;

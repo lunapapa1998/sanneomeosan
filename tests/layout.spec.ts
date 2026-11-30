@@ -23,7 +23,7 @@ async function expectApart(a: Locator, b: Locator, what: string) {
 
 const bar = (page: Page) => page.getByRole("navigation", { name: "행동 메뉴" });
 
-test("도서관: 펼친 책 읽기·집중하기 창이 일어나기 버튼과 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {
+test("도서관: 펼친 책 읽기·몰입하기 창이 일어나기 버튼과 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {
   await openSpace(page, "library", "&squirrel=home");
   await bar(page).getByRole("button", { name: "책 읽기", exact: true }).click();
   const panel = page.locator(".activity-panel");
@@ -34,10 +34,10 @@ test("도서관: 펼친 책 읽기·집중하기 창이 일어나기 버튼과 �
   await expectApart(panel, stand, "책 읽기 창과 일어나기");
   await expectApart(panel, bar(page), "책 읽기 창과 아래 메뉴");
 
-  await panel.getByRole("button", { name: "집중하기로 바꾸기" }).click();
-  await expect(panel).toContainText("집중할 시간");
-  await expectApart(panel, stand, "집중하기 창과 일어나기");
-  await expectApart(panel, bar(page), "집중하기 창과 아래 메뉴");
+  await panel.getByRole("button", { name: "몰입하기로 바꾸기" }).click();
+  await expect(panel).toContainText("몰입할 시간");
+  await expectApart(panel, stand, "몰입하기 창과 일어나기");
+  await expectApart(panel, bar(page), "몰입하기 창과 아래 메뉴");
 });
 
 test("둘레길: 명상 설정창(숲에 머물기)이 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {

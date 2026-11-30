@@ -11,7 +11,7 @@ import { DURATIONS, finishStudy, formatSpan, studyTimer, useStudyUi, type Bookma
 /**
  * 창가 자리의 작은 화면. 서로 다른 두 가지 일을 따로 보여 준다.
  * - 책 읽기: 쉬며 감상하는 시간. 창밖 풍경이 주인공이고, 마음에 남은 문장을 책갈피로 남긴다. 타이머가 없다.
- * - 집중하기: 공부와 업무를 위한 타이머. 시간 고르기와 시계, 기록만 둔다.
+ * - 몰입하기(16차까지 집중하기): 공부와 업무를 위한 타이머. 시간 고르기와 시계, 기록만 둔다.
  * 3D의 창가 자리와 "글로 둘러보기"가 같은 화면을 쓴다. 풍경을 가리지 않도록 통째로 접어 둘 수 있다.
  */
 
@@ -39,7 +39,7 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
   // 가운데 버튼은 상태가 바뀌어도 같은 자리에 남는다. 키보드 초점이 버튼과 함께 사라지지 않게 하기 위함이다.
   const main =
     status === "idle"
-      ? "시작하기"
+      ? "몰입 시작"
       : status === "running"
         ? "잠시 멈추기"
         : status === "paused"
@@ -62,15 +62,15 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
 
   let line: string;
   if (status === "done") line = planned !== null ? `${formatSpan(planned)}을 채웠어요.` : "";
-  else if (status === "paused") line = "잠시 멈췄어요.";
-  else if (planned !== null) line = `${formatSpan(planned)} 동안 집중해요.`;
+  else if (status === "paused") line = "잠시 쉬는 중";
+  else if (planned !== null) line = `${formatSpan(planned)} 동안 몰입해요.`;
   else line = "시간을 정하지 않고 재고 있어요.";
 
   return (
     <>
       {idle ? (
         <fieldset className="library-fieldset">
-          <legend>집중할 시간</legend>
+          <legend>몰입할 시간</legend>
           <div className="choice-row">
             {DURATIONS.map((d) => (
               <button
@@ -87,7 +87,7 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
         </fieldset>
       ) : (
         <div className="library-clock">
-          <span className="library-clock-label">{planned !== null ? "남은 시간" : "집중한 시간"}</span>
+          <span className="library-clock-label">{planned !== null ? "남은 시간" : "몰입한 시간"}</span>
           <span className="clock" role="timer">
             {formatClock(shown)}
           </span>
@@ -100,7 +100,7 @@ function TimerPane({ status, planned, seconds }: { status: TimerStatus; planned:
         </button>
         {!idle && (
           <button type="button" className="button-quiet is-small" onClick={onSecond}>
-            {status === "done" ? "시간 다시 고르기" : "마치기"}
+            {status === "done" ? "시간 다시 고르기" : "몰입 종료"}
           </button>
         )}
       </div>
@@ -219,7 +219,7 @@ function BookmarkPane() {
   );
 }
 
-/** 집중 기록: 날짜와 시간을 그대로 보여 준다. */
+/** 몰입 기록: 날짜와 시간을 그대로 보여 준다(16차까지의 기록과 같은 저장소). */
 function StudyLogs() {
   const studies = useJournal((s) => s.studies);
   const [all, setAll] = useState(false);
@@ -227,7 +227,7 @@ function StudyLogs() {
   const today = studies.reduce((sum, s) => sum + (isToday(s.at) ? s.seconds : 0), 0);
   const shown = all ? studies : studies.slice(0, SHORT_LIST);
 
-  if (studies.length === 0) return <p className="note">아직 집중 기록이 없어요. 타이머를 시작하고 마치면 여기에 쌓입니다.</p>;
+  if (studies.length === 0) return <p className="note">아직 몰입 기록이 없어요. 몰입을 시작하고 종료하면 여기에 쌓입니다.</p>;
   return (
     <>
       <p className="library-total">
@@ -246,7 +246,7 @@ function StudyLogs() {
       </ul>
       {studies.length > SHORT_LIST && (
         <button type="button" className="link-button library-more" onClick={() => setAll(!all)} aria-expanded={all}>
-          {all ? "최근 기록만 보기" : `집중 기록 모두 보기 (${studies.length}번)`}
+          {all ? "최근 기록만 보기" : `몰입 기록 모두 보기 (${studies.length}번)`}
         </button>
       )}
     </>
@@ -384,7 +384,7 @@ function ReadPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: bo
   );
 }
 
-/** 집중하기: 시간 고르기와 시계가 전부다. 기록은 접어 둔다. */
+/** 몰입하기: 시간 고르기와 시계가 전부다. 기록은 접어 둔다. */
 function FocusPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: boolean }) {
   const status = studyTimer((s) => s.status);
   const planned = studyTimer((s) => s.planned);
@@ -394,9 +394,9 @@ function FocusPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: b
 
   const shown = planned !== null ? Math.max(0, planned - seconds) : seconds;
   let collapsedLabel: string | undefined;
-  if (status === "done") collapsedLabel = "집중할 시간을 채웠어요";
-  else if (status === "paused") collapsedLabel = `잠시 멈춤 ${formatClock(shown)}`;
-  else if (status === "running") collapsedLabel = `${planned !== null ? "남은 시간" : "집중한 시간"} ${formatClock(shown)}`;
+  if (status === "done") collapsedLabel = "몰입할 시간을 채웠어요";
+  else if (status === "paused") collapsedLabel = `잠시 쉬는 중 ${formatClock(shown)}`;
+  else if (status === "running") collapsedLabel = `${planned !== null ? "남은 시간" : "몰입한 시간"} ${formatClock(shown)}`;
 
   return (
     <ActivityPanel title={T.focus.title} collapsedLabel={collapsedLabel}>
@@ -425,7 +425,7 @@ function FocusPanel({ mode, switchable }: { mode: "seat" | "tour"; switchable: b
 }
 
 /**
- * 창가 자리의 화면. 3D에서는 지금 하는 일(책 읽기 또는 집중하기) 하나만 보이고,
+ * 의자에 앉았을 때의 화면. 3D에서는 지금 하는 일(책 읽기 또는 몰입하기) 하나만 보이고,
  * 글로 둘러보기에서는 두 가지를 나란히 따로 보여 준다.
  */
 export function StudyPanel({ mode, only }: { mode: "seat" | "tour"; only?: SeatMode }) {

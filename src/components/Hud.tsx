@@ -8,7 +8,7 @@ import { VolumeControl } from "./ActivityPanel";
 import { TeamStory } from "./TeamStory";
 import { Joystick } from "./Joystick";
 import { SquirrelTalk } from "./SquirrelTalk";
-import { useSquirrel } from "@/game/core/squirrelState";
+import { SQUIRREL_NAME, useSquirrel } from "@/game/core/squirrelState";
 import { QUICK_ACTIONS } from "@/game/spaces/quick";
 import { BRAND } from "@/lib/brand";
 import { sharedContentOn } from "@/lib/travel";
@@ -275,7 +275,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
         <span className="visually-hidden">{actionLabel ? (!held && target?.kind !== "sign" && target?.invite ? target.invite : actionLabel) : ""}</span>
         {cheer && (
           <span key={cheer.key} className="visually-hidden" data-squirrel-says>
-            날다람쥐: {cheer.text}
+            {SQUIRREL_NAME}: {cheer.text}
           </span>
         )}
       </div>

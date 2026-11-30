@@ -146,18 +146,19 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   await adminContext.close();
 });
 
-test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고, 크게 보고, 지운다(소리·장소·날짜는 묻지 않는다)", async ({ browser }) => {
+test("숲의 발견: 사진 한 장과 짧은 설명만으로(분류 없이) 건네고, 크게 보고, 지운다(소리·장소·날짜는 묻지 않는다)", async ({ browser }) => {
   test.setTimeout(120_000);
   const story = `점검용 발견 ${randomBytes(3).toString("hex")}`;
   const page = await open(browser, "forest", "점검셋");
   await expect(page.getByRole("heading", { name: "숲의 관찰소" })).toBeVisible();
   await page.getByRole("button", { name: "발견 남기기" }).first().click();
 
-  // 16차: 양식에는 사진, 분류 일곱 가지, 발견 이야기만 있다.
+  // 17차: 양식에는 사진과 발견 이야기만 있다(분류 없음).
   await expect(page.locator('input[type="file"][accept="audio/*"]')).toHaveCount(0);
   await expect(page.getByLabel("남산의 어디쯤이었나요?")).toHaveCount(0);
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" }).getByRole("button")).toHaveText(["새", "곤충", "나무", "꽃", "하늘", "숲길", "그 밖의 발견"]);
+  // 17차: 분류 고르기가 없다(숲길에서 발견한 모든 것을 자유롭게 건넨다).
+  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" })).toHaveCount(0);
   // 사진 없이는 남길 수 없다.
   await page.getByLabel(/공개에 동의/).check();
   await page.getByRole("button", { name: "발견 남기기" }).last().click();
@@ -179,14 +180,13 @@ test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고,
 
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "숲.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   await expect(page.getByAltText("고른 사진 미리 보기")).toBeVisible();
-  await page.getByRole("button", { name: "숲길" }).click();
   await page.getByLabel("발견 이야기 (선택)").fill(story);
   await page.getByRole("button", { name: "발견 남기기" }).last().click();
 
   const card = page.locator(".shared-card", { hasText: story });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  // 종류만 보이고, 장소는 보이지 않는다.
-  await expect(card.locator(".shared-kind")).toHaveText("숲길");
+  // 17차: 분류도 장소도 붙지 않는다.
+  await expect(card.locator(".shared-kind")).toHaveCount(0);
   await expect(card).toContainText("확인을 기다리는 중");
   await expect(card).toContainText("까지 보여요");
   const id = await travelerId(page);
@@ -198,7 +198,8 @@ test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고,
   expect(files.map((f) => f.name).sort()).toEqual(["photo.jpg", "thumb.jpg"]);
   expect(row.audio_path).toBeNull();
   // "숲길"은 데이터베이스에 따로 값이 없어 other 로 저장된다.
-  expect(row.category).toBe("other");
+  // 17차: 분류값 없이 저장된다(데이터베이스 SQL C69 실행 뒤에만 통과한다).
+  expect(row.category).toBeNull();
   const photo = await service!.storage.from("travel-media").download(row.photo_path);
   const head = new Uint8Array(await photo.data!.arrayBuffer());
   expect([head[0], head[1]]).toEqual([0xff, 0xd8]);

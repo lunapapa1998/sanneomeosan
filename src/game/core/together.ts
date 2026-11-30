@@ -11,7 +11,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { ensureSession, getSupabase } from "@/lib/supabase";
 import { HATS, heartColor, OUTFITS, type EyeStage, type HatId, type OutfitId } from "@/lib/traveler";
-import { NICKNAME_MAX } from "@/lib/profile";
+import { NICKNAME_STORED_MAX } from "@/lib/profile";
 import { live } from "./store";
 import type { SpaceId } from "./types";
 
@@ -45,6 +45,12 @@ export interface Peer {
   heart: string;
   /** 티셔츠에 적힌 지역 이름. 옷에서 정해진다. */
   word: string;
+  /** 17차: 이 여행자가 차지한 자리(벤치·침대·도서관 의자 등)의 이름과, 차지한 때(그 기기의 시각, ms). 없으면 null. */
+  seat: string | null;
+  seatAt: number;
+  /** 17차: 도서관에서 몰입하기를 시작한 때(그 기기의 시각, ms)와 앉은 때. 머리 위의 착석·몰입 시간에 쓴다. */
+  focusAt: number | null;
+  breakAt: number | null;
 }
 
 /** 다른 여행자가 마지막으로 알려 준 자리. 매 프레임 읽으므로 React 바깥에 둔다. */
@@ -55,7 +61,7 @@ export interface PeerSpot {
   heading: number;
   pose: PeerPose;
   recline: number;
-  prop: "book" | "camera" | "postcard" | null;
+  prop: "book" | "camera" | "postcard" | "pencil" | null;
 }
 
 interface TogetherState {
@@ -69,7 +75,8 @@ export const peerSpots = new Map<string, PeerSpot>();
 
 // 16차: 명상 자세 셋을 뒤에 더했다. 앞의 번호는 그대로라, 이전 화면은 모르는 번호를 서 있는 것으로 본다.
 const POSES: PeerPose[] = ["stand", "sit", "lie", "hidden", "relax", "lotus", "hug"];
-const PROPS = [null, "book", "camera", "postcard"] as const;
+// 17차: 필기(pencil)를 뒤에 더했다. 앞의 번호는 그대로라, 이전 화면은 모르는 번호를 빈손으로 본다.
+const PROPS = [null, "book", "camera", "postcard", "pencil"] as const;
 
 let channel: RealtimeChannel | null = null;
 let timer: number | null = null;
@@ -87,11 +94,25 @@ function finite(v: unknown, min: number, max: number): number | null {
 function toPeer(id: string, raw: unknown): Peer | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const nickname = typeof r.n === "string" ? r.n.trim().slice(0, NICKNAME_MAX) : "";
+  const nickname = typeof r.n === "string" ? Array.from(r.n.trim()).slice(0, NICKNAME_STORED_MAX).join("") : "";
   const outfit = OUTFITS.find((o) => o.id === r.o) ?? OUTFITS[0];
   const hat = HATS.find((h) => h.id === r.h)?.id ?? null;
   const eyes = r.e === 1 || r.e === 2 ? r.e : 0;
-  return { id, nickname: nickname || "여행자", outfit: outfit.hex, hat, eyes, heart: heartColor(r.c), word: outfit.word };
+  const seat = typeof r.st === "string" && r.st.length <= 40 ? r.st : null;
+  const time = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+  return {
+    id,
+    nickname: nickname || "여행자",
+    outfit: outfit.hex,
+    hat,
+    eyes,
+    heart: heartColor(r.c),
+    word: outfit.word,
+    seat,
+    seatAt: seat ? (time(r.sa) ?? 0) : 0,
+    focusAt: time(r.fa),
+    breakAt: time(r.ba),
+  };
 }
 
 function readPresence(room: RealtimeChannel): void {
@@ -105,6 +126,8 @@ function readPresence(room: RealtimeChannel): void {
   peers.sort((a, b) => a.id.localeCompare(b.id));
   for (const id of [...peerSpots.keys()]) if (!peers.some((p) => p.id === id)) peerSpots.delete(id);
   useTogether.setState({ peers });
+  // 내가 차지한 자리를 다른 여행자가 먼저(또는 동시에, 번호가 앞서) 차지했다는 소식이 늦게 닿았으면 자리를 내준다.
+  if (mySeat && seatRival(mySeat)) seatLost?.(mySeat);
 }
 
 function onSpot(payload: unknown): void {
@@ -124,7 +147,7 @@ function onSpot(payload: unknown): void {
     heading: ph,
     pose: POSES[finite(pose, 0, POSES.length - 1) ?? 0] ?? "stand",
     recline: finite(recline, 0, 1.6) ?? 0,
-    prop: PROPS[finite(prop, 0, 3) ?? 0] ?? null,
+    prop: PROPS[finite(prop, 0, PROPS.length - 1) ?? 0] ?? null,
   });
 }
 
@@ -152,7 +175,62 @@ function sendSpot(): void {
 
 function trackMe(room: RealtimeChannel): void {
   if (!me) return;
-  void room.track({ n: me.nickname, o: me.outfit, h: me.hat, e: me.eyes, c: me.heart });
+  void room.track({ n: me.nickname, o: me.outfit, h: me.hat, e: me.eyes, c: me.heart, st: mySeat ?? undefined, sa: mySeat ? mySeatAt : undefined, fa: myFocusAt ?? undefined, ba: myBreakAt ?? undefined });
+}
+
+/**
+ * 17차(지시 7-1, 10-2·10-6): 자리 차지하기. 별도의 서버 잠금 없이, 함께 걷기의 Presence(접속해 있는 동안만 서버가 들고 있는 값)에
+ * "내가 차지한 자리"를 함께 싣는다. 접속이 끊기면 서버가 그 값을 저절로 지우므로 자리가 풀린다. 데이터베이스에는 저장하지 않는다.
+ *
+ * 거의 동시에 같은 자리를 고르면: 먼저 고른 사람이 차지한다. 두 기기의 시각 차이를 생각해 1.5초 안이면 동시로 보고,
+ * 익명 번호가 앞서는 사람이 차지한다. 두 기기가 같은 값을 보고 같은 답을 내므로 한 사람만 남는다.
+ * 기기 시각이 1.5초 넘게 틀린 기기끼리는 드물게 판단이 어긋날 수 있다(docs/DECISIONS.md B200).
+ */
+let mySeat: string | null = null;
+let mySeatAt = 0;
+let myFocusAt: number | null = null;
+let myBreakAt: number | null = null;
+const SAME_MOMENT = 1500;
+let seatLost: ((seat: string) => void) | null = null;
+
+/** 내가 차지한 자리를 알린다(null 이면 비움). 같은 자리를 다시 알리면 처음 차지한 때를 그대로 둔다. */
+export function claimSeat(seat: string | null): void {
+  if (seat === mySeat) return;
+  mySeat = seat;
+  mySeatAt = seat ? Date.now() : 0;
+  if (!seat) {
+    myFocusAt = null;
+    myBreakAt = null;
+  }
+  if (channel && useTogether.getState().status === "online") trackMe(channel);
+}
+
+/** 17차: 도서관의 몰입 상태를 알린다(몰입을 시작한 때, 잠시 쉬기 시작한 때). 함께 있는 여행자의 머리 위에 보인다. */
+export function shareFocus(focusAt: number | null, breakAt: number | null): void {
+  if (focusAt === myFocusAt && breakAt === myBreakAt) return;
+  myFocusAt = focusAt;
+  myBreakAt = breakAt;
+  if (channel && useTogether.getState().status === "online") trackMe(channel);
+}
+
+/** 이 자리를 나보다 먼저(또는 동시에, 번호가 앞서) 차지한 다른 여행자. 없으면 null. */
+export function seatRival(seat: string, mine = mySeat === seat ? mySeatAt : Date.now()): Peer | null {
+  for (const p of useTogether.getState().peers) {
+    if (p.seat !== seat) continue;
+    if (p.seatAt < mine - SAME_MOMENT) return p;
+    if (Math.abs(p.seatAt - mine) <= SAME_MOMENT && myId && p.id < myId) return p;
+  }
+  return null;
+}
+
+/** 같은 방에 다른 여행자가 실제로 있는지(자리 확인을 기다릴 필요가 있는지). */
+export function hasPeers(): boolean {
+  return useTogether.getState().status === "online" && useTogether.getState().peers.length > 0;
+}
+
+/** 차지한 자리를 나중에(늦게 도착한 소식으로) 잃었을 때 부를 함수. store 가 등록한다. */
+export function onSeatLost(handler: (seat: string) => void): void {
+  seatLost = handler;
 }
 
 /** 공간에 들어설 때 부른다. 이미 다른 방에 있으면 그 연결을 먼저 정리한다. */
@@ -172,7 +250,11 @@ export async function joinRoom(spaceId: SpaceId, look: Me): Promise<void> {
   }
   myId = session.userId;
   // 자동 점검이 다른 여행자의 자리를 읽을 수 있게 내어 둔다(화면에는 영향이 없다).
-  if (navigator.webdriver) (window as unknown as { __peerSpots?: typeof peerSpots }).__peerSpots = peerSpots;
+  if (navigator.webdriver) {
+    (window as unknown as { __peerSpots?: typeof peerSpots }).__peerSpots = peerSpots;
+    // 17차: 다른 여행자가 차지한 자리와 몰입 상태(Presence로 받은 값)를 점검이 읽는다.
+    (window as unknown as { __together?: typeof useTogether }).__together = useTogether;
+  }
   // 비공개 방은 접속할 때 서버가 권한을 확인한다. 그 전에 실시간 연결에 익명 번호를 알려 둔다.
   await supabase.realtime.setAuth();
   if (mine !== visit) return;

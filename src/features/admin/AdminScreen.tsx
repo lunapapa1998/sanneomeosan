@@ -23,11 +23,13 @@ interface Overview {
   storage: { files: number; bytes: number; counted: number };
 }
 
-type Tab = "pending" | "reported" | "approved" | "hidden" | "state";
+type Tab = "pending" | "feedback" | "reported" | "approved" | "hidden" | "state";
 type Gate = "checking" | "signed-out" | "not-admin" | "ready" | "offline";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pending", label: "확인 기다림" },
+  // 17차: 후암동불주먹에게 건넨 의견. 공개하지 않고 읽기만 한다.
+  { id: "feedback", label: "여행자 의견" },
   { id: "reported", label: "신고된 것" },
   { id: "approved", label: "공개 중" },
   { id: "hidden", label: "공개 멈춤" },
@@ -64,7 +66,10 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
       <div className="admin-text">
         <p className="admin-kind">
           {KIND_NAMES[post.kind]}
-          {post.kind === "forest" ? `, ${categoryName(post.category)}, ${post.area}` : ""}
+          {/* 17차부터 새 숲의 발견에는 분류·장소가 없다. 예전 글에만 있다. */}
+          {post.kind === "forest" && post.category ? `, ${categoryName(post.category)}` : ""}
+          {post.kind === "forest" && post.area ? `, ${post.area}` : ""}
+          {post.kind === "feedback" ? `, ${post.area ?? "장소 모름"}에서` : ""}
         </p>
         {post.quote && (
           <p>
@@ -73,7 +78,7 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
         )}
         {post.body && <p className="admin-body">{post.body}</p>}
         <p className="note">
-          {post.nickname}, 건넨 날 {post.createdOn}
+          {post.nickname}, 건넨 날 {post.kind === "feedback" && post.createdAt ? new Date(post.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : post.createdOn}
           {post.visitedOn ? `, 다녀온 날 ${post.visitedOn}` : ""}
           {post.expiresOn ? `, ${post.expiresOn}에 사라짐` : ""}
         </p>
@@ -85,7 +90,7 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
           </ul>
         )}
         <div className="row">
-          {post.status !== "approved" && (
+          {post.status !== "approved" && post.kind !== "feedback" && (
             <button type="button" className="button-primary is-small" disabled={busy} onClick={() => onAct(post.id, "approve")}>
               공개 승인
             </button>
@@ -97,7 +102,7 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
           )}
           {post.status !== "hidden" && (
             <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "hide")}>
-              {post.status === "approved" ? "공개 멈추기" : "공개하지 않기"}
+              {post.kind === "feedback" ? "읽음으로 표시" : post.status === "approved" ? "공개 멈추기" : "공개하지 않기"}
             </button>
           )}
           {asking ? (
@@ -202,7 +207,10 @@ export function AdminScreen() {
   };
 
   const reported = data ? data.approved.filter((p) => p.reports.length > 0) : [];
-  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: data?.pending ?? [], reported, approved: data?.approved ?? [], hidden: data?.hidden ?? [] };
+  // 17차: 의견은 공개 검수 목록과 따로 본다(읽기 전은 확인 기다림, 읽은 것은 공개 멈춤 상태로 저장된다).
+  const notFeedback = (list: AdminPost[] | undefined) => (list ?? []).filter((p) => p.kind !== "feedback");
+  const feedback = [...(data?.pending ?? []), ...(data?.hidden ?? [])].filter((p) => p.kind === "feedback");
+  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: notFeedback(data?.pending), feedback, reported, approved: data?.approved ?? [], hidden: notFeedback(data?.hidden) };
 
   return (
     <main className="page admin">

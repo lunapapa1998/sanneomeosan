@@ -46,20 +46,24 @@ test("시각은 분이 바뀌면 저절로 바뀐다", async ({ page }) => {
   await expect(page.locator(".hud-place-time")).toHaveText(CLOCK);
 });
 
-test("선넘어선 이야기: 소개 문구는 본문과 떨어진 두 줄의 머리글이고, 아래에 얇은 선이 있다 @all", async ({ page }) => {
+test("선넘어선 이야기: 소개 문구는 한 줄이고 제목보다 작고 얇으며, 아래에 얇은 선이 있다(17차) @all", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("선넘어선 이야기", { exact: true }).first().click();
+  const summary = page.getByText("선넘어선 이야기", { exact: true }).first();
+  await summary.click();
   const head = page.locator(".team-story-head").first();
   await expect(head).toHaveText("일상에서 발견한 이야기를 콘텐츠로 만드는 창작집단");
-  expect(await head.locator("br").count()).toBe(1);
+  expect(await head.locator("br").count()).toBe(0);
+  const titleSize = await summary.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const style = await head.evaluate((el) => {
     const s = getComputedStyle(el);
-    const body = getComputedStyle(el.nextElementSibling!);
-    return { line: s.borderBottomStyle, width: parseFloat(s.borderBottomWidth), size: parseFloat(s.fontSize), bodySize: parseFloat(body.fontSize) };
+    return { line: s.borderBottomStyle, width: parseFloat(s.borderBottomWidth), size: parseFloat(s.fontSize), weight: Number(s.fontWeight), lineHeight: parseFloat(s.lineHeight), height: el.getBoundingClientRect().height - parseFloat(s.paddingBottom) - parseFloat(s.borderBottomWidth) };
   });
   expect(style.line).toBe("solid");
   expect(style.width).toBeLessThanOrEqual(1);
-  expect(style.size).toBeGreaterThan(style.bodySize);
+  expect(style.size).toBeLessThan(titleSize);
+  expect(style.weight).toBeLessThanOrEqual(300);
+  // 한 줄: 높이가 줄 높이 하나를 넘지 않는다.
+  expect(style.height).toBeLessThan(style.lineHeight * 1.4);
   await expect(page.locator(".team-story").first()).toContainText("산넘어산에는 남산 아래 동네 후암동에서 7년을 살아온 기획자 이필의 시선이 담겨 있습니다.");
 });
 
@@ -127,7 +131,7 @@ test("나의 돌탑: 확정 문구, 여러 줄 소원, 적는 동안 걷지 않�
   await expect(panel.getByRole("button", { name: "접기" })).toBeFocused();
 });
 
-test("돌탑에 다가가면 날다람쥐가 원래 자리에서 곁으로 와 머물고, 떠나면 돌아간다. 말풍선은 다른 화면에 남지 않는다 @all", async ({ page }) => {
+test("돌탑을 쓰면 곁의 후암동불주먹이 날아오지 않고 그 자리에서 지켜보고, 떠나면 쉬던 모습으로 돌아간다. 말풍선은 다른 화면에 남지 않는다(17차) @all", async ({ page }) => {
   test.setTimeout(90_000);
   await openSpace(page, "dullegil", "&squirrel=home");
   const at = () => page.evaluate(() => (window as unknown as { __squirrelAt?: { x: number; z: number; mode: string } }).__squirrelAt!);
@@ -138,10 +142,10 @@ test("돌탑에 다가가면 날다람쥐가 원래 자리에서 곁으로 와 �
     const c = (window as unknown as { __game: { getState: () => { interactables: { id: string; x: number; z: number }[] } } }).__game.getState().interactables.find((i) => i.id === "cairn")!;
     return { x: c.x, z: c.z };
   });
-  // 돌을 올리기 전부터 곁으로 날아온다.
+  // 17차: 돌탑 곁이 제자리라, 날지 않고(cheerGo 없이) 바로 지켜보는 모습이 된다.
   await expect.poll(async () => (await at()).mode, { timeout: 40_000 }).toBe("cheer");
   const near = await at();
-  expect(Math.hypot(near.x - cairn.x, near.z - cairn.z)).toBeLessThan(2);
+  expect(Math.hypot(near.x - cairn.x, near.z - cairn.z)).toBeLessThan(2.4);
   // 돌을 빠르게 세 번 올려도 한마디는 하나다.
   await unfold(page.getByRole("region", { name: "나의 돌탑" }));
   const stone = page.getByRole("region", { name: "나의 돌탑" }).getByRole("button", { name: "돌 하나 올리기" });

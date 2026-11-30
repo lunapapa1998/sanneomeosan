@@ -3,12 +3,13 @@ import { create } from "zustand";
 /**
  * 자유 명상의 화면 상태(16차). 명상하기는 숲의 침대에서 떼어 내, 지금 선 자리에서 연다.
  * setup: 설정창이 열려 있음. ended: 명상을 마쳐 마무리 인사가 떠 있음. staying: 마친 뒤 "더 머물기"를 골라 그 자리에 머무는 중.
+ * seat: 명상을 시작한 자리(17차). 이 자리가 사라지면 명상도 함께 정리한다.
  */
-export const useMeditate = create<{ setup: boolean; ended: boolean; staying: boolean }>(() => ({ setup: false, ended: false, staying: false }));
+export const useMeditate = create<{ setup: boolean; ended: boolean; staying: boolean; seat: string | null }>(() => ({ setup: false, ended: false, staying: false, seat: null }));
 
 /** 아래 메뉴의 "명상하기": 자리를 옮기지 않고 설정창만 연다. */
 export function openMeditation(): void {
-  useMeditate.setState({ setup: true, ended: false, staying: false });
+  useMeditate.setState({ setup: true, ended: false, staying: false, seat: null });
 }
 
 /**

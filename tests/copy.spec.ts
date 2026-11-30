@@ -17,7 +17,17 @@ test("첫 화면에 입장 문구와 장소 질문이 원문 그대로 보인다
   const title = await panel.getByRole("heading", { level: 1 }).boundingBox();
   expect(title!.height).toBeLessThan(40);
   await expect(panel.locator(".entry2-body")).toContainText("숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요. 케이블카를 타고 여행자들이 남긴 풍경도 만나보세요.");
-  await expect(panel.locator(".entry2-body-last")).toHaveText("마음에 드는 공간에서 원하는 만큼 머물다 가세요.");
+  // 17차: 세 문장은 한 문장씩 따로, 같은 간격으로 놓인다. 마지막 문장은 따로 한 줄이다.
+  const lines = panel.locator(".entry2-line");
+  await expect(lines).toHaveText([
+    "숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요.",
+    "케이블카를 타고 여행자들이 남긴 풍경도 만나보세요.",
+    "마음에 드는 공간에서 원하는 만큼 머물다 가세요.",
+  ]);
+  const boxes = await Promise.all([0, 1, 2].map((i) => lines.nth(i).boundingBox()));
+  const gapA = boxes[1]!.y - (boxes[0]!.y + boxes[0]!.height);
+  const gapB = boxes[2]!.y - (boxes[1]!.y + boxes[1]!.height);
+  expect(Math.abs(gapA - gapB)).toBeLessThan(1.5);
   await expect(panel).toContainText("오늘은 어디에 머물까요?");
   // 16차: 장소 카드에는 그림과 이름만 있다. 날짜·시간·공간의 동사와 설명은 없다.
   const cards = panel.locator(".place-card2-text");

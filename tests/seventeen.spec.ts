@@ -1,0 +1,178 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pickLine } from "../src/game/core/squirrelState";
+import { DULLEGIL_TEXT } from "../src/game/spaces/dullegil/content";
+import { seasonNow, TREE_SEASONS } from "../src/game/spaces/dullegil/trees";
+import { LIBRARY_SEAT_IDS, seatNoteLines } from "../src/game/spaces/library/seats";
+import { acceptNickname } from "../src/lib/profile";
+import { KEYS, openSpace, seed } from "./helpers";
+
+/**
+ * 17차 최종 통합 작업지시문의 점검(자동). 실제 휴대전화와 사람이 두 기기로 하는 점검은 여기에 들지 않는다.
+ * 서버에 접속하는 점검(숲의 발견 분류 없이 저장, 의견 전달)은 scripts/verify-server.mjs 에 있다.
+ */
+
+type Game = {
+  getState: () => {
+    seatedId: string | null;
+    pinned: boolean;
+    interactables: { id: string; kind: string; x: number; z: number; label: string; seat?: { x: number; z: number; heading: number } }[];
+    visit: (ids: string[]) => void;
+  };
+};
+const state = (page: Page) => page.evaluate(() => (window as unknown as { __game: Game }).__game.getState());
+const bar = (page: Page) => page.getByRole("navigation", { name: "행동 메뉴" });
+
+test("이름: 새로 적는 이름은 8자까지, 예전의 9~10자 이름은 지우거나 자르지 않고 줄일 때만 바뀐다 @all", async ({ page }) => {
+  // 저장 단계의 규칙(입력 단계와 같은 함수).
+  expect(acceptNickname("가나다라마바사아", "")).toBe("가나다라마바사아");
+  expect(acceptNickname("가나다라마바사아자", "가나다라마바사아")).toBe("가나다라마바사아");
+  expect(acceptNickname("가나다라마바사아자", "가나다라마바사아자차")).toBe("가나다라마바사아자");
+  expect(acceptNickname("가나다라마바사아자차카", "가나다라마바사아자차")).toBe("가나다라마바사아자차");
+
+  await seed(page, KEYS.profile, { nickname: "열글자이름입니다요" + "요" });
+  await page.goto("/?open=traveler");
+  const box = page.getByRole("textbox", { name: "여행자 이름" });
+  await expect(box).toHaveValue("열글자이름입니다요요");
+  await expect(page.locator(".nickname-count")).toContainText("10/8");
+  await expect(page.locator(".nickname-count")).toContainText("이름을 줄여 주세요.");
+  // 늘리는 것은 받지 않고, 줄이는 것은 받는다.
+  await box.press("End");
+  await box.press("A");
+  await expect(box).toHaveValue("열글자이름입니다요요");
+  await box.press("Backspace");
+  await expect(box).toHaveValue("열글자이름입니다요");
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:profile") ?? "{}"));
+  expect(saved.nickname).toBe("열글자이름입니다요");
+});
+
+test("남산둘레길의 벤치: 앉은 여행자의 등 뒤에 남산(골짜기 너머 봉우리와 타워)이 온다 @all", async ({ page }) => {
+  await openSpace(page, "dullegil", "&squirrel=home");
+  const s = await state(page);
+  // 둘레길 배경의 남산 봉우리와 타워 자리(dullegil/Backdrop.tsx 의 PEAK).
+  const PEAK = { x: 14, z: -265 };
+  for (const b of s.interactables.filter((i) => i.id.startsWith("bench-"))) {
+    const seat = b.seat!;
+    const facing = { x: Math.sin(seat.heading), z: Math.cos(seat.heading) };
+    const toPeak = { x: PEAK.x - seat.x, z: PEAK.z - seat.z };
+    const l = Math.hypot(toPeak.x, toPeak.z);
+    // 앉은 방향과 봉우리 쪽의 각: 90도보다 크면(내적 < 0) 봉우리가 등 뒤나 옆 뒤쪽이다.
+    expect((facing.x * toPeak.x + facing.z * toPeak.z) / l, b.id).toBeLessThan(0.05);
+  }
+});
+
+test("명상: 하나의 명상 상태로 자세·화면·이동을 함께 지키고, 끝내면 함께 풀린다 @all", async ({ page }) => {
+  await openSpace(page, "dullegil", "&squirrel=home");
+  await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
+  await page.getByRole("button", { name: "가부좌 앉기" }).click();
+  await page.getByRole("button", { name: "명상 시작하기" }).click();
+  await expect.poll(async () => (await state(page)).seatedId).toBe("meditate-here");
+  expect((await state(page)).pinned).toBe(true);
+  // 정면 3/4 구도가 켜져 있다.
+  expect(await page.evaluate(() => !!(window as unknown as { __live: { focus: unknown } }).__live.focus)).toBe(true);
+  // 걷기 키를 눌러도 자세가 풀리지 않고 창도 그대로다(예전 오류: 자세만 풀리고 창이 남음).
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(1500);
+  await page.keyboard.up("KeyW");
+  expect((await state(page)).seatedId).toBe("meditate-here");
+  await expect(page.getByRole("region", { name: "명상" })).toBeVisible();
+  // Esc 로도 풀리지 않는다(끝내기는 창의 버튼으로).
+  await page.keyboard.press("Escape");
+  expect((await state(page)).seatedId).toBe("meditate-here");
+  // 일어나기: 자세·창·구도·이동 제한이 함께 풀린다.
+  await page.getByRole("region", { name: "명상" }).getByRole("button", { name: "일어나기" }).click();
+  await expect.poll(async () => (await state(page)).seatedId).toBeNull();
+  expect((await state(page)).pinned).toBe(false);
+  expect(await page.evaluate(() => (window as unknown as { __live: { focus: unknown } }).__live.focus)).toBeNull();
+  await expect(page.getByRole("region", { name: "명상" })).toHaveCount(0);
+  await expect(bar(page)).toBeVisible();
+});
+
+test("돌탑의 대사: 열 개 가운데에서 고르고, 바로 앞의 말은 다시 하지 않는다 @all", async () => {
+  const pool = DULLEGIL_TEXT.cairn.cheers;
+  expect(pool).toHaveLength(10);
+  expect(pool[0]).toBe("차곡차곡 쌓아 올린 마음이 높아졌어요!");
+  let last = "";
+  const seen = new Set<string>();
+  for (let i = 0; i < 300; i++) {
+    const line = pickLine(pool);
+    expect(line).not.toBe(last);
+    last = line;
+    seen.add(line);
+  }
+  expect(seen.size).toBe(10);
+});
+
+test("나무 바라보기: 11월~2월은 겨울이고, 겨울의 나무는 샘플이 아니며 자생·식재를 밝힌다 @all", async () => {
+  expect(seasonNow(new Date("2026-11-30T12:00:00+09:00"))).toBe("winter");
+  expect(seasonNow(new Date("2026-12-15T12:00:00+09:00"))).toBe("winter");
+  expect(seasonNow(new Date("2026-10-10T12:00:00+09:00"))).toBe("autumn");
+  const winter = TREE_SEASONS.winter;
+  expect(winter.sample).toBeFalsy();
+  expect(winter.trees.map((t) => t.name)).toEqual(["소나무", "노간주나무", "전나무", "팥배나무"]);
+  for (const t of winter.trees) expect(t.origin, t.name).toBeTruthy();
+});
+
+test("남산도서관: 모든 의자(34개)에 앉을 수 있고, 머리 위 표시는 착석·몰입 시간을 따로 센다 @all", async ({ page }) => {
+  expect(LIBRARY_SEAT_IDS).toHaveLength(34);
+  expect(new Set(LIBRARY_SEAT_IDS).size).toBe(34);
+  // 머리 위 표시의 글(앉은 지 12분, 몰입한 지 8분 / 잠시 쉬는 중).
+  const now = Date.parse("2026-11-30T15:00:00+09:00");
+  expect(seatNoteLines(now, now - 12 * 60_000, now - 8 * 60_000, null)).toEqual(["착석 12분", "몰입 08분"]);
+  expect(seatNoteLines(now, now - 12 * 60_000, now - 8 * 60_000, now - 60_000)).toEqual(["착석 12분", "잠시 쉬는 중"]);
+  expect(seatNoteLines(now, now - 70 * 60_000, null, null)).toEqual(["착석 1시간 10분"]);
+  expect(seatNoteLines(now, null, null, null)).toBeNull();
+
+  await openSpace(page, "library", "&squirrel=home");
+  const seats = (await state(page)).interactables.filter((i) => LIBRARY_SEAT_IDS.includes(i.id));
+  expect(seats).toHaveLength(34);
+  // 열람 책상 의자에도 앉는다.
+  await page.evaluate(() => (window as unknown as { __game: Game }).__game.getState().visit(["table-0-n-1"]));
+  await expect.poll(async () => (await state(page)).seatedId).toBe("table-0-n-1");
+  await page.getByRole("button", { name: "일어나기" }).first().click();
+  // 아래 메뉴의 몰입하기: "몰입 시작"·"몰입 종료"(몰입 마치기라는 말은 없다).
+  await bar(page).getByRole("button", { name: "몰입하기", exact: true }).click();
+  const focus = page.getByRole("region", { name: "몰입하기" });
+  await focus.getByRole("button", { name: "몰입 시작" }).click();
+  await expect(focus.getByRole("button", { name: "몰입 종료" })).toBeVisible();
+  await expect(page.getByText("몰입 마치기")).toHaveCount(0);
+  await expect(page.getByText(/집중/)).toHaveCount(0);
+});
+
+test("남산케이블카: 겨울이 처음 계절이고, 계절 게시판은 타는 곳에, 사진 우체통과 추억의 난간은 산 위에 있으며, 이동을 건너뛸 수 있다 @all", async ({ page }) => {
+  await openSpace(page, "cablecar", "&ride=fast&squirrel=home");
+  await expect(page.getByRole("group", { name: "계절 고르기" }).getByRole("button", { name: "겨울" })).toHaveAttribute("aria-pressed", "true");
+  const list = (await state(page)).interactables;
+  const board = list.find((i) => i.id === "sign-upper")!;
+  const postbox = list.find((i) => i.id === "photo-postbox")!;
+  // 아래 승강장은 z > 0, 산 위 승강장은 z < 0.
+  expect(board.z).toBeGreaterThan(0);
+  expect(postbox.z).toBeLessThan(0);
+  const rail = list.find((i) => i.id === "memory-rail");
+  if (rail) expect(rail.z).toBeLessThan(0);
+  await page.evaluate(() => (window as unknown as { __game: Game }).__game.getState().visit(["board-lower"]));
+  const skip = page.getByRole("button", { name: "이동 건너뛰기" });
+  await expect(skip).toBeVisible({ timeout: 15_000 });
+  await skip.click();
+  await expect(page.getByRole("button", { name: "내리기" })).toBeVisible({ timeout: 30_000 });
+});
+
+test("전망대: 아래의 앉기 메뉴가 없고, 의자 곁에 가면 그 의자의 앉기가 뜬다 @all", async ({ page }) => {
+  await openSpace(page, "summit", "&squirrel=home");
+  await expect(bar(page).getByRole("button", { name: "앉기", exact: true })).toHaveCount(0);
+  const bench = (await state(page)).interactables.find((i) => i.id === "bench-west")!;
+  await page.evaluate(({ x, z }) => {
+    (window as unknown as { __live: { warp: unknown } }).__live.warp = { x: x + 1.2, z, heading: -Math.PI / 2 };
+  }, bench);
+  await expect(page.locator(".action-button", { hasText: "벤치에 앉기" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("사진 우체통: 건네기 전에 사람·미성년자·개인정보·난간 전시의 확인을 모두 받는다", async ({ page }) => {
+  await page.goto("/?quality=low&view=text&open=shared:postcard");
+  const compose = page.getByRole("button", { name: "나의 남산 건네기" });
+  // 공동 콘텐츠가 꺼진 환경에서는 우체통이 없다.
+  if ((await compose.count()) === 0) return;
+  await compose.first().click();
+  const checks = page.getByRole("group", { name: "건네기 전에 확인해 주세요" }).getByRole("checkbox");
+  await expect(checks).toHaveCount(5);
+  await expect(page.getByText("‘추억이 걸리는 난간’과 객실 액자에 전시되는 데 동의합니다.", { exact: false })).toBeVisible();
+});

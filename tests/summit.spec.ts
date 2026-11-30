@@ -50,11 +50,22 @@ test("정상에서 남긴 자물쇠가 3D 화면의 목록에도 보인다", asy
   await expect(panel.locator(".summit-lock")).toHaveCount(1);
 });
 
-test("정상의 망원경에서 남산 너머를 바라보면 남산탈출기가 시작된다", async ({ page }) => {
+test("정상의 망원경은 서울 파노라마를 따로 뜨는 창으로 열고, 남산탈출기(서울로)로 가지 않는다(17차)", async ({ page }) => {
   await openSpace(page, "summit", "&spawn=beyond");
-  await page.getByRole("button", { name: "남산 너머의 서울 바라보기" }).click();
-  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "건너뛰기" })).toBeVisible();
+  await page.getByRole("button", { name: "서울 파노라마 바로보기" }).click();
+  const pano = page.getByRole("dialog", { name: "서울 파노라마 바로보기" });
+  await expect(pano).toBeVisible();
+  await expect(pano.getByRole("img")).toHaveAttribute("src", "/photos/summit-night.webp");
+  await expect(pano).toContainText("지금 이 순간의 서울을 비추는 화면은 아니에요.");
+  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toHaveCount(0);
+  // 확대하면 사진이 넓어진다.
+  const before = await pano.getByRole("img").evaluate((el) => el.getBoundingClientRect().width);
+  await pano.getByRole("button", { name: "2.4배" }).click();
+  const after = await pano.getByRole("img").evaluate((el) => el.getBoundingClientRect().width);
+  expect(after).toBeGreaterThan(before * 2);
+  await pano.getByRole("button", { name: "돌아가기" }).click();
+  await expect(pano).toHaveCount(0);
+  await expect(page.locator(".hud-place-name")).toHaveText("남산 전망대");
 });
 
 test("야경 창은 실제 사진의 출처만 밝히고, 동작하지 않는 안내와 버튼은 두지 않는다", async ({ page }) => {

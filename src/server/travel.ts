@@ -1,8 +1,8 @@
 import "server-only";
 
 import {
-  FOREST_AREAS,
-  FOREST_CATEGORIES,
+  FEEDBACK_PLACES,
+  FEEDBACK_TOPICS,
   LOCK_COLORS,
   TRAVEL_KINDS,
   TRAVEL_LIMITS as L,
@@ -110,6 +110,7 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
       quote: r.quote,
       lockColor: r.lock_color,
       createdOn: r.created_at.slice(0, 10),
+      createdAt: r.created_at,
       expiresOn: expiryOf(r).slice(0, 10),
       photoUrl: url(r.photo_path),
       thumbUrl: url(r.thumbnail_path),
@@ -141,6 +142,8 @@ function alive(now: string, weekAgo: string): string {
 
 /** 공개된 것과(보관 기간 7일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
 export async function listPosts(kind: TravelKind, viewer: string | null): Promise<TravelPost[]> {
+  // 17차: 의견은 공개되지 않는다. 둘러보기 목록으로는 내주지 않는다(관리자 화면만 읽는다).
+  if (kind === "feedback") return [];
   const db = adminClient();
   const now = new Date().toISOString();
   const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
@@ -199,12 +202,9 @@ export async function createPost(author: string, form: FormData): Promise<Travel
       thumb = small.bytes;
     }
     if (kind === "forest") {
-      const category = form.get("category");
-      const area = form.get("area");
-      if (!FOREST_CATEGORIES.some((c) => c.id === category)) throw new TravelError("invalid");
-      if (!FOREST_AREAS.some((a) => a === area)) throw new TravelError("invalid");
-      row.category = category;
-      row.area = area;
+      // 17차(지시 6): 새 숲의 발견은 분류와 장소 없이 저장한다. 보내 와도 담지 않는다(예전 글의 값은 그대로 남는다).
+      row.category = null;
+      row.area = null;
       const rawAudio = await bytesOf(form.get("audio"), L.audioBytes, "audio");
       if (rawAudio) {
         const wav = readWav(rawAudio);
@@ -219,6 +219,14 @@ export async function createPost(author: string, form: FormData): Promise<Travel
     } else if (!photo) {
       throw new TravelError("photo");
     }
+  } else if (kind === "feedback") {
+    // 17차(지시 8-4): 후암동불주먹에게 건넨 의견. 갈래는 본문 앞의 [갈래] 로, 건넨 장소는 area 에 담는다. 작성 시각은 created_at.
+    const topic = form.get("topic");
+    const place = form.get("place");
+    const text = clean(form.get("body"), L.feedback);
+    if (!FEEDBACK_TOPICS.some((t) => t === topic) || !text) throw new TravelError("invalid");
+    row.body = `[${topic}] ${text}`;
+    row.area = FEEDBACK_PLACES.some((p) => p === place) ? place : null;
   } else if (kind === "bookmark") {
     row.book_title = clean(form.get("bookTitle"), L.bookTitle);
     row.book_author = clean(form.get("bookAuthor"), L.bookAuthor);
@@ -404,9 +412,11 @@ export async function adminAct(id: string, action: string): Promise<void> {
     return;
   }
   if (action === "approve" || action === "hide") {
-    const found = await db.from("travel_posts").select("status").eq("id", id).maybeSingle();
+    const found = await db.from("travel_posts").select("status,kind").eq("id", id).maybeSingle();
     if (found.error) throw new TravelError("server", 500);
     if (!found.data || found.data.status === "draft" || found.data.status === "deleting") throw new TravelError("not_found", 404);
+    // 17차: 의견은 공개하지 않는다. 승인할 수 없다(읽고 지우기만 한다).
+    if (found.data.kind === "feedback" && action === "approve") throw new TravelError("invalid");
     const saved = await db.from("travel_posts").update({ status: action === "approve" ? "approved" : "hidden", reviewed_at: now }).eq("id", id);
     if (saved.error) throw new TravelError("server", 500);
   } else if (action !== "dismiss") {

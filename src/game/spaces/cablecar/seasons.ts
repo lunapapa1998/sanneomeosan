@@ -16,7 +16,8 @@ export const SEASONS: { id: Season; label: string; line: string }[] = [
 ];
 
 /** 노을이 가장 또렷하게 어울리는 계절에서 시작한다. */
-export const DEFAULT_SEASON: Season = "autumn";
+/** 17차(지시 11-1): 처음 고른 계절은 겨울(발표 시점에 맞춤). 계절은 이 기기의 화면에만 바뀌고 다른 여행자에게 보내지 않는다. */
+export const DEFAULT_SEASON: Season = "winter";
 
 export function isSeason(value: string | null | undefined): value is Season {
   return value === "spring" || value === "summer" || value === "autumn" || value === "winter";

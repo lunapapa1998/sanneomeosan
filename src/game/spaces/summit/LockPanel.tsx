@@ -10,7 +10,8 @@ import { BRAND } from "@/lib/brand";
 import { LIMITS, useJournal, type LoveLock } from "@/lib/journal";
 import { sharedContentOn } from "@/lib/travel";
 import { DEFAULT_LOCK_COLOR, LOCK_COLORS, LOCK_MAX, lockColorName, NOW_SEOUL, SUMMIT_TEXT as T } from "./content";
-import { useLockFocus, usePublicLocks } from "./publicLocks";
+import { Panorama } from "./Panorama";
+import { useLockFocus, useMyWaitingLocks, usePublicLocks } from "./publicLocks";
 
 /**
  * 사랑의 자물쇠를 쓰고, 내가 남긴 자물쇠를 다시 보고 지우는 화면.
@@ -56,6 +57,7 @@ function formatDay(at: string): string {
  */
 export function PublicLocks() {
   const posts = usePublicLocks();
+  const waiting = useMyWaitingLocks();
   const loaded = useFeed((s) => s.lists.lock !== undefined);
   const focusId = useLockFocus((s) => s.id);
   const focus = useLockFocus((s) => s.focus);
@@ -63,10 +65,24 @@ export function PublicLocks() {
   return (
     <div className="summit-mine summit-public">
       <p className="note">{T.locks.publicNote}</p>
+      {/* 17차: 내가 건넨 것이 아직 공개 전이면 "없음"이 아니라 공개 대기 중이라고 알려 준다(나에게만 보인다). */}
+      {waiting.length > 0 && (
+        <ul className="summit-locks summit-waiting" aria-label={T.locks.waitingTitle}>
+          {waiting.map((post) => (
+            <li key={post.id} className="summit-lock">
+              <span className="summit-lock-chip" style={{ background: post.lockColor ?? DEFAULT_LOCK_COLOR }} aria-hidden="true" />
+              <span className="summit-lock-text">
+                <span className="summit-lock-message">{post.body}</span>
+                <span className="note">{post.status === "hidden" ? T.locks.hiddenMine : T.locks.waitingMine}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!loaded ? (
         <p className="note">불러오는 중</p>
       ) : posts.length === 0 ? (
-        <p className="note">{T.locks.publicEmpty}</p>
+        <p className="note">{waiting.length > 0 ? T.locks.publicEmptyWaiting : T.locks.publicEmpty}</p>
       ) : (
         <>
           <ul className="summit-locks">
@@ -419,9 +435,13 @@ function NightViewPanel() {
 /** 남산 정상의 화면 UI: 난간에 서면 야경 창이, 하트 틀 앞에 서면 자물쇠 창이 뜬다. */
 export function SummitOverlay() {
   const activity = useGame((s) => s.activity);
-  if (activity === "night-view") return <NightViewPanel />;
-  if (activity === "lock-fence") return <LockFencePanel />;
-  return null;
+  return (
+    <>
+      {activity === "night-view" ? <NightViewPanel /> : activity === "lock-fence" ? <LockFencePanel /> : null}
+      {/* 17차: 망원경의 서울 파노라마(따로 뜨는 창). */}
+      <Panorama />
+    </>
+  );
 }
 
 /** 글로 둘러보기: 남산 정상. 3D 없이도 자물쇠를 남기고, 다시 보고, 지울 수 있다. */

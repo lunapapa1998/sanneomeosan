@@ -77,9 +77,11 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     live.playerZ = b.z;
     live.heading = b.heading;
     live.shot = null;
+    live.canSitOnFloor = (x, z, heading) => canSitOnFloor(runtime, x, z, heading);
     useGame.getState().setInteractables(runtime.interactables);
     return () => {
       live.shot = null;
+      live.canSitOnFloor = null;
     };
   }, [runtime]);
 
@@ -133,7 +135,8 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
       m.recline = b.recline;
       // 걸으려고 하면 자연스럽게 일어난다(잠긴 활동은 store가 걸러 낸다).
       // 걸어서 일어난 것은 그 자리에서 걸어가려는 뜻이므로, 기억해 둔 자리로 되돌리지 않는다.
-      if (b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) {
+      // 17차: 명상처럼 자세를 지키는 동안(pinned)에는 걷기 입력으로 일어나지 않는다.
+      if (!game.pinned && b.heldFor > 0.5 && Math.hypot(move.current.x, move.current.y) > 0.6) {
         live.returnTo = null;
         game.standUp();
       }
@@ -179,7 +182,7 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     }
 
     b.y = lerp(b.y, groundY, damp(anchor ? 8 : 18, dt));
-    m.prop = live.holding ?? activity?.prop ?? null;
+    m.prop = live.holding ?? (activity?.prop ? (live.studyProp ?? activity.prop) : null);
     m.sit = lerp(m.sit, pose === "sit" ? 1 : 0, damp(8, dt));
     m.lie = lerp(m.lie, pose === "lie" ? 1 : 0, damp(5, dt));
     if (floorPose) m.floorPose = floorPose;

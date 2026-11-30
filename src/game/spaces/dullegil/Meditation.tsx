@@ -41,13 +41,40 @@ export function endMeditation(): void {
   }
 }
 
-/** 명상을 모두 정리한다: 기록하고, 몰입 화면을 거두고, 마무리 인사를 닫는다. 공간을 떠날 때도 부른다. */
+/**
+ * 17차: 명상하는 동안의 카메라. 여행자의 앞쪽 오른편 비스듬한 곳(정면 3/4)에서 약 5m 떨어져 전신을 본다.
+ * 얼굴과 팔, 다리의 자세가 함께 보인다. 기준점은 앉은 자리와 방향이다(바닥이든 벤치든). 조금 둘러볼 수 있다.
+ */
+const MEDITATE_SHOT = { offset: [2.5, 1.55, 4.1] as [number, number, number], look: [0, 0.55, 0] as [number, number, number], fov: 46, yawRange: 0.7, pitchRange: 0.25 };
+
+/** 명상이 이어지는 중인지(시간을 재는 중, 마친 인사, 더 머무는 중 모두). 이 동안에는 자세와 자리를 지킨다. */
+function meditating(): boolean {
+  const { status } = meditationTimer.getState();
+  const { ended, staying } = useMeditate.getState();
+  return status === "running" || status === "paused" || ended || staying;
+}
+
+/**
+ * 명상을 모두 정리한다: 기록하고, 몰입 화면과 명상 구도를 거두고, 자세 고정을 풀고, 마무리 인사를 닫는다. 공간을 떠날 때도 부른다.
+ * 17차: 타이머·자세·화면·이동 제한을 이 한 곳에서 함께 끈다(예전에는 화면이 다시 그려지며 창만 남는 일이 있었다).
+ */
 export function quitMeditation(): void {
   endMeditation();
   meditationTimer.getState().reset();
-  useMeditate.setState({ setup: false, ended: false, staying: false });
-  useGame.getState().setImmersive(false);
+  useMeditate.setState({ setup: false, ended: false, staying: false, seat: null });
+  live.focus = null;
+  const game = useGame.getState();
+  game.setPinned(false);
+  game.setImmersive(false);
 }
+
+// 17차: 명상하던 자리가 사라지면(공간이 바뀌거나 자리 목록이 다시 정해짐) 명상도 함께 정리한다.
+// 화면 부품 안이 아니라 여기서 지켜본다. 화면이 다시 그려지는 순간에도 놓치지 않는다.
+useGame.subscribe((state, prev) => {
+  if (state.seatedId === prev.seatedId) return;
+  const seat = useMeditate.getState().seat;
+  if (seat && state.seatedId !== seat && meditating()) quitMeditation();
+});
 
 // 정해 둔 시간이 다 되면 종을 울리고 한 번만 기록한다. 여행자를 일으키거나 옮기지 않고, 마무리 인사만 띄운다.
 meditationTimer.subscribe((state, prev) => {
@@ -109,11 +136,14 @@ function MeditationSetup({ standalone }: { standalone?: boolean }) {
   const start = () => {
     const game = useGame.getState();
     if (!standalone) {
-      if (!game.seatedId) game.sitHere(savedPose);
+      // 바닥에 앉을 수 없는 자리면(가까운 곳에도 평평한 데가 없으면) 시작하지 않는다. 알림은 sitHere 가 띄운다.
+      if (!game.seatedId && !game.sitHere(savedPose)) return;
       game.setImmersive(true);
+      game.setPinned(true);
+      live.focus = MEDITATE_SHOT;
     }
     meditationTimer.getState().start(choice);
-    useMeditate.setState({ setup: false, ended: false, staying: false });
+    useMeditate.setState({ setup: false, ended: false, staying: false, seat: standalone ? null : useGame.getState().seatedId });
   };
 
   return (
@@ -259,19 +289,6 @@ function MeditationLog() {
 
 /** 3D 화면에서 명상하는 동안: 풍경을 가리지 않는 아래쪽의 작은 띠. */
 function MeditationOverlay() {
-  const status = meditationTimer((s) => s.status);
-  const ended = useMeditate((s) => s.ended);
-  const staying = useMeditate((s) => s.staying);
-  const seatedId = useGame((s) => s.seatedId);
-  const active = status === "running" || status === "paused";
-  const busy = active || ended || staying;
-
-  // 걸어서 일어났거나 다른 곳으로 옮겨 가 앉은 자리가 사라지면, 명상도 함께 정리한다(기록은 한 번만).
-  const [seat] = useState(seatedId);
-  useEffect(() => {
-    if (busy && seatedId !== seat) quitMeditation();
-  }, [busy, seatedId, seat]);
-
   return (
     <section className="meditate-overlay" aria-label="명상">
       <MeditationRun />

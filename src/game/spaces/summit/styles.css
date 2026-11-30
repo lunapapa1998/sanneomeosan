@@ -156,3 +156,63 @@
   display: grid;
   gap: 0.1rem;
 }
+
+/* 17차: 서울 파노라마 바로보기(망원경). 전망대 화면 위에 따로 뜨는 창. 휴대전화에서도 화면 밖으로 밀리지 않게 높이를 묶는다. */
+.panorama {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  width: min(60rem, calc(100vw - 1.6rem));
+  max-height: calc(100dvh - 1.6rem);
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 1.2rem;
+  background: var(--ivory);
+  color: #22382d;
+  box-shadow: 0 14px 40px rgba(10, 14, 20, 0.45);
+  overflow: hidden;
+}
+
+.panorama-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.panorama-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--san);
+}
+
+.panorama-tools {
+  align-items: center;
+}
+
+.panorama-when {
+  margin-right: 0.3rem;
+  font-size: 0.88rem;
+  color: #3d4f44;
+}
+
+.panorama-view {
+  overflow: auto;
+  max-height: min(62dvh, 34rem);
+  border-radius: 0.8rem;
+  background: #0f1118;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+}
+
+.panorama-view img {
+  display: block;
+  max-width: none;
+  height: auto;
+  user-select: none;
+}
+
+.panorama .note {
+  margin: 0;
+  font-size: 0.78rem;
+}

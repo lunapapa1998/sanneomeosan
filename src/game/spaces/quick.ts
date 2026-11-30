@@ -1,5 +1,6 @@
 import type { SpaceId } from "@/game/core/types";
-import type { TravelKind } from "@/lib/travel";
+import type { SharedKind } from "@/lib/travel";
+import { LIBRARY_SEAT_IDS } from "./library/seats";
 import { useStudyUi } from "./library/study";
 import { openMeditation } from "./dullegil/meditate";
 
@@ -11,7 +12,7 @@ import { openMeditation } from "./dullegil/meditate";
 export interface QuickAction {
   label: string;
   ids: string[];
-  shared?: TravelKind;
+  shared?: SharedKind;
   /** 공동 콘텐츠의 사물(관찰소, 우체통)로 가는 버튼. */
   needsShared?: boolean;
   /** 자리로 가기 전에 할 일(같은 자리에서 하는 일이 둘일 때 어느 쪽인지 알려 준다). */
@@ -30,13 +31,14 @@ export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
     { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },
   ],
   library: [
-    // 책 읽기와 집중하기는 같은 창가 자리에서 하지만 서로 다른 일이다. 문장 남기기(책갈피)는 책 읽기 안에 있다.
-    { label: "책 읽기", ids: ["window-seat", "window-seat-west", "window-seat-east"], before: () => useStudyUi.setState({ mode: "read", readView: "rest" }) },
-    { label: "집중하기", ids: ["window-seat", "window-seat-west", "window-seat-east"], before: () => useStudyUi.setState({ mode: "focus" }) },
+    // 책 읽기와 몰입하기는 같은 의자에서 하지만 서로 다른 일이다. 문장 남기기(책갈피)는 책 읽기 안에 있다.
+    // 17차: 모든 의자 가운데 비어 있는 가장 가까운 자리로 간다(다른 여행자가 앉은 자리는 건너뛴다).
+    { label: "책 읽기", ids: LIBRARY_SEAT_IDS, before: () => useStudyUi.setState({ mode: "read", readView: "rest" }) },
+    { label: "몰입하기", ids: LIBRARY_SEAT_IDS, before: () => useStudyUi.setState({ mode: "focus" }) },
     { label: "여행자의 책갈피", ids: [], shared: "bookmark" },
   ],
   summit: [
-    { label: "앉기", ids: ["bench-west", "bench-east"] },
+    // 17차(지시 12-2): 아래에 늘 있던 "앉기"를 뺐다. 의자는 그대로 있고, 가까이 가면 그 의자의 "앉기"가 뜬다.
     { label: "야경 감상", ids: ["night-view"] },
     { label: "자물쇠", ids: ["lock-fence"] },
     { label: "우리가 남긴 마음", ids: [], shared: "lock" },

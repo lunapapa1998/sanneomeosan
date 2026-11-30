@@ -1830,8 +1830,8 @@
   ]
  },
  {
-  "group": "15차 나의 여행자",
-  "text": "티셔츠 앞면에 표시될 이름입니다.",
+  "group": "17차 나의 여행자",
+  "text": "티셔츠 뒷면에 표시될 이름입니다.",
   "files": [
    "features/traveler/TravelerPanel.tsx"
   ]
@@ -2534,6 +2534,90 @@
   "text": "도토리와 황갈색 잎으로 깊어가는 가을을 전하는 나무.",
   "files": [
    "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "17차 도서관",
+  "text": "각자의 자리에서, 함께하는 시간",
+  "files": [
+   "game/spaces/library/content.ts"
+  ]
+ },
+ {
+  "group": "17차 도서관",
+  "text": "몰입하기",
+  "files": [
+   "game/spaces/library/content.ts"
+  ]
+ },
+ {
+  "group": "17차 케이블카",
+  "text": "하늘 가까이, 서울을 만나는 시간",
+  "files": [
+   "game/spaces/cablecar/content.ts"
+  ]
+ },
+ {
+  "group": "17차 케이블카",
+  "text": "남산을 향해 천천히 올라가며 서울의 풍경을 새로운 시선으로 만나보세요.",
+  "files": [
+   "game/spaces/cablecar/content.ts"
+  ]
+ },
+ {
+  "group": "17차 케이블카",
+  "text": "추억이 걸리는 난간",
+  "files": [
+   "game/spaces/cablecar/content.ts"
+  ]
+ },
+ {
+  "group": "17차 전망대",
+  "text": "서울 파노라마 바로보기",
+  "files": [
+   "game/spaces/summit/content.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "후암동불주먹",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "남산의 수호자",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "어이, 신참 여행자! 남산은 내가 좀 알지!",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "오, 또 왔구먼! 이제 제법 남산 사람이 다 됐네?",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "17차 후암동불주먹",
+  "text": "좋아, 그 소원 내가 옆에서 지켜봐 줄게!",
+  "files": [
+   "game/core/squirrelState.ts"
   ]
  }
 ]

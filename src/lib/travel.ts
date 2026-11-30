@@ -13,8 +13,20 @@ export function sharedContentOn(): boolean {
   return process.env.NEXT_PUBLIC_SHARED_CONTENT === "on";
 }
 
-export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard"] as const;
+/**
+ * 17차: "feedback"(후암동불주먹에게 건네는 의견)을 더했다. 의견은 공개되지 않고 관리자만 읽는다.
+ * 데이터베이스의 종류 검사도 함께 넓혔다(supabase/migrations/20261130120000_…).
+ */
+export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard", "feedback"] as const;
 export type TravelKind = (typeof TRAVEL_KINDS)[number];
+/** 둘러보는 화면이 있는(공개되는) 종류. 의견은 들어가지 않는다. */
+export type SharedKind = Exclude<TravelKind, "feedback">;
+
+/** 17차: 의견의 갈래(지시 8-4). 데이터베이스에 칸을 더하지 않고, 본문 앞에 [갈래] 로 붙여 담는다. */
+export const FEEDBACK_TOPICS = ["서비스 의견", "불편사항·오류 제보", "새로운 콘텐츠 아이디어", "기존 기능 개선 제안"] as const;
+export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
+/** 의견을 건넨 곳(지금 있는 장소). 고르는 값이 아니라 화면이 지금 공간의 이름을 붙인다. */
+export const FEEDBACK_PLACES = ["남산둘레길", "남산도서관", "남산 전망대", "남산케이블카", "남산 너머의 서울로"] as const;
 
 /**
  * 숲의 발견의 종류. 데이터베이스가 받는 값은 이 일곱 가지로 정해져 있다(서버 이력의 검사 조건. 바꾸지 않는다).
@@ -61,6 +73,8 @@ export const LOCK_COLORS = ["#E8604F", "#F29BB4", "#F2C94C", "#6FBF8B", "#5B9BE0
 
 export const TRAVEL_LIMITS = {
   nickname: 10,
+  /** 17차: 후암동불주먹에게 건네는 의견(갈래 머리말을 뺀 본문). */
+  feedback: 400,
   /** 숲의 발견과 사진 우체통의 짧은 이야기. */
   story: 200,
   /** 자물쇠에 적는 마음. */
@@ -117,6 +131,8 @@ export interface TravelPost {
   lockColor: string | null;
   /** YYYY-MM-DD (등록한 날) */
   createdOn: string;
+  /** 17차: 건넨 시각(ISO). 의견의 작성 시각을 관리자에게 보여 줄 때 쓴다. */
+  createdAt?: string;
   /** 서버에서 사라지는 날(YYYY-MM-DD). 건넨 때부터 7일 뒤다. */
   expiresOn: string | null;
   /** 잠깐만 유효한 주소(약 한 시간). 저장소는 비공개다. */
@@ -135,6 +151,7 @@ export const KIND_NAMES: Record<TravelKind, string> = {
   bookmark: "여행자의 책갈피",
   lock: "우리가 남긴 마음",
   postcard: "사진 우체통",
+  feedback: "후암동불주먹에게 건넨 의견",
 };
 
 export function categoryName(id: string | null): string {

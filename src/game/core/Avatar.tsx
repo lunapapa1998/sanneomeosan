@@ -35,7 +35,7 @@ export interface AvatarMotion {
 }
 
 /** 손에 드는 행동 소품. 수집품이 아니라 누구나 처음부터 쓰는 것이다. */
-export type HandProp = "book" | "camera" | "postcard";
+export type HandProp = "book" | "camera" | "postcard" | "pencil";
 
 /** 흰지팡이. 본체는 언제나 흰색이고 손잡이와 끝부분의 색만 고른다. */
 export interface CaneColors {
@@ -58,9 +58,11 @@ const FLOOR_DROP = AVATAR_HIP - 0.13;
  */
 const FLOOR_SHAPE: Record<FloorPose, { legX: number; legZ: number; legFwd: number; armX: number; armZ: number; lean: number; head: number }> = {
   // 편하게 앉기: 두 다리를 앞으로 나란히 쭉(벌리지 않는다), 팔은 몸 뒤의 바닥을 짚고, 상체를 살짝 뒤로.
-  relax: { legX: -1.5, legZ: 0, legFwd: 0.05, armX: 0.62, armZ: 0.42, lean: -0.2, head: -0.04 },
+  // 17차: 정면 3/4 구도에서 팔이 뒤를 짚는 것이 보이도록 팔을 더 뒤로, 상체를 조금 더 젖힘.
+  relax: { legX: -1.5, legZ: 0, legFwd: 0.05, armX: 0.95, armZ: 0.38, lean: -0.3, head: -0.02 },
   // 가부좌: 무릎을 양옆으로 내고 발을 앞에 모은 실루엣. 손은 무릎 위에, 상체는 편하게 세운다.
-  lotus: { legX: -1.48, legZ: 0.5, legFwd: 0.1, armX: -0.5, armZ: 0.2, lean: 0, head: 0.03 },
+  // 17차: 무릎을 양옆으로 더 벌려 무릎 감싸 안기와 구분되게.
+  lotus: { legX: -1.48, legZ: 0.72, legFwd: 0.1, armX: -0.5, armZ: 0.28, lean: 0, head: 0.03 },
   // 무릎 감싸 안기: 다리를 앞으로 비스듬히 세우고 두 팔을 앞으로 모아 감싼다. 등을 웅크리지 않고 고개는 살짝 든다.
   hug: { legX: -1.95, legZ: -0.05, legFwd: 0.17, armX: -1.28, armZ: -0.3, lean: -0.04, head: -0.12 },
 };
@@ -95,6 +97,38 @@ function Book() {
           <Matte color="#F4F0E7" glow={0.12} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/**
+ * 17차(지시 10-5): 몰입하는 동안의 필기. 앞에 펼친 공책(책과 같은 모양을 조금 더 눕힘)과 오른손의 연필.
+ * 오른팔이 작게 움직이며 적는다. 새 모델 파일 없이 기본 도형으로만 만든다.
+ */
+function Notebook() {
+  return (
+    <group position={[0, 0.62, 0.47]} rotation={[1.32, 0, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[0.46, 0.3, 0.02]} />
+        <Matte color="#5E7FA0" />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[0.11 * side, 0, -0.018]}>
+          <boxGeometry args={[0.215, 0.27, 0.016]} />
+          <Matte color="#FBF8F0" glow={0.14} />
+        </mesh>
+      ))}
+      {/* 연필: 공책 오른쪽 위에 비스듬히 */}
+      <group position={[0.12, -0.02, -0.06]} rotation={[0.5, 0, -0.7]}>
+        <mesh>
+          <cylinderGeometry args={[0.012, 0.012, 0.2, 6]} />
+          <Matte color="#E8B44A" />
+        </mesh>
+        <mesh position={[0, -0.11, 0]}>
+          <coneGeometry args={[0.012, 0.03, 6]} />
+          <Matte color="#3A3330" />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -320,7 +354,7 @@ function isDark(hex: string): boolean {
 }
 
 /**
- * 티셔츠 등의 글자 "I ♥ 남산"(16차에 앞에서 등으로 옮김). 한 줄로 적는다(앞가슴에는 여행자의 이름: useNamePrint).
+ * 티셔츠 앞면의 글자 "I ♥ 남산"(16차에 등으로 옮겼다가 17차에 다시 앞으로). 한 줄로 적는다(등에는 여행자의 이름: useNamePrint).
  * 글자는 화면 글꼴로 그리고, 하트는 여행자가 고른 색으로 직접 그린다(글꼴의 하트 기호는 기기마다 모양이 달라 쓰지 않는다).
  * 기기 안에서 작은 그림 한 장을 그릴 뿐이고, 서버나 그림 생성 기능을 쓰지 않는다.
  */
@@ -369,8 +403,8 @@ function useShirtPrint(word: string, heart: string, outfit: string): { map: THRE
 }
 
 /**
- * 티셔츠 앞가슴의 여행자 이름(15차에는 등, 16차에 앞으로). 나의 여행자에서 적은 이름을 그대로 한 줄로 적는다.
- * 이름이 길면 띠가 길어지고, 가슴 폭을 넘을 만큼 길면 띠의 높이가 줄어 글자가 작아진다(잘리지 않는다).
+ * 티셔츠 등의 여행자 이름(15차에는 등, 16차에 앞, 17차에 다시 등). 나의 여행자에서 적은 이름을 그대로 한 줄로 적는다.
+ * 이름이 길면 띠가 길어지고, 등의 폭을 넘을 만큼 길면 띠의 높이가 줄어 글자가 작아진다(잘리지 않는다).
  */
 function useNamePrint(name: string, outfit: string): { map: THREE.CanvasTexture; aspect: number } | null {
   const print = useMemo(() => {
@@ -440,17 +474,20 @@ function PrintBand({
 }
 
 /**
- * 16차: 앞가슴에는 여행자의 이름을 작고 단정하게, 등에는 "I ♥ 지역"을 크고 또렷하게.
- * 걷는 동안 여행자의 뒷모습을 보는 시간이 길어, 지역에 대한 애정을 담은 글자를 등에 둔다. 이름이 없으면 앞은 비워 둔다.
+ * 17차: 앞면에는 "I ♥ 지역", 등에는 여행자의 이름(16차와 반대). 두 글자는 거의 같은 크기다.
+ * 이름은 8자까지라 등의 넓은 곳(약 ±70°)에 한 줄로 들어간다. 그보다 넓으면 높이를 줄여 잘리지 않게 한다(예전의 10자 이름).
+ * 앞면의 지역 문구는 팔에 가리지 않을 폭(약 ±45°) 안에 둔다. 이름이 없으면 등은 비워 둔다.
  * 꾸미기 화면, 걷는 화면, 다른 여행자의 모습, 순간 담기의 사진이 모두 이 한 곳을 쓴다.
  */
+const PRINT_SIZE = 0.17;
+const PRINT_Y = 0.645;
 function ShirtPrint({ word, heart, outfit, name }: { word: string; heart: string; outfit: string; name: string }) {
   const love = useShirtPrint(word, heart, outfit);
   const tag = useNamePrint(name, outfit);
   return (
     <>
-      {tag && <PrintBand print={tag} turn={0} size={0.072} maxArc={0.9} y={0.7} />}
-      {love && <PrintBand print={love} turn={Math.PI} size={0.2} maxArc={2.0} y={0.645} />}
+      {love && <PrintBand print={love} turn={0} size={PRINT_SIZE} maxArc={1.55} y={PRINT_Y} />}
+      {tag && <PrintBand print={tag} turn={Math.PI} size={PRINT_SIZE} maxArc={2.45} y={PRINT_Y} />}
     </>
   );
 }
@@ -482,6 +519,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
   const legR = useRef<THREE.Group>(null);
   const book = useRef<THREE.Group>(null);
   const camera = useRef<THREE.Group>(null);
+  const notebook = useRef<THREE.Group>(null);
   const postcard = useRef<THREE.Group>(null);
   /** 소품을 드는 정도(0 = 빈손, 1 = 두 손으로 듦)와 마지막으로 든 소품. */
   const hold = useRef({ amount: 0, last: null as HandProp | null });
@@ -539,11 +577,17 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         arm.rotation.x = lerp(arm.rotation.x, -1.02, h.amount);
         arm.rotation.z = lerp(arm.rotation.z, -0.1 * side, h.amount);
       }
+      // 필기: 오른팔(연필을 든 손)이 작게 오가며 적는다. 왼손은 공책을 누른다.
+      if (h.last === "pencil" && armR.current) {
+        armR.current.rotation.x += Math.sin(t * 7.5) * 0.05 * h.amount;
+        armR.current.rotation.z += Math.sin(t * 3.1) * 0.06 * h.amount;
+      }
     }
     for (const [item, id] of [
       [book.current, "book"],
       [camera.current, "camera"],
       [postcard.current, "postcard"],
+      [notebook.current, "pencil"],
     ] as const) {
       if (!item) continue;
       item.visible = h.last === id && h.amount > 0.03;
@@ -590,6 +634,9 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         </group>
         <group ref={postcard} visible={false}>
           <Postcard />
+        </group>
+        <group ref={notebook} visible={false}>
+          <Notebook />
         </group>
 
         {/* 머리 */}

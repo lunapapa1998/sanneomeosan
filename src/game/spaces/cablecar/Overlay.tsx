@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { HideUiButton } from "@/components/ActivityPanel";
 import { useGame } from "@/game/core/store";
 import { FramePhotos, SharedDoor, SharedOnly } from "@/features/shared/Entry";
+import { PostcardView } from "@/features/shared/SharedScreen";
+import { useMemoryRail } from "./MemoryRail";
 import { CABLECAR_TEXT as T } from "./content";
 import { SEASONS } from "./seasons";
 import { rideLive, useCablecar } from "./state";
@@ -38,6 +40,8 @@ function RideBar() {
   const fast = useCablecar((s) => s.fast);
   const view = useCablecar((s) => s.view);
   const setFast = useCablecar((s) => s.setFast);
+  const skip = useCablecar((s) => s.skip);
+  const setSkip = useCablecar((s) => s.setSkip);
   const setView = useCablecar((s) => s.setView);
   const requestExit = useCablecar((s) => s.requestExit);
   const touch = useGame((s) => s.touch);
@@ -88,6 +92,11 @@ function RideBar() {
             {T.ride.faster}
           </button>
         )}
+        {underway && !skip && (
+          <button type="button" className="choice" onClick={() => setSkip(true)}>
+            {T.ride.skip}
+          </button>
+        )}
         <button type="button" className="choice" onClick={() => setView(view === "inside" ? "outside" : "inside")}>
           {view === "inside" ? T.ride.viewOutside : T.ride.viewInside}
         </button>
@@ -98,13 +107,15 @@ function RideBar() {
   );
 }
 
-/** 남산케이블카의 화면 UI: 계절 고르기는 언제나, 탑승 화면은 타고 있는 동안만. */
+/** 남산케이블카의 화면 UI: 계절 고르기는 언제나, 탑승 화면은 타고 있는 동안만. 난간의 엽서를 누르면 크게 본다. */
 export function CablecarOverlay() {
   const riding = useGame((s) => s.activity === RIDE_ACTIVITY);
+  const opened = useMemoryRail((s) => s.opened);
   return (
     <>
       <SeasonPicker />
       {riding && <RideBar />}
+      {opened && <PostcardView post={opened} onClose={() => useMemoryRail.setState({ opened: null })} />}
     </>
   );
 }
@@ -124,7 +135,8 @@ export function CablecarTour() {
       </ol>
       <SharedOnly>
         <h3>여행자의 사진 우체통</h3>
-        <p>아래 승강장 대합실 문 옆에 우체통이 있습니다. 먼저 남산을 다녀온 여행자들이 건넨 사진을 보고, 내가 만난 남산을 건넬 수 있습니다. 객실 안의 작은 액자에도 그 사진들이 차례로 걸립니다.</p>
+        {/* 17차: 우체통은 산 위 승강장으로 옮겼다. 문장은 자리만 고쳤다. */}
+        <p>산 위 승강장에 우체통이 있습니다. 먼저 남산을 다녀온 여행자들이 건넨 사진을 보고, 내가 만난 남산을 건넬 수 있습니다. 객실 안의 작은 액자와 산 위 승강장의 서쪽 난간에도 그 사진들이 걸립니다.</p>
         <p>
           <SharedDoor kind="postcard" label="사진 우체통 열어 보기" />
         </p>

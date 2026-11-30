@@ -46,13 +46,14 @@ test("계절을 고르면 표시가 바뀌고, 공간을 떠났다 돌아와도 
   const errors = watchErrors(page);
   await openSpace(page, "cablecar");
   const seasons = page.getByRole("group", { name: "계절 고르기" });
-  await expect(seasons.getByRole("button", { name: "가을" })).toHaveAttribute("aria-pressed", "true");
-  for (const name of ["봄", "여름", "겨울"]) {
+  // 17차: 처음 고른 계절은 겨울이다.
+  await expect(seasons.getByRole("button", { name: "겨울" })).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["봄", "여름", "가을"]) {
     await seasons.getByRole("button", { name }).click();
     await expect(seasons.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
     await page.waitForTimeout(400);
   }
-  await expect(seasons.getByRole("button", { name: "가을" })).toHaveAttribute("aria-pressed", "false");
+  await expect(seasons.getByRole("button", { name: "겨울" })).toHaveAttribute("aria-pressed", "false");
 
   // 다른 공간에 다녀와도 고른 계절이 남아 있고 화면이 멈추지 않는다.
   await page.getByRole("button", { name: "장소 이동" }).click();
@@ -65,7 +66,8 @@ test("계절을 고르면 표시가 바뀌고, 공간을 떠났다 돌아와도 
   await page.getByRole("radio", { name: /남산케이블카/ }).check({ force: true });
   await page.getByRole("button", { name: "이곳으로 이동하기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산케이블카");
-  await expect(page.getByRole("group", { name: "계절 고르기" }).getByRole("button", { name: "겨울" })).toHaveAttribute("aria-pressed", "true");
+  // 마지막에 고른 계절(가을)이 그대로 남아 있다.
+  await expect(page.getByRole("group", { name: "계절 고르기" }).getByRole("button", { name: "가을" })).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(800);
   await expect(page.locator("canvas")).toBeVisible();
   await expect(page.getByText("3D 화면이 멈췄습니다")).toHaveCount(0);

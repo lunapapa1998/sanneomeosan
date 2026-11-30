@@ -194,6 +194,19 @@ button {
   -webkit-user-select: text;
 }
 
+/* 17차: 이름 칸 오른쪽 아래의 글자 수(5/8). 넘치면(예전의 긴 이름) 줄여 달라는 안내와 함께 붉게. */
+.nickname-field .nickname-count {
+  justify-self: end;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.nickname-field .nickname-count.is-over {
+  justify-self: stretch;
+  text-align: right;
+  color: #a1442f;
+}
+
 .field input::placeholder {
   color: rgba(var(--ink-rgb), 0.5);
 }

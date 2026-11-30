@@ -6,7 +6,7 @@
 //     node scripts/shot.mjs "space=dullegil&spawn=bed&quality=high" bed-lie --do "W:1200,E,wait:2500"
 //     node scripts/shot.mjs "space=summit" summit-phone --phone --do "click:공간 선택 열기"
 //
-// 동작: "W:1200"(키를 1.2초 누름), "E"(키 한 번), "wait:1500", "click:버튼 이름", "drag:200,-80"(화면 끌기)
+// 동작: "W:1200"(키를 1.2초 누름), "E"(키 한 번), "wait:1500", "click:버튼 이름", "drag:200,-80"(화면 끌기), "visit:자리 이름"(그 자리에 앉기)
 // 결과는 docs/screenshots/work/ 에 저장된다(검수용 임시 폴더, 깃에 올리지 않는다).
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -67,6 +67,8 @@ try {
     if (head === "wait") await page.waitForTimeout(Number(value));
     else if (head === "click") await page.getByRole("button", { name: value }).first().click();
     else if (head === "text") await page.getByText(value, { exact: true }).first().click();
+    // "visit:bench-sun": 그 자리로 걸어가 앉는다(점검용 고리 __game 을 쓴다. 자동 점검 브라우저에서만 있다).
+    else if (head === "visit") await page.evaluate((id) => window.__game.getState().visit([id]), value);
     else if (head === "drag") {
       const [dx, dy] = value.split(/\s*[x ]\s*|,/).map(Number);
       const { width, height } = device.viewport;

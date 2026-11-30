@@ -1,6 +1,7 @@
 import { clamp, mulberry32 } from "@/game/core/math";
 import type { ActivityInteractable, CircleCollider, Interactable, SpaceRuntime, XZ } from "@/game/core/types";
 import { LIBRARY_TEXT as T } from "./content";
+import { tableSeatId, windowSeatId } from "./seats";
 
 /**
  * 남산도서관 열람실의 배치를 계산한다. 모델 파일 없이 상자와 숫자만으로 만든다.
@@ -310,11 +311,17 @@ export function createLibraryWorld(): LibraryWorld {
   for (let i = 1; i < GLAZING.bays; i++) room(pierCenter(i), 0.35, counterZ, 0.08, 0.7, 0.66, P.woodDark);
   for (const x of [-12.2, 12.2]) room(x, 0.35, counterZ, 0.08, 0.7, 0.66, P.woodDark);
 
+  // 16차까지 앉을 수 있던 창가 세 자리. 그 앞에는 책을 펼쳐 둔다(17차에도 그대로).
   const windowSeats: { id: string; x: number }[] = [
     { id: "window-seat", x: bayCenter(2) + BAY_WIDTH / 4 },
     { id: "window-seat-west", x: bayCenter(0) + BAY_WIDTH / 4 },
     { id: "window-seat-east", x: bayCenter(4) - BAY_WIDTH / 4 },
   ];
+  // 17차(지시 10-2): 창가의 모든 의자. 자리와 모양은 아래에서 그리는 의자 그대로다.
+  const allWindowSeats: { id: string; x: number }[] = [];
+  for (let i = 0; i < GLAZING.bays; i++) {
+    for (const side of [-1, 1] as const) allWindowSeats.push({ id: windowSeatId(i, side), x: bayCenter(i) + (side * BAY_WIDTH) / 4 });
+  }
   for (let i = 0; i < GLAZING.bays; i++) {
     for (const side of [-1, 1]) {
       const x = bayCenter(i) + (side * BAY_WIDTH) / 4;
@@ -462,8 +469,29 @@ export function createLibraryWorld(): LibraryWorld {
     // 머리가 큰 작은 여행자가 창밖 풍경을 가리지 않도록, 어깨 너머 위쪽에서 비스듬히 본다.
     shot: { offset: [1.3, 1.95, -3.3], look: [-0.9, 1.1, 12], fov: 50, yawRange: 0.7, pitchRange: 0.28 },
   });
+  // 17차(지시 10-2): 열람 책상의 의자 스물네 개도 앉을 수 있다. 책상을 마주 보고 앉고, 어깨 너머로 책상과 맞은편을 본다.
+  const tableSeat = (id: string, x: number, z: number, heading: number): ActivityInteractable => ({
+    id,
+    kind: "activity",
+    activity: SEAT_ACTIVITY,
+    prop: "book",
+    label: T.seat.tableLabel,
+    exitLabel: T.seat.exitLabel,
+    pose: "sit",
+    x,
+    z,
+    radius: 1.6,
+    anchor: { x, y: SEAT_HEIGHT, z, heading },
+    shot: { offset: [1.35, 1.75, -2.5], look: [-0.35, 0.85, 2.6], fov: 52, yawRange: 0.8, pitchRange: 0.3 },
+  });
+  const tableSeats: ActivityInteractable[] = TABLES.flatMap(([tx, tz], t) =>
+    (["n", "s"] as const).flatMap((row) =>
+      [-1.15, 0, 1.15].map((sx, k) => tableSeat(tableSeatId(t, row, k), tx + sx, row === "n" ? tz + 0.98 : tz - 0.98, row === "n" ? Math.PI : 0)),
+    ),
+  );
   const interactables: Interactable[] = [
-    ...windowSeats.map((s) => seat(s.id, s.x)),
+    ...allWindowSeats.map((s) => seat(s.id, s.x)),
+    ...tableSeats,
     {
       id: "library-sign",
       kind: "sign",

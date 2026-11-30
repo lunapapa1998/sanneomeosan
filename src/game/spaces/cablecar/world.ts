@@ -40,6 +40,11 @@ export const WALK = { halfWidth: 7.3, front: 114.7, back: 133.2 } as const;
 export const CABIN = { halfWidth: 1.2, halfLength: 1.7, wall: 0.95, roof: 2.5 } as const;
 export const TOWER = { x: 6, z: -206 } as const;
 export const RIDE_ACTIVITY = "ride";
+/**
+ * 17차(지시 11-4): 추억이 걸리는 난간. 산 위 승강장의 서쪽 난간 안쪽, 위아래 가로대 사이에 작은 엽서 카드를 건다.
+ * 위 가로대(1.05m)보다 낮게 걸어 서울 쪽 조망을 가리지 않는다. 카드의 크기와 간격은 모두 같다.
+ */
+export const MEMORY_RAIL = { x: -(8.2 - 0.2) + 0.08, z0: -129.6, z1: -118.4, y: 0.8, count: 9 } as const;
 
 /** 줄이 걸리는 점들 (z, 높이). 철탑에서 살짝 들어 올려 객차가 숲 위로 뜨게 한다. */
 const SUPPORTS: readonly [number, number][] = [
@@ -167,7 +172,8 @@ export interface CablecarWorld {
   rig: RideRig;
   bench: Placed;
   signLower: Placed;
-  signUpper: Placed;
+  /** 계절을 건너는 길 게시판(17차에 아래 승강장으로). */
+  seasonBoard: Placed;
   postbox: Placed;
   lamps: Placed[];
   viewers: Placed[];
@@ -363,9 +369,11 @@ export function createCablecarWorld(): CablecarWorld {
   // ---------- 승강장 시설 ----------
   const bench: Placed = { x: -6.25, z: -125, heading: Math.atan2(-0.95, -0.3) };
   const signLower: Placed = { x: -4.7, z: 121.4, heading: Math.atan2(0.62, 0.78) };
-  // 여행자의 사진 우체통: 아래 승강장 대합실 문 옆.
-  const postbox: Placed = { x: 1.75, z: 133.55, heading: Math.PI };
-  const signUpper: Placed = { x: 5.2, z: -127.6, heading: Math.atan2(-0.6, 0.8) };
+  // 17차(지시 11-3): 동선을 "계절 선택 → 탑승 → 서울 풍경 → 사진 우체통 → 추억이 걸리는 난간"으로.
+  // 계절을 건너는 길 게시판은 타기 전 아래 승강장(탑승 안내판 뒤쪽, 대합실 쪽)으로, 사진 우체통은 내린 뒤의 산 위 승강장
+  // (예전 게시판 자리)으로 서로 자리를 바꿨다. 게시판과 우체통의 모양은 그대로다.
+  const seasonBoard: Placed = { x: -5.7, z: 128.2, heading: Math.atan2(0.85, 0.53) };
+  const postbox: Placed = { x: 5.2, z: -127.6, heading: Math.atan2(-0.6, 0.8) };
   const lamps: Placed[] = [
     // 아래 승강장의 동쪽에는 세우지 않는다. 출발할 때 따라가는 카메라가 그쪽으로 지나간다.
     { x: -7.05, z: 132.7, heading: 0 },
@@ -434,20 +442,32 @@ export function createCablecarWorld(): CablecarWorld {
       kind: "action",
       action: "shared-postcard",
       label: "사진 우체통 열어 보기",
-      x: postbox.x,
-      z: postbox.z - 0.5,
+      x: postbox.x + Math.sin(postbox.heading) * 0.5,
+      z: postbox.z + Math.cos(postbox.heading) * 0.5,
       radius: 2.4,
       enabled: sharedContentOn(),
     },
     {
+      // 17차: 아래 승강장으로 옮긴 "계절을 건너는 길" 게시판. 이름(sign-upper)은 예전 그대로 둔다.
       id: "sign-upper",
       kind: "sign",
       label: T.signUpper.label,
       title: T.signUpper.title,
       body: [...T.signUpper.body],
-      x: signUpper.x,
-      z: signUpper.z,
+      x: seasonBoard.x,
+      z: seasonBoard.z,
       radius: 3.2,
+    },
+    {
+      // 17차(지시 11-4): 산 위 승강장 서쪽 난간에 걸린 여행자들의 사진. 다가가면 사진 우체통의 사진들을 크게 본다.
+      id: "memory-rail",
+      kind: "action",
+      action: "shared-postcard",
+      label: T.memoryRail.label,
+      x: MEMORY_RAIL.x + 1.1,
+      z: MEMORY_RAIL.z0 + (MEMORY_RAIL.z1 - MEMORY_RAIL.z0) / 2,
+      radius: 2.6,
+      enabled: sharedContentOn(),
     },
     {
       id: "bench-sunset",
@@ -468,7 +488,7 @@ export function createCablecarWorld(): CablecarWorld {
     { x: -7.5, z: -WHEEL_Z, r: 0.5 },
     { x: 7.5, z: -WHEEL_Z, r: 0.5 },
     { x: signLower.x, z: signLower.z, r: 0.6 },
-    { x: signUpper.x, z: signUpper.z, r: 0.6 },
+    { x: seasonBoard.x, z: seasonBoard.z, r: 0.6 },
     ...(sharedContentOn() ? [{ x: postbox.x, z: postbox.z, r: 0.45 }] : []),
     ...lamps.map((l) => ({ x: l.x, z: l.z, r: 0.24 })),
     ...viewers.map((v) => ({ x: v.x, z: v.z, r: 0.34 })),
@@ -509,10 +529,13 @@ export function createCablecarWorld(): CablecarWorld {
       upper: { x: -0.5, z: -123, heading: 0 },
       upperboard: { x: RIDE_X, z: -(DECK.edge + 2.4), heading: 0 },
       bench: { x: -4.3, z: -124.4, heading: bench.heading },
-      postbox: { x: postbox.x - 0.6, z: postbox.z - 3.2, heading: 0.15 },
+      postbox: { x: postbox.x + Math.sin(postbox.heading) * 2.4, z: postbox.z + Math.cos(postbox.heading) * 2.4, heading: postbox.heading + Math.PI },
+      // 17차: 추억이 걸리는 난간 앞(산 위 승강장 서쪽).
+      rail: { x: MEMORY_RAIL.x + 2.2, z: MEMORY_RAIL.z0 + (MEMORY_RAIL.z1 - MEMORY_RAIL.z0) / 2, heading: -Math.PI / 2 },
       // 안내판의 글을 화면에서 대조할 때 쓰는 점검용 자리(판이 보는 쪽으로 두 걸음 앞).
       sign: { x: signLower.x + Math.sin(signLower.heading) * 2, z: signLower.z + Math.cos(signLower.heading) * 2, heading: signLower.heading + Math.PI },
-      uppersign: { x: signUpper.x + Math.sin(signUpper.heading) * 2, z: signUpper.z + Math.cos(signUpper.heading) * 2, heading: signUpper.heading + Math.PI },
+      // 계절을 건너는 길 게시판 앞(17차에 아래 승강장으로 옮김. 이름은 예전 그대로).
+      uppersign: { x: seasonBoard.x + Math.sin(seasonBoard.heading) * 2, z: seasonBoard.z + Math.cos(seasonBoard.heading) * 2, heading: seasonBoard.heading + Math.PI },
     },
   };
 
@@ -526,7 +549,7 @@ export function createCablecarWorld(): CablecarWorld {
     rig: { anchor, shot, boardLower, boardUpper },
     bench,
     signLower,
-    signUpper,
+    seasonBoard,
     postbox,
     lamps,
     viewers,

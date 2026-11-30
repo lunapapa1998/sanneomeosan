@@ -4,7 +4,7 @@
 
 온라인 남산을 걷는 반응형 웹 PWA이자, 자신의 일상에서 길을 발견하면 궁금했던 서울의 지역 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
 
-**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/16_trail_common_v1.md`(16차 통합 작업지시문 1차분: 공통 시각, 순간 담기, 자유 명상, 숲의 침대)이고, 그 앞은 `prompts/15_seoullo_followup.md`(15차), `prompts/14_missing_items.md`(14차)와 `prompts/13_trail_and_common_menu.md`(13차), 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 서로 다르면 뒤의 것을 따른다. **14차는 서버 API·인증·데이터베이스·관리자·만료 정책·환경변수를 "절대 변경 금지"로 정했다.**
+**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/17_final_integration.md`(17차 최종 통합: 후암동불주먹, 도서관의 몰입, 케이블카 동선, 전망대 파노라마, 숲의 발견 분류 삭제)이고, 그 앞은 `prompts/16_trail_common_v1.md`(16차), `prompts/15_seoullo_followup.md`(15차), `prompts/14_missing_items.md`(14차)와 `prompts/13_trail_and_common_menu.md`(13차), 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 서로 다르면 뒤의 것을 따른다. **14차는 서버 API·인증·데이터베이스·관리자·만료 정책·환경변수를 "절대 변경 금지"로 정했다. 17차는 "서버 변경은 먼저 보고"로 바꿨고, 기획자가 승인한 것은 숲의 발견의 분류 조건 완화와 'feedback'(의견) 종류 추가뿐이다(`docs/DECISIONS.md` A80, SQL은 기획자 실행 대기 C69).**
 
 작업 전에 읽을 것: `PRD.md`(요구사항), `docs/DECISIONS.md`(결정과 열린 질문), `docs/QA.md`(점검 상태).
 
@@ -81,7 +81,7 @@ docs/, prompts/             기록
 - 기록은 `src/lib/journal.ts` 에 저장한다. 새 저장소를 만들지 않는다.
 - 공간 폴더에서 `registry.ts` 를 import 하지 않는다(순환 참조). 공간 소개는 `info.ts` 에서 가져온다.
 - 캐릭터, 카메라, 입력, HUD는 공통 시스템이 붙인다. 공간에서 다시 만들지 않는다.
-- **공통 메뉴(순간 담기, 장소 이동, 더보기)는 오른쪽 위, 공간별 메뉴(`src/game/spaces/quick.ts`)는 아래에 따로 둔다(13차).** 한 띠에 섞지 않는다. 둘레길의 아래 메뉴는 나의 돌탑, 명상하기, 숲의 발견(들머리 맞은편의 관찰소) 셋이다(15차). 쉬어가기 버튼은 없고, 벤치와 평상은 다가가서 앉는다. **16차: 명상하기는 숲의 침대와 떨어져 지금 선 자리에서 세 자세(편하게 앉기·가부좌·무릎 감싸 안기)로 한다(그 자리에만 잠깐 있는 `meditate-here`). 숲의 침대는 하늘·나무·눈 감기·사진의 독립 휴식이고 기록이 없다.** 명상과 순간 담기의 촬영 모드는 몰입 상태(`immersive`)로 위아래 메뉴를 거둔다.
+- **공통 메뉴(순간 담기, 장소 이동, 더보기)는 오른쪽 위, 공간별 메뉴(`src/game/spaces/quick.ts`)는 아래에 따로 둔다(13차).** 한 띠에 섞지 않는다. 둘레길의 아래 메뉴는 나의 돌탑, 명상하기, 숲의 발견(들머리 맞은편의 관찰소) 셋이다(15차). **17차: 날다람쥐의 이름은 후암동불주먹(남산의 수호자). 처음 한 번만 튜토리얼로 다가오고(기기에 저장), 둘레길에서는 나의 돌탑 곁에 머문다. 대사는 `squirrelState.ts` 의 SQUIRREL_LINES(기획자 문구). 명상 중에는 자세가 고정된다(store 의 pinned). 자리 겹침은 함께 걷기 Presence 의 "차지한 자리"로 막는다(together.ts claimSeat). 도서관의 모든 의자는 `library/seats.ts`, "집중"이 아니라 "몰입".** 쉬어가기 버튼은 없고, 벤치와 평상은 다가가서 앉는다. **16차: 명상하기는 숲의 침대와 떨어져 지금 선 자리에서 세 자세(편하게 앉기·가부좌·무릎 감싸 안기)로 한다(그 자리에만 잠깐 있는 `meditate-here`). 숲의 침대는 하늘·나무·눈 감기·사진의 독립 휴식이고 기록이 없다.** 명상과 순간 담기의 촬영 모드는 몰입 상태(`immersive`)로 위아래 메뉴를 거둔다.
 
 ### 구현 원칙
 
@@ -106,7 +106,7 @@ docs/, prompts/             기록
 | `node scripts/verify-server.mjs [주소]` | 공동 콘텐츠 서버 검증 53건(권한, 등록, 검수, 삭제, 네 종류 모두의 7일 만료 정리). 시험 계정과 게시물을 만들고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안, 그리고 바닥 명상 자세에서 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카와 숲의 침대(나무 바라보기의 계절): `?season=spring|summer|autumn|winter`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?spawn=board|upper|upperboard|bench|sign|uppersign`. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(날다람쥐가 있는 해맞이 벤치 곁), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대), `?spawn=bird|stump|flowers`(숲길의 작은 발견).
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안, 그리고 바닥 명상 자세에서 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카와 숲의 침대(나무 바라보기의 계절): `?season=spring|summer|autumn|winter`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?spawn=board|upper|upperboard|bench|sign|uppersign|postbox|rail`(17차: uppersign 은 아래 승강장으로 옮긴 계절 게시판, postbox 는 산 위의 우체통, rail 은 추억이 걸리는 난간). 점검용 `node scripts/shot.mjs` 의 동작에 `visit:자리 이름`(그 자리에 앉기)이 있다. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(후암동불주먹이 있는 나의 돌탑 곁, 17차), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대), `?spawn=bird|stump|flowers`(숲길의 작은 발견).
 
 ## 작업을 마쳤다고 말하기 전에
 

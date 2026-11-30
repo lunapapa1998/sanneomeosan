@@ -58,8 +58,10 @@ export interface CairnInteractable extends InteractableBase {
   doneLabel: string;
   /** 아래 메뉴로 왔을 때 설 자리(돌탑의 앞). */
   stand?: { x: number; z: number; heading: number };
-  /** 돌을 올릴 때 날다람쥐가 곁에서 건네는 말. */
-  cheer?: string;
+  /** 돌을 올릴 때 날다람쥐가 곁에서 건네는 말의 풀(17차). 올릴 때마다 하나를 고르고, 바로 앞의 말은 다시 고르지 않는다. */
+  cheers?: readonly string[];
+  /** 돌탑을 쓰기 시작할 때(돌탑 창이 뜰 때) 한 번 건네는 말(17차). */
+  welcome?: string;
 }
 
 /** 기준점. 캐릭터가 자리 잡는 곳이며, 카메라 구도도 이 점을 기준으로 잡는다. heading의 정면이 +z. */

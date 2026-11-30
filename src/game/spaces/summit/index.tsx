@@ -7,7 +7,8 @@ import type { EnvironmentPreset } from "@/game/core/types";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { Backdrop } from "./Backdrop";
 import { City } from "./City";
-import { discoverBeyond, SummitOverlay, SummitTour } from "./LockPanel";
+import { SummitOverlay, SummitTour } from "./LockPanel";
+import { openPanorama } from "./Panorama";
 import { Locks } from "./Locks";
 import { Plaza } from "./Plaza";
 import { Tower } from "./Tower";
@@ -54,6 +55,7 @@ export const summit = defineSpace<SummitWorld>({
   environment: NIGHT,
   ambience: "night",
   Overlay: SummitOverlay,
-  actions: { "discover-beyond": discoverBeyond },
+  // 17차: 망원경(예전 이름 discover-beyond 그대로)은 서울 파노라마를 연다. 서울로로 가던 연결은 뗐다.
+  actions: { "discover-beyond": openPanorama },
   Tour: SummitTour,
 });

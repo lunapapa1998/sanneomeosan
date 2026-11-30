@@ -302,6 +302,19 @@ export function createSummitWorld(): SummitWorld {
 
   // ---------- 하트 틀과 자물쇠 자리 ----------
   const heart = buildHeart(rng);
+  // 17차(지시 12-4): 내 자물쇠의 자리를 하트 양옆 난간까지 넓힌다. 하트가 먼저 차고, 그다음 공개 자물쇠 자리 바깥의
+  // 난간 살에 위아래 두 줄로 건다(정해 둔 자리만 쓴다. 자리끼리 겹치지 않고, 위 가로대보다 낮아 서울 쪽을 가리지 않는다).
+  // 이 구간의 바랜 장식 자물쇠는 걸지 않는다(내 자물쇠와 겹치지 않게).
+  const OWN_RAIL = { right: [heartRight + 3.45, heartRight + 5.4] as [number, number], left: [heartLeft - 3.75, heartLeft - 1.95] as [number, number] };
+  const ownRailBar = (x: number) => (x >= OWN_RAIL.right[0] && x <= OWN_RAIL.right[1]) || (x >= OWN_RAIL.left[0] && x <= OWN_RAIL.left[1]);
+  const ownRailSlots: LockSlot[] = railBars
+    .filter(ownRailBar)
+    .flatMap((x, i) => [
+      { x, y: i % 2 ? 0.9 : 0.84, tilt: (((i * 37) % 11) / 11 - 0.5) * 0.2 },
+      { x, y: i % 2 ? 0.58 : 0.52, tilt: (((i * 53) % 13) / 13 - 0.5) * 0.2 },
+    ])
+    // 하트에서 가까운 자리부터.
+    .sort((p, q) => Math.abs(p.x - HEART.x) - Math.abs(q.x - HEART.x) || q.y - p.y);
 
   // 장식 자물쇠: 하트 동쪽 난간에 가장 많고, 멀어질수록 드물다.
   // 야경을 보는 자리와 망원경 앞 난간은 풍경을 가리지 않도록 비워 둔다.
@@ -313,6 +326,11 @@ export function createSummitWorld(): SummitWorld {
       // 가장 가까운 난간 살에 건다.
       let bar = railBars[0];
       for (const b of railBars) if (Math.abs(b - target) < Math.abs(bar - target)) bar = b;
+      // 17차: 내 자물쇠를 거는 난간 구간은 비워 둔다(rng 는 그대로 써서 다른 장식의 자리는 예전과 같다).
+      if (ownRailBar(bar)) {
+        for (let k = 0; k < 7; k++) rng();
+        continue;
+      }
       decoLocks.push({
         x: bar + (rng() - 0.5) * 0.05,
         y: lerp(0.34, 1.0, Math.pow(rng(), 0.8)),
@@ -522,16 +540,13 @@ export function createSummitWorld(): SummitWorld {
   const spawn = { x: 13, z: -6, heading: -1.08 };
 
   const runtime: SpaceRuntime = {
-    // 날다람쥐는 팔각정 마루의 광장 쪽 가장자리, 기둥 사이에 앉아 있다.
-    // 정자는 걸어서 갈 수 없는 곳이라, 광장에 들어서면 정자에서 날아와 한 번 말을 걸고, 그 뒤에는 정자 쪽 광장에서 부르면 다시 날아온다.
+    // 17차(지시 12-1): 후암동불주먹은 광장의 팔각정 쪽 모퉁이에 앉아 있다. 예전 자리(정자 마루)는 걸어서 닿지 않아
+    // 멀리서도 "이야기하기"가 떴다. 이제 걸어서 곁에 가야(약 2.6m 안) "말 걸기"가 뜬다. 먼저 날아오지 않는다(처음 한 번의 튜토리얼만).
     squirrel: {
-      x: PAVILION.x + Math.sin(Math.PI * 0.375) * 3.1,
-      y: PAVILION.y + 0.52,
-      z: PAVILION.z + Math.cos(Math.PI * 0.375) * 3.1,
-      heading: Math.PI * 0.375,
+      x: WALK.minX + 1.4,
+      z: WALK.minZ + 1.6,
+      heading: Math.atan2(1, 0.8),
       rest: "sit",
-      range: 46,
-      callRange: 22,
     },
     // 광장은 평평하다. 카메라도 이 높이를 기준으로 바닥 아래로 내려가지 않는다.
     heightAt: () => 0,
@@ -560,7 +575,7 @@ export function createSummitWorld(): SummitWorld {
     railSpans,
     heartOutline: heart.outline,
     heartWires: heart.wires,
-    lockSlots: heart.slots,
+    lockSlots: [...heart.slots, ...ownRailSlots],
     decoLocks,
     publicSlots,
   };

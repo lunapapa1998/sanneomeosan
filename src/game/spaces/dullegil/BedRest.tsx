@@ -5,7 +5,7 @@ import { ActivityPanel, VolumeControl } from "@/components/ActivityPanel";
 import { live, useGame } from "@/game/core/store";
 import type { CameraShot } from "@/game/core/types";
 import { useFeed } from "@/features/shared/api";
-import { forestLabel, sharedContentOn } from "@/lib/travel";
+import { sharedContentOn } from "@/lib/travel";
 import { clockLabel } from "@/lib/clock";
 import { hhmm, seoulMinutes, seoulSun, skyTime, type SkyTime } from "@/lib/sun";
 import { DULLEGIL_TEXT as T } from "./content";
@@ -101,7 +101,10 @@ export function TreeInfo() {
         {season.trees.map((tree) => (
           <li key={tree.name}>
             <p className="bed-tree-name">{tree.name}</p>
-            <p className="bed-tree-when">관찰 추천 시기: {tree.when}</p>
+            <p className="bed-tree-when">
+              관찰 추천 시기: {tree.when}
+              {tree.origin && <span className="bed-tree-origin"> · {tree.origin}</span>}
+            </p>
             <p>{tree.note}</p>
           </li>
         ))}
@@ -128,14 +131,13 @@ function BedGallery() {
   }
   const i = Math.min(index, photos.length - 1);
   const post = photos[i];
-  const label = forestLabel(post);
   return (
     <figure className="bed-photo">
       {/* 서버가 잠깐만 내어 주는 주소라 일반 img 를 쓴다. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={post.photoUrl ?? post.thumbUrl ?? ""} alt={post.body || `${post.nickname} 여행자가 남산에서 발견한 자연 사진`} />
       <figcaption>
-        {label && <span className="bed-photo-kind">{label}</span>}
+        {/* 17차: 숲의 발견은 분류 없이 보여 준다(사진, 이야기, 건넨 여행자). */}
         {post.body && <span className="bed-photo-body">{post.body}</span>}
         <span className="bed-photo-from">{post.nickname}</span>
       </figcaption>

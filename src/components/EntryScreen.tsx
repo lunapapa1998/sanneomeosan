@@ -7,7 +7,7 @@ import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { TeamStory } from "./TeamStory";
 import { useJournal } from "@/lib/journal";
-import { NICKNAME_MAX } from "@/lib/profile";
+import { NicknameField } from "@/components/NicknameField";
 import { randomNickname } from "@/lib/traveler";
 import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 
@@ -63,10 +63,14 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
           )}
           {/* 14차: 태그라인("작은 서울을 여행하고, …")은 첫 화면에 내놓지 않는다. 확정된 입장 제목과 소개문만 둔다. */}
           <h1 className="entry2-title">{BRAND.entryTitle}</h1>
+          {/* 17차: 세 문장을 한 문장씩 같은 간격으로 둔다(예전에는 앞의 두 문장이 이어 붙고 마지막 문장만 떨어져 간격이 달라 보였다).
+              문장은 확정 문구 그대로이고, 마침표 뒤에서 나누기만 한다. 마지막 문장은 늘 따로 한 줄이다. */}
           <p className="entry2-body">
-            {BRAND.entryBody}
-            {/* 마지막 문장은 줄을 바꿔 따로 둔다(15차). 굵게 강조하지 않는다. */}
-            <span className="entry2-body-last">{BRAND.entryBodyLast}</span>
+            {[...BRAND.entryBody.split(/(?<=\.)\s+/), BRAND.entryBodyLast].map((line) => (
+              <span key={line} className="entry2-line">
+                {line}{" "}
+              </span>
+            ))}
           </p>
         </header>
 
@@ -74,10 +78,7 @@ export function EntryScreen({ can3D = true }: { can3D?: boolean }) {
 
         {profileLoaded && (
           <div className="entry2-name">
-            <label className="field">
-              <span>여행자 이름</span>
-              <input type="text" value={nickname} maxLength={NICKNAME_MAX} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
-            </label>
+            <NicknameField label="여행자 이름" value={nickname} onChange={setDraft} />
             <button type="button" className="link-button entry2-rename" onClick={() => setDraft(randomNickname())}>
               다른 이름 받기
             </button>

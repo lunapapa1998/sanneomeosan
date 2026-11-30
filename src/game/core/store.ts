@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import {CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from "@/lib/profile";
+import { acceptNickname, CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from "@/lib/profile";
 import { randomNickname } from "@/lib/traveler";
 import { ambience } from "./ambience";
-import { attendSquirrel, cheerSquirrel, useSquirrel } from "./squirrelState";
-import { peerSpots } from "./together";
+import { attendSquirrel, cheerSquirrel, pickLine, useSquirrel } from "./squirrelState";
+import { claimSeat, hasPeers, onSeatLost, peerSpots, seatRival } from "./together";
 import type { ActivityInteractable, CameraShot, EnvironmentPreset, FloorPose, Interactable, SignInteractable, SpaceId } from "./types";
 
 export type Phase = "entry" | "playing";
@@ -87,7 +87,13 @@ interface GameState {
    * 16차: 지금 선 자리에서 바닥에 앉는다(자유 명상). 이 자리에만 잠깐 있는 자리(MEDITATE_SPOT)를 만들어
    * 앉기·눕기와 같은 방식으로 다룬다. 걷거나 일어나면 그 자리는 사라진다. 이미 벤치·평상·침대에 있으면 아무것도 바꾸지 않는다.
    */
-  sitHere: (pose: FloorPose) => void;
+  sitHere: (pose: FloorPose) => boolean;
+  /**
+   * 17차: 명상처럼 "끝내기 전까지 자세를 지키는" 시간. 켜져 있으면 걷기 입력·E·Esc로 일어나지 않고,
+   * 다른 자리로 옮겨 가지도 않는다. 끝낼 때는 그 활동이 직접 끈 뒤 standUp 을 부른다.
+   */
+  pinned: boolean;
+  setPinned: (on: boolean) => void;
   setEnvironment: (preset: EnvironmentPreset | null) => void;
   /** Esc 한 번으로 가장 위에 열린 것부터 닫는다. */
   dismiss: () => void;
@@ -115,6 +121,46 @@ export function takenByOther(target: Interactable): boolean {
   return false;
 }
 const TAKEN = "다른 여행자가 쉬고 있는 자리예요. 다른 자리를 찾아보세요.";
+/** 17차: 거의 동시에 고른 자리를 다른 여행자가 차지했을 때. */
+const TAKEN_JUST_NOW = "방금 다른 여행자가 먼저 앉았어요. 다른 자리를 찾아보세요.";
+/** 다른 여행자가 있을 때, 앉기 전에 서로의 자리 소식을 기다리는 시간(ms). */
+const CLAIM_WAIT = 800;
+
+/** 여럿이 함께 쓰는 자리인지(차지하기가 필요한지). 그 자리에만 잠깐 있는 명상 자리와 탈것(잠긴 활동)은 뺀다. */
+function sharedSeat(target: Interactable): boolean {
+  if (target.id === MEDITATE_SPOT) return false;
+  if (target.kind === "seat") return true;
+  return target.kind === "activity" && !target.locked && target.pose !== "stand" && target.pose !== "hidden";
+}
+
+/**
+ * 17차(지시 7-1): 자리에 앉기 전에 빈자리인지 확인한다. 다른 여행자가 같은 방에 있으면 내가 고른 자리를 먼저 알리고
+ * 잠깐(CLAIM_WAIT) 기다린 뒤, 그사이 다른 여행자가 먼저 고른 것이 확인되면 앉지 않고 선 채로 알린다.
+ * 혼자이거나 함께 걷기가 꺼져 있으면 기다리지 않고 바로 앉는다.
+ */
+let claimTicket = 0;
+function occupy(target: Interactable, sit: () => void): void {
+  if (!sharedSeat(target) || !hasPeers()) {
+    sit();
+    return;
+  }
+  const ticket = ++claimTicket;
+  claimSeat(target.id);
+  window.setTimeout(() => {
+    if (ticket !== claimTicket) return;
+    const s = useGame.getState();
+    if (seatRival(target.id) || takenByOther(target)) {
+      claimSeat(s.seatedId);
+      s.showToast(TAKEN_JUST_NOW);
+      return;
+    }
+    if (s.phase !== "playing" || s.overlay) {
+      claimSeat(s.seatedId);
+      return;
+    }
+    sit();
+  }, CLAIM_WAIT);
+}
 
 export const useGame = create<GameState>((set, get) => ({
   phase: "entry",
@@ -127,6 +173,7 @@ export const useGame = create<GameState>((set, get) => ({
   interactables: [],
   nearbyId: null,
   seatedId: null,
+  pinned: false,
   activity: null,
   sign: null,
   menuOpen: false,
@@ -148,7 +195,10 @@ export const useGame = create<GameState>((set, get) => ({
   },
 
   updateProfile: (patch) => {
-    const profile = { ...get().profile, ...patch };
+    const prev = get().profile;
+    // 17차: 이름은 저장할 때도 8자 규칙을 거친다(예전의 긴 이름은 줄이는 중일 때만 바뀐다).
+    if (patch.nickname !== undefined) patch = { ...patch, nickname: acceptNickname(patch.nickname, prev.nickname) };
+    const profile = { ...prev, ...patch };
     saveProfile(profile);
     set({ profile });
   },
@@ -167,7 +217,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   enter: (nickname, spaceId = null) => {
     const prev = get().profile;
-    const profile = { ...prev, nickname: nickname.trim(), visits: prev.visits + 1 };
+    const profile = { ...prev, nickname: acceptNickname(nickname.trim(), prev.nickname), visits: prev.visits + 1 };
     saveProfile(profile);
     set({ profile });
     if (spaceId) get().enterSpace(spaceId);
@@ -175,7 +225,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   visit: (ids) => {
     const s = get();
-    if (s.phase !== "playing" || s.overlay) return;
+    if (s.phase !== "playing" || s.overlay || s.pinned) return;
     // 타고 있는 케이블카처럼 잠긴 활동 중에는 옮겨 가지 않는다.
     const held = s.interactables.find((i) => i.id === s.seatedId);
     if (held?.kind === "activity" && held.locked) return;
@@ -201,8 +251,8 @@ export const useGame = create<GameState>((set, get) => ({
     live.warp = { x: spot?.x ?? target.x, z: spot?.z ?? target.z, heading: spot?.heading ?? live.heading };
     // 사물 앞에 세울 때는 카메라도 여행자의 등 뒤로 돌려, 그 사물이 화면에 들어오게 한다(관찰소, 돌탑).
     if (spot && (target.kind === "action" || target.kind === "cairn")) live.cameraReturn = { yaw: spot.heading + Math.PI, frames: 2 };
-    if (target.kind === "seat") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id });
-    else if (target.kind === "activity") set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity });
+    if (target.kind === "seat") occupy(target, () => set({ ...CLEARED, nearbyId: target.id, seatedId: target.id }));
+    else if (target.kind === "activity") occupy(target, () => set({ ...CLEARED, nearbyId: target.id, seatedId: target.id, activity: target.activity }));
     else set({ ...CLEARED, nearbyId: target.id });
     // 사물 앞에 서면 바로 그 일을 한다(예: 숲의 관찰소 앞에 서면 숲의 발견이 열린다).
     if (target.kind === "action") s.actions[target.action]?.();
@@ -250,9 +300,9 @@ export const useGame = create<GameState>((set, get) => ({
       return;
     }
     if (target.kind === "seat") {
-      set({ seatedId: target.id, activity: null, sign: null });
+      occupy(target, () => set({ seatedId: target.id, activity: null, sign: null }));
     } else if (target.kind === "activity") {
-      set({ seatedId: target.id, activity: target.activity, sign: null });
+      occupy(target, () => set({ seatedId: target.id, activity: target.activity, sign: null }));
     } else if (target.kind === "action") {
       s.actions[target.action]?.();
     } else if (target.kind === "sign") {
@@ -264,7 +314,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   standUp: () => {
     const s = get();
-    if (!s.seatedId) return;
+    if (!s.seatedId || s.pinned) return;
     const current = s.interactables.find((i) => i.id === s.seatedId) as ActivityInteractable | undefined;
     if (current?.kind === "activity" && current.locked) return;
     goBack();
@@ -293,7 +343,27 @@ export const useGame = create<GameState>((set, get) => ({
   },
   sitHere: (pose) => {
     const s = get();
-    if (s.phase !== "playing" || s.seatedId) return;
+    if (s.phase !== "playing" || s.seatedId) return false;
+    // 17차: 비탈이나 사물 곁이라 바닥에 앉을 수 없으면, 선 채로 두지 않고(자세와 화면이 어긋났다) 가까운 평평한 곳을 찾는다.
+    // 2m 안에 없으면 앉지 않고 알려 준다. 찾으면 그 자리로 천천히 옮겨 앉는다(순간이동하지 않는다).
+    const fits = live.canSitOnFloor;
+    let at = { x: live.playerX, z: live.playerZ };
+    if (fits && !fits(at.x, at.z, live.heading)) {
+      let found: { x: number; z: number } | null = null;
+      for (let r = 0.5; r <= 2.01 && !found; r += 0.5) {
+        for (let k = 0; k < 12 && !found; k++) {
+          const a = live.heading + (k * Math.PI) / 6;
+          const x = live.playerX + Math.sin(a) * r;
+          const z = live.playerZ + Math.cos(a) * r;
+          if (fits(x, z, live.heading)) found = { x, z };
+        }
+      }
+      if (!found) {
+        s.showToast("여기는 바닥에 앉기 어려운 자리예요. 조금 평평한 곳에서 다시 눌러 주세요.");
+        return false;
+      }
+      at = found;
+    }
     const spot: ActivityInteractable = {
       id: MEDITATE_SPOT,
       kind: "activity",
@@ -301,13 +371,17 @@ export const useGame = create<GameState>((set, get) => ({
       label: "명상하기",
       exitLabel: "일어나기",
       pose,
-      x: live.playerX,
-      z: live.playerZ,
+      x: at.x,
+      z: at.z,
       radius: 0.1,
-      anchor: { x: live.playerX, y: live.playerY, z: live.playerZ, heading: live.heading },
+      anchor: { x: at.x, y: live.playerY, z: at.z, heading: live.heading },
     };
     live.returnTo = null;
     set({ interactables: [...withoutSpot(s.interactables), spot], nearbyId: MEDITATE_SPOT, seatedId: MEDITATE_SPOT, activity: "meditate", sign: null });
+    return true;
+  },
+  setPinned: (on) => {
+    if (get().pinned !== on) set({ pinned: on });
   },
   setEnvironment: (preset) => set({ environment: preset }),
 
@@ -359,12 +433,21 @@ export const live = {
   hideAvatar: false,
   /** 활동 중에 잠시 바꿔 쓰는 카메라 구도(16차, 숲의 침대에서 하늘이나 나무를 바라볼 때). 없으면 활동의 구도. */
   gaze: null as CameraShot | null,
+  /**
+   * 17차: 활동의 구도가 없는 자리(바닥, 벤치)에서 쓰는 구도. 명상하는 동안 여행자의 앞쪽 비스듬한 곳에서 전신을 본다.
+   * 기준점은 여행자가 앉은 자리와 방향이다. 비우면 원래의 추적 카메라로 돌아간다.
+   */
+  focus: null as CameraShot | null,
+  /** 17차: 이 자리에 바닥에 앉을 수 있는지(Player가 지형과 충돌체로 알려 준다). */
+  canSitOnFloor: null as ((x: number, z: number, heading: number) => boolean) | null,
   /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
-  holding: null as "book" | "camera" | "postcard" | null,
+  holding: null as "book" | "camera" | "postcard" | "pencil" | null,
+  /** 17차: 도서관에서 몰입하는 동안의 소품(필기). 앉은 자리의 소품(책)보다 먼저 쓴다. */
+  studyProp: null as "pencil" | null,
   /** 지금의 자세와 손에 든 것. 함께 걷는 여행자에게 알려 주는 값이다. */
   pose: "stand" as "stand" | "sit" | "lie" | "hidden" | FloorPose,
   recline: 0,
-  prop: null as "book" | "camera" | "postcard" | null,
+  prop: null as "book" | "camera" | "postcard" | "pencil" | null,
 };
 
 /** 돌탑 곁, 여행자의 옆쪽에 날다람쥐가 설 자리. 돌탑을 바라보고, 여행자와 돌탑 사이를 막지 않는다. */
@@ -395,8 +478,10 @@ export function attendCairn(on: boolean): void {
     return;
   }
   const cairn = useGame.getState().interactables.find((i) => i.kind === "cairn");
-  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
+  if (!cairn || cairn.kind !== "cairn" || !cairn.cheers) return;
   attendSquirrel(cairnSide(cairn));
+  // 17차: 돌탑을 쓰기 시작하면 "돌탑 쌓기"의 대사를 한 번 건넨다(지시 8-5).
+  if (cairn.welcome) cheerSquirrel(cairn.welcome);
 }
 
 /**
@@ -412,11 +497,26 @@ export function addCairnStone(): void {
     return;
   }
   s.updateProfile({ cairnStones: s.profile.cairnStones + 1 });
-  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
-  // 아직 곁에 오지 않았다면(창 없이 E로 올린 경우) 지금 부른다.
+  if (!cairn || cairn.kind !== "cairn" || !cairn.cheers) return;
+  // 아직 지켜보는 중이 아니면(창 없이 E로 올린 경우) 지금 돌탑을 바라보게 한다.
   if (!useSquirrel.getState().attend) attendSquirrel(cairnSide(cairn));
-  cheerSquirrel(cairn.cheer);
+  // 17차: 열 개의 대사 가운데 하나. 바로 앞의 말은 다시 하지 않는다.
+  cheerSquirrel(pickLine(cairn.cheers));
 }
+
+// 17차: 내가 차지한 자리는 앉은 자리를 그대로 따른다(일어나거나, 공간을 떠나거나, 자리 목록이 바뀌면 비운다).
+useGame.subscribe((state, prev) => {
+  if (state.seatedId === prev.seatedId) return;
+  const target = state.seatedId ? state.interactables.find((i) => i.id === state.seatedId) : null;
+  claimSeat(target && sharedSeat(target) ? target.id : null);
+});
+// 늦게 도착한 소식으로 자리를 잃으면(거의 동시에 앉았고 상대가 먼저였다) 그 자리에서 일어난다. 잠긴 활동이 아니므로 바로 일어난다.
+onSeatLost((seat) => {
+  const s = useGame.getState();
+  if (s.seatedId !== seat) return;
+  useGame.setState({ seatedId: null, activity: null, uiHidden: false, immersive: false });
+  s.showToast(TAKEN_JUST_NOW);
+});
 
 // 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
 if (typeof navigator !== "undefined" && navigator.webdriver) {

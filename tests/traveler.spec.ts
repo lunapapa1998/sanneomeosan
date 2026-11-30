@@ -25,13 +25,18 @@ test("처음 온 여행자에게는 흰색 티셔츠만 보이고, 아직 만나
   await expect(page.getByText(/옷과 장식이 \d+가지/)).toHaveCount(0);
   await expect(page.getByText("처음엔 살짝 졸린 눈! 스탬프를 모을수록 호기심에 눈이 동그래져요.", { exact: false })).toBeVisible();
   await expect(page.getByText("보는 능력과는 관계가 없습니다.", { exact: false })).toBeVisible();
-  // 이름: 티셔츠 앞면에 적히고(16차), 고치면 바로 저장된다. 등에는 I ♥ 지역.
+  // 이름: 17차부터 티셔츠 뒷면에 적히고(앞면은 I ♥ 지역), 고치면 바로 저장된다. 8자까지, 글자 수가 보인다.
   await expect(page.getByRole("heading", { name: "여행자 이름" })).toBeVisible();
-  await expect(page.getByText("티셔츠 앞면에 표시될 이름입니다.")).toBeVisible();
+  await expect(page.getByText("티셔츠 뒷면에 표시될 이름입니다.")).toBeVisible();
   const nameBox = page.getByRole("textbox", { name: "여행자 이름" });
   await expect(nameBox).toHaveAttribute("placeholder", "이름을 입력하세요");
-  await nameBox.fill("앞면 이름");
-  await expect(page.getByLabel(/여행자 미리보기/)).toHaveAttribute("aria-label", /앞에 앞면 이름, 뒤에 I 하트/);
+  await nameBox.fill("뒷면 이름");
+  await expect(page.getByLabel(/여행자 미리보기/)).toHaveAttribute("aria-label", /앞에 I 하트 남산, 뒤에 뒷면 이름/);
+  await expect(page.locator(".nickname-count")).toHaveText("5/8");
+  await nameBox.fill("");
+  await nameBox.pressSequentially("가나다라마바사아자차");
+  await expect(nameBox).toHaveValue("가나다라마바사아");
+  await expect(page.locator(".nickname-count")).toHaveText("8/8");
   await expect(page.getByText("내가 고른 옷과 장식, 하트 색, 이름은 이 기기에만 저장돼요.")).toBeVisible();
   // 티셔츠의 글자는 앞뒤 한 줄이다.
   await expect(page.getByRole("radio", { name: /흰색/ }).locator("..")).toContainText("I ♥ 남산");

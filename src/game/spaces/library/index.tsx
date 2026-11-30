@@ -14,6 +14,7 @@ import { Outside } from "./Outside";
 import { Room } from "./Room";
 import { focusPoint } from "./seeThrough";
 import { finishStudy, pauseForAway } from "./study";
+import { SeatNotes } from "./SeatNotes";
 import { StudyPanel } from "./StudyPanel";
 import { createLibraryWorld, SEAT_ACTIVITY, SUN_DIRECTION, type LibraryWorld } from "./world";
 import "./styles.css";
@@ -63,6 +64,8 @@ function LibraryScene({ world }: { world: LibraryWorld }) {
       <Room world={world} shadows={shadows} />
       <Furniture world={world} />
       <Outside />
+      {/* 17차: 앉아 있는 여행자(나와 함께 있는 여행자)의 머리 위 착석·몰입 시간. */}
+      <SeatNotes />
       {/* 햇살 속에 떠다니는 먼지. */}
       <Sparkles
         count={70}
@@ -77,7 +80,7 @@ function LibraryScene({ world }: { world: LibraryWorld }) {
   );
 }
 
-/** 창가 자리에 앉아 있는 동안에만 책 읽기(또는 집중하기) 화면을 띄운다. */
+/** 의자에 앉아 있는 동안에만 책 읽기(또는 몰입하기) 화면을 띄운다. */
 function LibraryOverlay() {
   const seated = useGame((s) => s.activity === SEAT_ACTIVITY);
   return seated ? <StudyPanel mode="seat" /> : null;

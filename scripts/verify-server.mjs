@@ -165,7 +165,8 @@ try {
   check("JPEG가 아닌 파일은 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today }, { photo: [Buffer.from("not a jpeg at all"), "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) })).body?.error === "photo");
   check("30초가 넘는 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [wav(31), "audio.wav", "audio/wav"] }) })).body?.error === "audio");
   check("WAV가 아닌 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [Buffer.from("ID3 fake mp3 data ".repeat(10)), "audio.mp3", "audio/mpeg"] }) })).body?.error === "audio");
-  check("목록에 없는 장소는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "둥지가 있는 정확한 자리" }, { audio: [wav(1), "audio.wav", "audio/wav"] }) })).body?.error === "invalid");
+  // 17차: 숲의 발견은 장소를 받지 않는다(보내 와도 담지 않는다). 소리만 보낸 것은 사진이 없어 받지 않는다.
+  check("숲의 발견은 장소를 보내도 받지 않고, 사진 없는 것은 거절한다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "둥지가 있는 정확한 자리" }, { audio: [wav(1), "audio.wav", "audio/wav"] }) })).body?.error === "invalid");
   check("동의 표시가 없으면 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "lock", lockColor: "#E8604F", body: "동의 없음", consent: "no" }) })).body?.error === "consent");
 
   const card = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용 사진" }, { photo: [jpegWithExif(), "photo.jpg", "image/jpeg"], thumb: [jpegWithExif(), "thumb.jpg", "image/jpeg"] }) });
@@ -189,15 +190,33 @@ try {
   const find = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "other", area: "그 밖의 남산", body: "점검용 숲길 사진" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
   const findId = find.body?.post?.id;
   if (findId) made.push(findId);
-  check("사진 한 장으로 숲의 발견을 건넬 수 있다(등록 화면이 보내는 값 그대로)", find.status === 200 && !!find.body?.post?.photoUrl && find.body?.post?.category === "other" && !find.body?.post?.audioUrl, `status ${find.status} ${find.body?.error ?? ""}`);
+  // 17차: 분류·장소를 보내 와도 담지 않는다(새 글은 분류값 없이 저장).
+  check("사진 한 장으로 숲의 발견을 건넬 수 있고, 분류·장소 없이 저장된다", find.status === 200 && !!find.body?.post?.photoUrl && find.body?.post?.category === null && find.body?.post?.area === null && !find.body?.post?.audioUrl, `status ${find.status} ${find.body?.error ?? ""}`);
   // 16차: 분류가 일곱으로 늘었다. 데이터베이스의 값은 그대로이고(B175), 새로 고를 수 있게 된 곤충·하늘·그 밖의 발견이 서버를 그대로 통과하는지 본다.
   // 하루에 건넬 수 있는 수를 넘지 않도록 따로 만든 여행자로 건넨다(끝나면 함께 지운다).
   const c = await anonymous();
   users.push(c.id);
-  for (const [category, name] of [["insect", "곤충"], ["nature_sound", "하늘"], ["animal", "그 밖의 발견"]]) {
-    const sent = await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category, area: "그 밖의 남산", body: `점검용 ${name}` }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
+  {
+    // 17차: 등록 화면이 보내는 그대로(분류도 장소도 없이) 건넨다.
+    const sent = await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, body: "점검용 분류 없는 발견" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
     if (sent.body?.post?.id) made.push(sent.body.post.id);
-    check(`새 분류 "${name}"(${category})도 사진 한 장으로 건넬 수 있고, 검수를 기다린다`, sent.status === 200 && sent.body?.post?.category === category && sent.body?.post?.status === "pending", `status ${sent.status} ${sent.body?.error ?? ""}`);
+    check("분류를 보내지 않은 숲의 발견도 건넬 수 있고, 검수를 기다린다(17차)", sent.status === 200 && sent.body?.post?.category === null && sent.body?.post?.status === "pending", `status ${sent.status} ${sent.body?.error ?? ""}`);
+  }
+
+  console.log("\n[4-2] 후암동불주먹에게 건네는 의견(17차)");
+  {
+    const fb = await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "feedback", nickname: "점검용", topic: "불편사항·오류 제보", body: "점검용 의견입니다", place: "남산둘레길" }) });
+    const fbId = fb.body?.post?.id;
+    if (fbId) made.push(fbId);
+    check("의견을 건네면 확인 대기로 저장된다", fb.status === 200 && fb.body?.post?.status === "pending" && fb.body?.post?.kind === "feedback", `status ${fb.status} ${fb.body?.error ?? ""}`);
+    const row = fbId ? (await service.from("travel_posts").select("body,area,nickname,created_at").eq("id", fbId).single()).data : null;
+    check("의견에 갈래·장소·닉네임·작성 시각이 함께 남는다", !!row && row.body === "[불편사항·오류 제보] 점검용 의견입니다" && row.area === "남산둘레길" && row.nickname === "점검용" && !!row.created_at);
+    check("의견은 공개 목록으로 내주지 않는다(건넨 사람에게도)", (await api("/api/travel/posts?kind=feedback", c.token)).body?.posts?.length === 0);
+    check("갈래가 없으면 받지 않는다", (await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "feedback", body: "갈래 없음" }) })).body?.error === "invalid");
+    const ov = await api("/api/travel/admin", adminToken);
+    check("관리자 화면에 의견이 보인다", ov.status === 200 && ov.body.pending.some((p) => p.id === fbId && p.kind === "feedback" && !!p.createdAt));
+    check("의견은 공개 승인할 수 없다", fbId ? (await api(`/api/travel/admin/posts/${fbId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })).status === 400 : false);
+    check("의견을 읽음으로 표시할 수 있다", fbId ? (await api(`/api/travel/admin/posts/${fbId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "hide" }) })).status === 200 : false);
   }
 
   console.log("\n[5] 지우기와 만료 정리(보관 기간 7일 = 168시간)");

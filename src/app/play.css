@@ -73,10 +73,13 @@
   color: var(--san);
 }
 
-/* 소개문의 마지막 문장은 줄을 바꿔 따로 둔다. 굵게 하지 않는다. */
-.entry2-body-last {
+/* 17차: 소개문의 세 문장은 한 문장씩, 모두 같은 간격으로. 글자 크기와 굵기는 그대로다. */
+.entry2-line {
   display: block;
-  margin-top: 0.55rem;
+}
+
+.entry2-line + .entry2-line {
+  margin-top: 0.4rem;
 }
 
 /* 다른 이름 받기: 작은 보조 버튼. */
@@ -97,7 +100,7 @@
 .entry2-body {
   margin: 0.2rem 0 0;
   font-size: 0.95rem;
-  line-height: 1.75;
+  line-height: 1.6;
   color: #4a5d51;
 }
 
@@ -168,15 +171,19 @@
   color: #3d4f44;
 }
 
-/* 16차: 독립 문화잡지의 창작집단 소개처럼. 머리글은 본문보다 한 단계 크고 알맞은 굵기, 아래에 얇고 연한 선. */
+/* 17차: 소개 문구는 한 줄, 16차 크기(1.06rem)의 약 2/3, 얇은 글씨. 제목("선넘어선 이야기")보다 작고 본문보다도 작다.
+   절반(0.53rem, 약 8px)까지 줄이면 휴대전화에서 읽기 어려워, 이 앱의 가장 작은 글자(글꼴 출처 0.74rem) 근처에서 멈췄다(B194).
+   아래의 얇고 연한 선은 그대로 둔다. */
 .team-story .team-story-head {
-  margin: 0.4rem 0 1.15rem;
-  padding-bottom: 1.05rem;
+  margin: 0.35rem 0 1rem;
+  padding-bottom: 0.85rem;
   border-bottom: 1px solid rgba(52, 84, 67, 0.16);
-  font-size: 1.06rem;
-  font-weight: 500;
-  line-height: 1.6;
-  color: #2b4034;
+  font-size: 0.72rem;
+  font-weight: 300;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #5b6b61;
 }
 
 .team-story .team-story-head + p {
@@ -1185,6 +1192,53 @@
 .squirrel-talk-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+/* 17차: 다시 말을 걸면 뜨는 메뉴(말 걸기, 숲을 지키는 이야기, 의견 전달하기). 휴대전화에서도 누르기 쉬운 크기. */
+.squirrel-talk-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.squirrel-talk-menu .button-primary,
+.squirrel-talk-menu .button-quiet {
+  min-height: 2.6rem;
+}
+
+.squirrel-feedback {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.squirrel-feedback-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.squirrel-feedback-topics .choice {
+  min-height: 2.2rem;
+  font-size: 0.82rem;
+}
+
+.squirrel-feedback textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: #fffdf8;
+  font: inherit;
+  resize: vertical;
+}
+
+.squirrel-feedback-note {
+  margin: 0;
+  font-size: 0.76rem;
 }
 
 .squirrel-call {

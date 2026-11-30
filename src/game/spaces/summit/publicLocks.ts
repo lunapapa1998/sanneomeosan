@@ -22,10 +22,27 @@ export const useLockFocus = create<{ id: string | null; focus: (id: string | nul
 
 const NONE: TravelPost[] = [];
 
-/** 난간에 걸 자물쇠. 가장 최근 것 PUBLIC_LOCK_MAX 개를, 먼저 남긴 것이 하트에 가깝게 오도록 오래된 순서로 돌려준다. */
+/** 공개된 것인지. 서버 목록에는 내가 건넨 것 가운데 아직 검수 중이거나 공개하지 않은 것도 함께 온다(나에게만). */
+function isPublic(post: TravelPost): boolean {
+  return post.status === undefined || post.status === "approved";
+}
+
+/**
+ * 난간에 걸 자물쇠. 공개된 것만, 가장 최근 것 PUBLIC_LOCK_MAX 개를 먼저 남긴 것이 하트에 가깝게 오도록 오래된 순서로 돌려준다.
+ * 17차(지시 12-5): 예전에는 내가 건넨 검수 대기 중인 자물쇠도 공개된 것처럼 난간에 걸렸다. 이제 걸지 않는다.
+ */
 export function usePublicLocks(): TravelPost[] {
   const list = useFeed((s) => s.lists.lock);
-  return useMemo(() => (sharedContentOn() && list && list.length > 0 ? list.slice(0, PUBLIC_LOCK_MAX).reverse() : NONE), [list]);
+  return useMemo(() => {
+    const open = sharedContentOn() && list ? list.filter(isPublic) : NONE;
+    return open.length > 0 ? open.slice(0, PUBLIC_LOCK_MAX).reverse() : NONE;
+  }, [list]);
+}
+
+/** 17차(지시 12-5): 내가 건넨 자물쇠 가운데 아직 공개되지 않은 것(검수 대기, 공개하지 않음). "없음" 대신 이것을 보여 준다. */
+export function useMyWaitingLocks(): TravelPost[] {
+  const list = useFeed((s) => s.lists.lock);
+  return useMemo(() => (sharedContentOn() && list ? list.filter((p) => p.mine && !isPublic(p)) : NONE), [list]);
 }
 
 /** 전망대에 있는 동안 공개 목록을 읽어 둔다: 들어설 때, 공개 목록 화면을 닫았을 때, 그리고 2분마다. */

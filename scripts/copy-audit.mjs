@@ -123,6 +123,10 @@ const SCREENS = [
   ["숲의 침대 > 사진(16차)", "space=dullegil&spawn=bed&quality=low&squirrel=home&server=on", "W:1550,E,wait:1500,text:누워서 만나는 숲,wait:1500"],
   ["숲의 관찰소 > 둘러보기(16차)", "space=dullegil&quality=low&squirrel=home&server=on", "click:숲의 발견,wait:1800"],
   ["숲의 관찰소 > 남기기(16차)", "space=dullegil&quality=low&squirrel=home&server=on", "click:숲의 발견,wait:1800,click:발견 남기기,wait:500,text:사진 등록 안내,wait:300"],
+  ["도서관 > 안내판(17차)", "space=library&quality=low&squirrel=home", "visit:library-sign,wait:300,E,wait:900"],
+  ["케이블카 > 탑승 안내(17차)", "space=cablecar&spawn=sign&quality=low&squirrel=home", "E,wait:900"],
+  ["전망대 > 파노라마(17차)", "space=summit&spawn=beyond&quality=low&squirrel=home", "click:서울 파노라마 바로보기,wait:900"],
+  ["둘레길 > 후암동불주먹 처음(17차)", "space=dullegil&spawn=squirrel&quality=low", "wait:6000"],
   ["나의 여행자", "open=traveler", "wait:1200", true],
   ["나의 여행자(처음)", "open=traveler", "wait:1200"],
 ];
@@ -133,6 +137,8 @@ async function act(page, steps) {
     if (head === "wait") await page.waitForTimeout(Number(value));
     else if (head === "click") await page.getByRole("button", { name: value }).first().click({ timeout: 8000 });
     else if (head === "text") await page.getByText(value, { exact: true }).first().click({ timeout: 8000 });
+    // 17차: 그 자리로 옮겨 간다(점검용 고리 __game).
+    else if (head === "visit") await page.evaluate((id) => window.__game.getState().visit([id]), value);
     else if (value) {
       await page.keyboard.down(KEY[head] ?? head);
       await page.waitForTimeout(Number(value));

@@ -51,8 +51,9 @@ const COMMON = ["순간 담기", "장소 이동", "더보기"];
 
 const SPACE_ACTIONS: Record<string, string[]> = {
   dullegil: ["나의 돌탑", "명상하기"],
-  library: ["책 읽기", "집중하기"],
-  summit: ["앉기", "야경 감상", "자물쇠"],
+  library: ["책 읽기", "몰입하기"],
+  // 17차: 전망대 아래의 "앉기"를 뺐다(의자 곁에서만 앉는다).
+  summit: ["야경 감상", "자물쇠"],
   cablecar: ["탑승하기"],
 };
 
@@ -140,7 +141,8 @@ test("명상하기는 숲의 침대로 옮겨 가지 않고 지금 선 자리에
   await openSpace(page, "dullegil", "&squirrel=home");
   // 침대의자 세 개는 그대로 있다(명상과 떨어진 독립 휴식).
   const list = await things(page);
-  expect(list.filter((t) => t.id.startsWith("forest-bed-")).map((t) => t.kind)).toEqual(["activity", "activity", "activity"]);
+  // 17차: 침대는 다섯이다(기존 셋 + 뒷줄 둘). 이름은 forest-bed-1 ~ 5.
+  expect(list.filter((t) => t.id.startsWith("forest-bed-")).map((t) => t.id)).toEqual(["forest-bed-1", "forest-bed-2", "forest-bed-3", "forest-bed-4", "forest-bed-5"]);
   const before = await player(page);
 
   await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
@@ -254,7 +256,8 @@ test("숲의 발견을 남기는 양식: 사진 한 장, 분류 일곱, 발견 �
   await expect(page.getByRole("heading", { name: "나의 발견 남기기" })).toBeVisible();
   await expect(page.locator('input[type="file"][accept="image/*"]')).toHaveCount(1);
   await expect(page.getByText("사진 한 장 고르기")).toBeVisible();
-  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" }).getByRole("button")).toHaveText(["새", "곤충", "나무", "꽃", "하늘", "숲길", "그 밖의 발견"]);
+  // 17차: 분류 고르기가 없다(숲길에서 발견한 모든 것을 자유롭게 건넨다).
+  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" })).toHaveCount(0);
   await expect(page.getByLabel("발견 이야기 (선택)")).toBeVisible();
   await expect(page.getByText("발견한 여행자")).toBeVisible();
   await expect(page.getByText(/나의 여행자에서 바꿀 수 있어요/)).toHaveCount(0);
@@ -295,14 +298,14 @@ test("나의 돌탑: 아래 메뉴로 돌탑 앞에 가서 소원을 적고 돌�
   expect(far(await player(page), cairn)).toBeLessThan(3);
 
   await panel.getByLabel(/마음속 소원/).fill("점검용 소원");
-  const before = await page.evaluate(() => document.querySelectorAll("[data-squirrel-says]").length);
-  expect(before).toBe(0);
+  // 17차: 돌탑을 쓰기 시작하면 후암동불주먹이 "돌탑 쌓기"의 대사를 한 번 건넨다.
+  await expect(page.locator("[data-squirrel-says]")).toHaveText("후암동불주먹: 좋아, 그 소원 내가 옆에서 지켜봐 줄게!");
   await panel.getByRole("button", { name: "돌 하나 올리기" }).click();
   await expect(panel).toContainText("마음을 담은 돌 1개");
-  // 날다람쥐의 한마디(말풍선의 글. 화면 낭독기에도 같은 글이 전해진다). 대화 창이나 가운데 알림은 뜨지 않는다.
-  await expect(page.locator("[data-squirrel-says]")).toHaveText("날다람쥐: 차곡차곡 쌓아 올린 마음이 높아졌어요!");
+  // 돌을 올리면 열 개의 다정한 대사 가운데 하나(말풍선의 글. 화면 낭독기에도 같은 글이 전해진다). 대화 창이나 가운데 알림은 뜨지 않는다.
+  await expect(page.locator("[data-squirrel-says]")).toHaveText(/^후암동불주먹: (차곡차곡|오늘의 마음도|작은 바람 하나가|천천히 쌓은|당신의 바람이|돌 하나만|여기 놓인 마음이|오늘의 소원도|급하지 않게|이만큼 쌓인)/);
   await expect(page.locator(".toast")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "날다람쥐와의 대화" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "후암동불주먹과의 대화" })).toHaveCount(0);
   await expect(page.locator(".scrim")).toHaveCount(0);
   // 날다람쥐는 여전히 한 마리다.
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");

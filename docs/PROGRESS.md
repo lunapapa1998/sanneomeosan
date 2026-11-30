@@ -1,10 +1,27 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 16차(통합 작업지시문 1차분)를 로컬에서 마침. 운영 배포는 하지 않았다. 실제 휴대전화 검수도 하지 않았다.**
+**현재 상태: 17차(최종 통합 작업지시문)를 로컬에서 마침. 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다. 데이터베이스 SQL(C69)은 기획자의 실행을 기다린다.**
 
-**다음 작업: 기획자가 로컬(http://localhost:3000)이나 캡처로 확인 → C64~C68과 남은 질문에 답 → 실제 휴대전화 검수(`docs/DEVICE_TEST.md` 13~16) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
+**다음 작업: 기획자가 SQL 실행(C69) → 서버 검증 다시 돌리기(`node scripts/verify-server.mjs`) → 로컬(http://localhost:3000)이나 캡처로 확인 → C69~C76과 남은 질문에 답 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 13~17) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
 
-기준 지시는 `prompts/16_trail_common_v1.md`(16차)다. 그 바탕은 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+기준 지시는 `prompts/17_final_integration.md`(17차)다. 그 바탕은 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+
+## 17차: 최종 통합 작업지시문 (2026-11-30)
+
+| 지시서의 절 | 한 일 | 주요 파일 |
+|---|---|---|
+| 1 진입 화면 | 소개 세 문장을 같은 간격으로. 선넘어선 소개 문구를 한 줄·작게·얇게 | `components/EntryScreen.tsx`, `components/TeamStory.tsx`, `app/play.css` |
+| 2 티셔츠·닉네임 | 앞면 지역 문구, 뒷면 닉네임(같은 크기). 8자 제한과 글자 수(5/8), 예전 10자 이름 보존 | `game/core/Avatar.tsx`, `components/NicknameField.tsx`(새), `lib/profile.ts`, `game/core/store.ts`, `game/core/together.ts`, `features/traveler/TravelerPanel.tsx` |
+| 3 벤치 방향 | 남산을 마주 보던 숲길 벤치를 반 바퀴 | `dullegil/world.ts`, `dullegil/content.ts` |
+| 4 겨울 나무 | 11~2월 겨울, 샘플 표시 삭제, 자생·식재 표시, 출처 확인 | `dullegil/trees.ts`, `dullegil/BedRest.tsx` |
+| 5 명상 | 정면 3/4 구도, 하나의 명상 상태(자세 고정·화면·구도·이동), 평평한 곳 찾기, 자세 조정 | `dullegil/Meditation.tsx`, `dullegil/meditate.ts`, `game/core/store.ts`, `game/core/Player.tsx`, `game/core/FollowCamera.tsx`, `game/core/Avatar.tsx` |
+| 6 숲의 발견 | 분류·장소 없이 등록, 분류 걸러보기 삭제, 데이터베이스 조건 SQL(실행 대기) | `features/shared/SharedScreen.tsx`, `server/travel.ts`, `lib/travel.ts`, `dullegil/BedRest.tsx`, `supabase/migrations/20261130120000_…sql`(새) |
+| 7 숲의 침대 | 다섯 개. 자리 차지하기(Presence)로 거의 동시 선택 막기, 접속 종료 시 해제 | `dullegil/world.ts`, `game/core/together.ts`, `game/core/store.ts` |
+| 8 후암동불주먹 | 이름·별칭, 튜토리얼 한 번(기기에 저장), 돌탑 곁 상주, 말 걸기·숲을 지키는 이야기·의견 전달하기, 상황별 대사 | `game/core/squirrelState.ts`, `game/core/Squirrel.tsx`, `components/SquirrelTalk.tsx`, `dullegil/world.ts`, `summit/world.ts`, `features/admin/AdminScreen.tsx` |
+| 9 돌탑 대사 | 열 개, 바로 앞의 말 반복 없음 | `dullegil/content.ts`, `game/core/store.ts`, `game/core/types.ts` |
+| 10 도서관 | 의자 34개, 머리 위 착석·몰입 시간, 몰입 상태 공유, 필기 모습, "몰입" | `library/seats.ts`(새), `library/SeatNotes.tsx`(새), `library/world.ts`, `library/StudyPanel.tsx`, `library/content.ts`, `library/study.ts`, `game/spaces/quick.ts` |
+| 11 케이블카 | 겨울 기본, 게시판·우체통 자리 바꿈, 추억이 걸리는 난간, 이동 건너뛰기, 안내판 문구, 사진 확인 다섯 | `cablecar/MemoryRail.tsx`(새), `cablecar/world.ts`, `cablecar/Stations.tsx`, `cablecar/Overlay.tsx`, `cablecar/state.ts`, `cablecar/ride.ts`, `cablecar/seasons.ts`, `cablecar/content.ts` |
+| 12 전망대 | 말 걸기 거리, 앉기 메뉴 삭제, 서울 파노라마, 자물쇠 자리 확대, 공개 대기 표시 | `summit/Panorama.tsx`(새), `summit/world.ts`, `summit/LockPanel.tsx`, `summit/publicLocks.ts`, `summit/content.ts`, `summit/index.tsx` |
 
 ## 16차: 통합 작업지시문 1차분 (2026-11-30)
 

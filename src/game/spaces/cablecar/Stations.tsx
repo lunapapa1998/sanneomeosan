@@ -186,7 +186,7 @@ function buildStations(world: CablecarWorld) {
   }
   const signs: [Placed, number][] = [
     [world.signLower, LOWER_Y],
-    [world.signUpper, UPPER_Y],
+    [world.seasonBoard, LOWER_Y],
   ];
   for (const [sign, y] of signs) {
     woodDark.at(sign.x, y, sign.z, sign.heading);
@@ -433,7 +433,7 @@ export function Stations({
       <mesh ref={wheelUpper} geometry={built.wheelGeo} material={built.wheelMat} position={[0, UPPER_Y + HANG, -WHEEL_Z]} castShadow />
       <BoardFace kind="station" position={[0, LOWER_Y + 2.85, 134.25]} heading={Math.PI} size={[5.2, 1.02]} />
       <BoardFace kind="lower" position={signFace(world.signLower, LOWER_Y)} heading={world.signLower.heading} size={[1.52, 0.95]} />
-      <BoardFace kind="upper" position={signFace(world.signUpper, UPPER_Y)} heading={world.signUpper.heading} size={[1.52, 0.95]} />
+      <BoardFace kind="upper" position={signFace(world.seasonBoard, LOWER_Y)} heading={world.seasonBoard.heading} size={[1.52, 0.95]} />
     </group>
   );
 }
