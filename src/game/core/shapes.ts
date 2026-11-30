@@ -74,7 +74,9 @@ export interface LumpOptions {
  */
 export function lump(seed: number, options: LumpOptions = {}): THREE.BufferGeometry {
   const { detail = 1, jitter = 0.2, squash = [1, 1, 1], shade = [0.72, 1.1] } = options;
-  const g = new THREE.IcosahedronGeometry(1, detail).toNonIndexed();
+  // 정이십면체는 이미 면마다 꼭짓점이 따로라(index 없음) toNonIndexed 를 부르면 경고만 쌓인다(한 번 불러올 때 160여 건).
+  const ico = new THREE.IcosahedronGeometry(1, detail);
+  const g = ico.index ? ico.toNonIndexed() : ico;
   const pos = g.getAttribute("position") as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     _v.fromBufferAttribute(pos, i);

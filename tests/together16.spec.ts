@@ -140,6 +140,8 @@ for (const [space, seat] of [
       // 18차: 창을 닫지 않고 일어나기만 해도 자리가 풀려, 다른 사람이 누울 수 있다. 확인한 뒤 다시 비워 둔다.
       await winner.getByRole("button", { name: /일어나기/ }).first().click();
       await expect.poll(() => peerSeat(loser), { timeout: 15_000 }).toMatchObject({ seat: null });
+      // 자리 소식(Presence)과 자세 소식(Broadcast)은 따로 온다. 일어선 자세까지 닿은 뒤에 고른다(그 전이면 "쉬고 있는 자리" 안내가 맞다).
+      await expect.poll(() => peerPose(loser), { timeout: 15_000 }).toBe("stand");
       await visit(loser, [seat]);
       await expect.poll(() => game(loser)).toBe(seat);
       await loser.getByRole("button", { name: /일어나기/ }).first().click();
