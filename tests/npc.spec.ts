@@ -75,7 +75,8 @@ test("의견 전달하기: 갈래와 이야기를 적는 창이 뜨고, 함께 �
   await expect(form).toContainText("뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!");
   await expect(form.getByRole("button", { name: /서비스 의견|불편사항·오류 제보|새로운 콘텐츠 아이디어|기존 기능 개선 제안/ })).toHaveCount(4);
   await expect(form).toContainText("보낸 시각이 함께 전해져요");
-  await expect(form).toContainText("7일 뒤 지워져요");
+  // 17차 검토: 운영자가 확인할 때까지 남고, 확인한 뒤 7일이 지나면 지워진다.
+  await expect(form).toContainText("운영자가 확인한 뒤 7일이 지나면 지워져요.");
   // 갈래를 고르지 않으면 보내지 않고 알려 준다.
   await form.getByRole("button", { name: "의견 보내기" }).click();
   await expect(form.getByRole("alert")).toContainText("어떤 이야기인지 하나를 골라 주세요.");

@@ -18,13 +18,14 @@ import { useGame } from "@/game/core/store";
 import type { SpaceId } from "@/game/core/types";
 import { sendPost, TravelFailure } from "@/features/shared/api";
 import { getSpaceInfo } from "@/game/spaces/info";
-import { FEEDBACK_PLACES, FEEDBACK_TOPICS, sharedContentOn, TRAVEL_ERRORS, TRAVEL_LIMITS, type FeedbackTopic } from "@/lib/travel";
+import { FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_PLACES, FEEDBACK_TOPICS, sharedContentOn, TRAVEL_ERRORS, TRAVEL_LIMITS, type FeedbackTopic } from "@/lib/travel";
 
 /**
  * 후암동불주먹과의 대화(17차). 걷던 공간 위에 작은 창으로 뜬다(화면을 넘기지 않는다).
  * - 처음 만났을 때(튜토리얼): 한 번에 한 마디씩, 다음·닫기.
  * - 그 뒤 말을 걸면: 재방문 인사와 메뉴 ① 말 걸기(공간 안내, 숲을 지키는 이야기) ② 의견 전달하기.
  * 의견은 실제로 서버에 저장되어 관리자 화면의 "여행자 의견"에서 읽힌다. 서버가 저장했다고 답한 뒤에만 보냈다고 알린다.
+ * 의견은 공개되지 않고, 운영자가 확인할 때까지 지워지지 않으며, 확인한 때부터 7일 뒤 지워진다(17차 검토).
  */
 export function SquirrelTalk({ spaceId }: { spaceId: SpaceId }) {
   const open = useSquirrel((s) => s.open);
@@ -196,7 +197,7 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
         <textarea value={text} rows={3} maxLength={TRAVEL_LIMITS.feedback} placeholder="불편했던 점, 바라는 점, 새로운 아이디어를 적어 주세요." onChange={(e) => setText(e.target.value)} />
       </label>
       <p className="note squirrel-feedback-note">
-        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않고, 7일 뒤 지워져요.
+        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않아요. 운영자가 확인한 뒤 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일이 지나면 지워져요.
       </p>
       {error && (
         <p className="shared-error" role="alert">

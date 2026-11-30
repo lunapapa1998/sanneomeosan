@@ -203,25 +203,95 @@ try {
     check("분류를 보내지 않은 숲의 발견도 건넬 수 있고, 검수를 기다린다(17차)", sent.status === 200 && sent.body?.post?.category === null && sent.body?.post?.status === "pending", `status ${sent.status} ${sent.body?.error ?? ""}`);
   }
 
-  console.log("\n[4-2] 후암동불주먹에게 건네는 의견(17차)");
+  const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
+  const exists = async (id) => !!(await service.from("travel_posts").select("id").eq("id", id).maybeSingle()).data;
+
+  console.log("\n[4-2] 후암동불주먹에게 건네는 의견(17차, 검토 반영): 공개되지 않고, 확인할 때까지 남고, 확인 뒤 7일에 지워진다");
   {
+    const admin = (id, action) => api(`/api/travel/admin/posts/${id}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    const fbRow = async (id) => (await service.from("travel_posts").select("status,body,area,nickname,created_at,reviewed_at,expires_at").eq("id", id).maybeSingle()).data;
     const fb = await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "feedback", nickname: "점검용", topic: "불편사항·오류 제보", body: "점검용 의견입니다", place: "남산둘레길" }) });
     const fbId = fb.body?.post?.id;
     if (fbId) made.push(fbId);
     check("의견을 건네면 확인 대기로 저장된다", fb.status === 200 && fb.body?.post?.status === "pending" && fb.body?.post?.kind === "feedback", `status ${fb.status} ${fb.body?.error ?? ""}`);
-    const row = fbId ? (await service.from("travel_posts").select("body,area,nickname,created_at").eq("id", fbId).single()).data : null;
+    check("보낸 사람에게도 의견의 내용을 되돌려 주지 않는다(번호와 상태만)", fb.status === 200 && !("body" in (fb.body?.post ?? {})) && !("nickname" in (fb.body?.post ?? {})));
+    const row = fbId ? await fbRow(fbId) : null;
     check("의견에 갈래·장소·닉네임·작성 시각이 함께 남는다", !!row && row.body === "[불편사항·오류 제보] 점검용 의견입니다" && row.area === "남산둘레길" && row.nickname === "점검용" && !!row.created_at);
-    check("의견은 공개 목록으로 내주지 않는다(건넨 사람에게도)", (await api("/api/travel/posts?kind=feedback", c.token)).body?.posts?.length === 0);
+    check("확인 전 의견에는 확인 시각과 만료 시각이 없다", !!row && row.reviewed_at === null && row.expires_at === null);
+
+    // 공개되지 않는다: 공개 조회 경로, 다른 종류의 목록, 표 직접 읽기, 신고 모두.
+    check("공개 조회 경로가 의견을 받지 않는다(익명 번호 있이)", (await api("/api/travel/posts?kind=feedback", c.token)).status === 400);
+    check("공개 조회 경로가 의견을 받지 않는다(익명 번호 없이)", (await api("/api/travel/posts?kind=feedback", null)).status === 400);
+    let leaked = false;
+    for (const kind of ["forest", "bookmark", "lock", "postcard"]) {
+      const list = await api(`/api/travel/posts?kind=${kind}`, c.token);
+      if ((list.body?.posts ?? []).some((p) => p.id === fbId || p.kind === "feedback")) leaked = true;
+    }
+    check("다른 종류의 공개 목록에도 의견이 섞이지 않는다", !leaked);
+    const direct = await c.client.from("travel_posts").select("id,body").eq("id", fbId);
+    check("보낸 사람도 표에서 의견을 직접 읽을 수 없다", !!direct.error || (direct.data ?? []).length === 0, direct.error?.code ?? `오류 없음, ${(direct.data ?? []).length}줄`);
+    check("의견은 신고할 수 없다(공개된 글이 아니다)", (await api(`/api/travel/posts/${fbId}/report`, b.token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "점검" }) })).status === 404);
     check("갈래가 없으면 받지 않는다", (await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "feedback", body: "갈래 없음" }) })).body?.error === "invalid");
+
+    // 관리자만 본다. 공개 검수 목록과 섞이지 않는다.
     const ov = await api("/api/travel/admin", adminToken);
-    check("관리자 화면에 의견이 보인다", ov.status === 200 && ov.body.pending.some((p) => p.id === fbId && p.kind === "feedback" && !!p.createdAt));
-    check("의견은 공개 승인할 수 없다", fbId ? (await api(`/api/travel/admin/posts/${fbId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) })).status === 400 : false);
-    check("의견을 읽음으로 표시할 수 있다", fbId ? (await api(`/api/travel/admin/posts/${fbId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "hide" }) })).status === 200 : false);
+    check("관리자 화면의 의견 목록(확인 전)에 보인다", ov.status === 200 && ov.body.feedback?.unread?.some((p) => p.id === fbId && !!p.createdAt && p.expiresOn === null));
+    check("의견은 공개 검수 목록(확인 기다림)에 섞이지 않는다", ov.status === 200 && !ov.body.pending.some((p) => p.id === fbId));
+    check("여행자는 관리자 화면을 받을 수 없다", (await api("/api/travel/admin", c.token)).status === 403);
+
+    // 승인은 서버와 데이터베이스 모두 막는다.
+    check("관리자도 의견을 공개 승인할 수 없다(서버)", fbId ? (await admin(fbId, "approve")).status === 400 : false);
+    check("의견에는 공개 멈춤 대신 확인 완료만 있다(서버)", fbId ? (await admin(fbId, "hide")).status === 400 : false);
+    if (fbId) {
+      const forced = await service.from("travel_posts").update({ status: "approved" }).eq("id", fbId);
+      const stillPending = (await fbRow(fbId))?.status === "pending";
+      check("서버 전용 키로 바로 고쳐도 데이터베이스가 의견의 승인을 막는다", !!forced.error && stillPending, forced.error?.code ?? "오류 없음(승인됨)");
+      if (!forced.error) await service.from("travel_posts").delete().eq("id", fbId); // 막지 못했으면 시험 글을 바로 지운다
+    }
+
+    // 확인 전에는 몇 날이 지나도 지우지 않는다.
+    if (fbId && row) {
+      const later = new Date(Date.parse(row.created_at) + 30 * 24 * 3600_000).toISOString();
+      const keep = await api(`/api/travel/cleanup?only=${fbId}&asOf=${encodeURIComponent(later)}`, cron);
+      check("확인 전 의견은 건넨 지 30일을 기준으로 한 정리에서도 지워지지 않는다", keep.status === 200 && keep.body.found === 0 && (await exists(fbId)), JSON.stringify(keep.body));
+    }
+
+    // 확인 완료: 확인한 때를 한 번 적고, 그때부터 168시간 뒤가 만료 시각이 된다.
+    if (fbId) {
+      check("관리자가 확인 완료를 누른다", (await admin(fbId, "confirm")).status === 200);
+      const done = await fbRow(fbId);
+      const hours = done?.reviewed_at && done?.expires_at ? (Date.parse(done.expires_at) - Date.parse(done.reviewed_at)) / 3600_000 : NaN;
+      check("확인하면 상태가 공개하지 않음, 확인 시각이 적히고, 만료 시각은 확인한 때부터 168시간 뒤", done?.status === "hidden" && !!done?.reviewed_at && Math.abs(hours - 168) < 0.001, `확인 ${done?.reviewed_at}, 만료 ${done?.expires_at}`);
+      check("다시 확인 완료를 눌러도 확인 시각이 바뀌지 않는다", (await admin(fbId, "confirm")).status === 200 && (await fbRow(fbId))?.reviewed_at === done?.reviewed_at);
+      await service.from("travel_posts").update({ reviewed_at: new Date(Date.now() + 365 * 24 * 3600_000).toISOString() }).eq("id", fbId);
+      check("확인 시각은 데이터베이스가 지켜 바꿀 수 없다(보관 기간을 늘릴 수 없다)", (await fbRow(fbId))?.reviewed_at === done?.reviewed_at);
+      const ov2 = await api("/api/travel/admin", adminToken);
+      check("관리자 화면의 의견 목록(확인함)으로 옮겨 가고, 지워지는 날이 보인다", ov2.body.feedback?.confirmed?.some((p) => p.id === fbId && !!p.reviewedAt && !!p.expiresOn) && !ov2.body.hidden.some((p) => p.id === fbId));
+      if (done?.reviewed_at) {
+        const before = new Date(Date.parse(done.reviewed_at) + 167 * 3600_000).toISOString();
+        const after = new Date(Date.parse(done.reviewed_at) + 169 * 3600_000).toISOString();
+        const early = await api(`/api/travel/cleanup?only=${fbId}&asOf=${encodeURIComponent(before)}`, cron);
+        check("확인한 지 167시간을 기준으로 하면 지워지지 않는다", early.status === 200 && early.body.found === 0 && (await exists(fbId)), JSON.stringify(early.body));
+        const run = await api(`/api/travel/cleanup?only=${fbId}&asOf=${encodeURIComponent(after)}`, cron);
+        check("확인한 지 169시간을 기준으로 한 정리에서 지워진다", run.status === 200 && run.body.removed === 1 && !(await exists(fbId)), JSON.stringify(run.body));
+      }
+    }
+
+    // 확인을 기다리는 의견이 쌓이지 않게: 한 사람에 5개까지. 의견은 다른 글의 검수 대기 수에 세지 않는다.
+    const d = await anonymous();
+    users.push(d.id);
+    let accepted = 0;
+    for (let i = 0; i < 5; i++) {
+      const sent = await api("/api/travel/posts", d.token, { method: "POST", body: form({ kind: "feedback", topic: "서비스 의견", body: `점검용 쌓임 ${i} ${randomBytes(2).toString("hex")}` }) });
+      if (sent.body?.post?.id) made.push(sent.body.post.id);
+      if (sent.status === 200) accepted++;
+    }
+    const sixth = await api("/api/travel/posts", d.token, { method: "POST", body: form({ kind: "feedback", topic: "서비스 의견", body: `점검용 여섯째 ${randomBytes(2).toString("hex")}` }) });
+    if (sixth.body?.post?.id) made.push(sixth.body.post.id);
+    check("확인을 기다리는 의견은 한 사람에 5개까지 받는다", accepted === 5 && sixth.status === 429 && sixth.body?.error === "too_many_feedback", `받음 ${accepted}, 여섯째 ${sixth.status} ${sixth.body?.error ?? ""}`);
   }
 
   console.log("\n[5] 지우기와 만료 정리(보관 기간 7일 = 168시간)");
-  const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
-  const exists = async (id) => !!(await service.from("travel_posts").select("id").eq("id", id).maybeSingle()).data;
 
   if (cardId) {
     check("건넨 사람이 직접 지운다", (await api(`/api/travel/posts/${cardId}`, a.token, { method: "DELETE" })).status === 200);

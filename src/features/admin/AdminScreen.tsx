@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SoundPlayer } from "@/features/shared/Sound";
 import { getAdminAuth } from "@/lib/supabase";
-import { categoryName, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
+import { categoryName, FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
 
 /**
  * 관리자 화면: 여행자들이 건넨 것을 확인해 공개하거나, 공개를 멈추거나, 지운다.
@@ -19,6 +19,8 @@ interface Overview {
   pending: AdminPost[];
   approved: AdminPost[];
   hidden: AdminPost[];
+  /** 17차 검토: 후암동불주먹에게 건넨 의견. 공개 검수 목록과 따로, 확인 전·확인함으로 나뉜다. */
+  feedback?: { unread: AdminPost[]; confirmed: AdminPost[] };
   cleanup: { expiredWaiting: number; deleting: number; failures: number; lastFailureAt: string | null };
   storage: { files: number; bytes: number; counted: number };
 }
@@ -35,6 +37,11 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "hidden", label: "공개 멈춤" },
   { id: "state", label: "저장과 정리" },
 ];
+
+/** 서울 시각으로 "2026. 11. 30. 오후 6:08:00" 꼴. */
+function seoulTime(iso: string): string {
+  return new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+}
 
 function megabytes(bytes: number): string {
   return `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 2 : 1)}MB`;
@@ -78,9 +85,16 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
         )}
         {post.body && <p className="admin-body">{post.body}</p>}
         <p className="note">
-          {post.nickname}, 건넨 날 {post.kind === "feedback" && post.createdAt ? new Date(post.createdAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : post.createdOn}
+          {post.nickname}, 건넨 날 {post.kind === "feedback" && post.createdAt ? seoulTime(post.createdAt) : post.createdOn}
           {post.visitedOn ? `, 다녀온 날 ${post.visitedOn}` : ""}
-          {post.expiresOn ? `, ${post.expiresOn}에 사라짐` : ""}
+          {/* 의견: 확인 전에는 지워지지 않는다. 확인하면 확인한 때와, 그때부터 7일 뒤 지워지는 날을 보여 준다. */}
+          {post.kind === "feedback"
+            ? post.reviewedAt
+              ? `, ${seoulTime(post.reviewedAt)}에 확인함 · ${post.expiresOn ?? ""}에 지워짐`
+              : `, 확인 전(확인할 때까지 지우지 않음)`
+            : post.expiresOn
+              ? `, ${post.expiresOn}에 사라짐`
+              : ""}
         </p>
         {post.reports.length > 0 && (
           <ul className="admin-reports" aria-label="신고된 까닭">
@@ -100,11 +114,18 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
               문제없음(신고 닫기)
             </button>
           )}
-          {post.status !== "hidden" && (
-            <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "hide")}>
-              {post.kind === "feedback" ? "읽음으로 표시" : post.status === "approved" ? "공개 멈추기" : "공개하지 않기"}
-            </button>
-          )}
+          {/* 17차 검토: 의견은 승인·공개 멈춤이 없고 "확인 완료"만 있다(서버와 데이터베이스도 승인을 막는다). */}
+          {post.kind === "feedback"
+            ? !post.reviewedAt && (
+                <button type="button" className="button-primary is-small" disabled={busy} onClick={() => onAct(post.id, "confirm")}>
+                  확인 완료
+                </button>
+              )
+            : post.status !== "hidden" && (
+                <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "hide")}>
+                  {post.status === "approved" ? "공개 멈추기" : "공개하지 않기"}
+                </button>
+              )}
           {asking ? (
             <>
               <span className="note">파일까지 지워지고 되돌릴 수 없어요.</span>
@@ -208,9 +229,9 @@ export function AdminScreen() {
 
   const reported = data ? data.approved.filter((p) => p.reports.length > 0) : [];
   // 17차: 의견은 공개 검수 목록과 따로 본다(읽기 전은 확인 기다림, 읽은 것은 공개 멈춤 상태로 저장된다).
-  const notFeedback = (list: AdminPost[] | undefined) => (list ?? []).filter((p) => p.kind !== "feedback");
-  const feedback = [...(data?.pending ?? []), ...(data?.hidden ?? [])].filter((p) => p.kind === "feedback");
-  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: notFeedback(data?.pending), feedback, reported, approved: data?.approved ?? [], hidden: notFeedback(data?.hidden) };
+  // 17차 검토: 서버가 의견을 공개 검수 목록에서 빼고 따로 보낸다(확인 전이 먼저, 그다음 확인함).
+  const feedback = [...(data?.feedback?.unread ?? []), ...(data?.feedback?.confirmed ?? [])];
+  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: data?.pending ?? [], feedback, reported, approved: data?.approved ?? [], hidden: data?.hidden ?? [] };
 
   return (
     <main className="page admin">
@@ -274,6 +295,11 @@ export function AdminScreen() {
               </p>
             )}
 
+            {tab === "feedback" && (
+              <p className="note">
+                여행자에게는 공개되지 않습니다. 확인 완료를 누르기 전에는 지워지지 않고, 확인한 때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일이 지나면 만료 정리가 지웁니다.
+              </p>
+            )}
             {tab !== "state" &&
               (lists[tab].length === 0 ? (
                 <p className="note">여기에는 지금 아무것도 없습니다.</p>

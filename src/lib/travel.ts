@@ -21,6 +21,17 @@ export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard", "feedback
 export type TravelKind = (typeof TRAVEL_KINDS)[number];
 /** 둘러보는 화면이 있는(공개되는) 종류. 의견은 들어가지 않는다. */
 export type SharedKind = Exclude<TravelKind, "feedback">;
+/** 공개 조회(GET /api/travel/posts)가 받는 종류. 의견(feedback)은 어떤 경로로도 공개 목록에 나오지 않는다(17차 검토). */
+export const SHARED_KINDS: readonly SharedKind[] = ["forest", "bookmark", "lock", "postcard"];
+
+/**
+ * 17차 검토: 의견의 보관. 관리자가 "확인 완료"할 때까지 지우지 않고, 확인한 때부터 이 시간이 지나면 만료 정리가 지운다.
+ * 실제 만료 시각은 데이터베이스가 매긴다(supabase/migrations/20261130120000_… 의 travel_posts_set_expiry, 168시간).
+ * 이 값은 관리자 화면의 안내에만 쓴다. 바꾸려면 SQL 의 interval 과 함께 바꾼다.
+ */
+export const FEEDBACK_KEEP_AFTER_CONFIRM_DAYS = 7;
+/** 한 여행자가 확인을 기다리는 의견을 이만큼 넘게 쌓을 수 없다(확인 전에는 지워지지 않으므로 지나친 쌓임을 막는다). */
+export const FEEDBACK_UNREAD_MAX = 5;
 
 /** 17차: 의견의 갈래(지시 8-4). 데이터베이스에 칸을 더하지 않고, 본문 앞에 [갈래] 로 붙여 담는다. */
 export const FEEDBACK_TOPICS = ["서비스 의견", "불편사항·오류 제보", "새로운 콘텐츠 아이디어", "기존 기능 개선 제안"] as const;
@@ -133,8 +144,13 @@ export interface TravelPost {
   createdOn: string;
   /** 17차: 건넨 시각(ISO). 의견의 작성 시각을 관리자에게 보여 줄 때 쓴다. */
   createdAt?: string;
-  /** 서버에서 사라지는 날(YYYY-MM-DD). 건넨 때부터 7일 뒤다. */
+  /**
+   * 서버에서 사라지는 날(YYYY-MM-DD). 공동 콘텐츠는 건넨 때부터 7일 뒤다.
+   * 의견은 관리자가 확인하기 전에는 비어 있고(지우지 않음), 확인한 때부터 7일 뒤다.
+   */
   expiresOn: string | null;
+  /** 17차 검토: 의견을 관리자가 확인한 시각(ISO). 관리자 화면에만 쓴다. 확인 전이면 null. */
+  reviewedAt?: string | null;
   /** 잠깐만 유효한 주소(약 한 시간). 저장소는 비공개다. */
   photoUrl: string | null;
   thumbUrl: string | null;
@@ -176,6 +192,7 @@ export const TRAVEL_ERRORS: Record<string, string> = {
   audio: "소리를 읽지 못했어요. 30초 이내의 소리로 다시 해 주세요.",
   too_many: "오늘은 충분히 건네셨어요. 내일 다시 건네주세요.",
   too_many_pending: "검수를 기다리는 것이 많아요. 공개된 뒤에 다시 건네주세요.",
+  too_many_feedback: "아직 확인하지 않은 의견이 많아요. 운영자가 확인한 뒤에 다시 보내 주세요.",
   duplicate: "같은 내용을 이미 건네셨어요.",
   not_found: "이미 지워졌거나 찾을 수 없어요.",
   forbidden: "내가 남긴 것만 지울 수 있어요.",

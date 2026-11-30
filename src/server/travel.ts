@@ -3,10 +3,12 @@ import "server-only";
 import {
   FEEDBACK_PLACES,
   FEEDBACK_TOPICS,
+  FEEDBACK_UNREAD_MAX,
   LOCK_COLORS,
   TRAVEL_KINDS,
   TRAVEL_LIMITS as L,
   type ForestCategory,
+  type SharedKind,
   type TravelKind,
   type TravelPost,
   type TravelStatus,
@@ -111,7 +113,8 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
       lockColor: r.lock_color,
       createdOn: r.created_at.slice(0, 10),
       createdAt: r.created_at,
-      expiresOn: expiryOf(r).slice(0, 10),
+      ...(r.kind === "feedback" ? { reviewedAt: r.reviewed_at } : {}),
+      expiresOn: expiryOf(r)?.slice(0, 10) ?? null,
       photoUrl: url(r.photo_path),
       thumbUrl: url(r.thumbnail_path),
       audioUrl: url(r.audio_path),
@@ -129,9 +132,11 @@ const KEEP_MS = L.keepDays * 24 * 3600_000;
  * 서버에서 사라지는 시각.
  * 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각을 쓴다.
  * 책갈피와 자물쇠는 데이터베이스가 만료 시각을 비워 두므로, 건넨 때부터 7일을 여기서 센다(10차).
- * 데이터베이스의 구조와 함수는 바꾸지 않았다.
+ * 17차 검토: 의견은 관리자가 확인하기 전에는 만료 시각이 비어 있고 지우지 않는다(null). 확인하면 데이터베이스가
+ * 확인한 때부터 7일 뒤를 매긴다(supabase/migrations/20261130120000_…).
  */
-function expiryOf(row: { expires_at: string | null; created_at: string }): string {
+function expiryOf(row: { kind: string; expires_at: string | null; created_at: string }): string | null {
+  if (row.kind === "feedback") return row.expires_at;
   return row.expires_at ?? new Date(Date.parse(row.created_at) + KEEP_MS).toISOString();
 }
 
@@ -141,9 +146,9 @@ function alive(now: string, weekAgo: string): string {
 }
 
 /** 공개된 것과(보관 기간 7일이 지난 것은 뺀다), 보는 사람이 남긴 것. */
-export async function listPosts(kind: TravelKind, viewer: string | null): Promise<TravelPost[]> {
-  // 17차: 의견은 공개되지 않는다. 둘러보기 목록으로는 내주지 않는다(관리자 화면만 읽는다).
-  if (kind === "feedback") return [];
+export async function listPosts(kind: SharedKind, viewer: string | null): Promise<TravelPost[]> {
+  // 17차: 의견은 공개되지 않는다. 공개 조회 경로가 먼저 거절하지만, 여기서도 한 번 더 막는다(관리자 화면만 읽는다).
+  if ((kind as TravelKind) === "feedback") throw new TravelError("invalid");
   const db = adminClient();
   const now = new Date().toISOString();
   const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
@@ -249,9 +254,17 @@ export async function createPost(author: string, form: FormData): Promise<Travel
   if (recent.error) throw new TravelError("server", 500);
   const mineRecent = recent.data ?? [];
   if (mineRecent.filter((r) => r.created_at > since).length >= L.perDay) throw new TravelError("too_many", 429);
-  if (mineRecent.filter((r) => r.status === "pending").length >= L.pending) throw new TravelError("too_many_pending", 429);
+  if (kind === "feedback") {
+    // 17차 검토: 의견은 확인 전에는 지워지지 않으므로, 확인을 기다리는 의견을 한 사람이 너무 많이 쌓지 못하게 한다.
+    const unread = await db.from("travel_posts").select("id", { count: "exact", head: true }).eq("author_id", author).eq("kind", "feedback").eq("status", "pending");
+    if (unread.error) throw new TravelError("server", 500);
+    if ((unread.count ?? 0) >= FEEDBACK_UNREAD_MAX) throw new TravelError("too_many_feedback", 429);
+  } else if (mineRecent.filter((r) => r.status === "pending" && r.kind !== "feedback").length >= L.pending) {
+    // 확인을 기다리는 의견은 다른 공동 콘텐츠의 검수 대기 수에 세지 않는다(의견 때문에 사진을 건네지 못하는 일이 없게).
+    throw new TravelError("too_many_pending", 429);
+  }
   const sameText = (r: { kind: string; body: string; quote: string | null }) => r.kind === kind && r.body === (row.body ?? "") && (r.quote ?? "") === ((row.quote as string | undefined) ?? "");
-  if ((kind === "bookmark" || kind === "lock") && mineRecent.some(sameText)) throw new TravelError("duplicate", 409);
+  if ((kind === "bookmark" || kind === "lock" || kind === "feedback") && mineRecent.some(sameText)) throw new TravelError("duplicate", 409);
 
   const created = await db.from("travel_posts").insert(row).select("*").single();
   if (created.error || !created.data) throw new TravelError("server", 500);
@@ -350,22 +363,27 @@ export async function reportPost(id: string, reporter: string, form: { reason?: 
 export async function adminOverview() {
   const db = adminClient();
   const now = new Date().toISOString();
-  const pick = (status: string, limit: number, ascending: boolean) => db.from("travel_posts").select("*").eq("status", status).order("created_at", { ascending }).limit(limit);
+  // 17차 검토: 의견은 공개 검수 목록(확인 기다림·공개 중·공개 멈춤)에 섞지 않고 따로 읽는다.
+  const pick = (status: string, limit: number, ascending: boolean) =>
+    db.from("travel_posts").select("*").eq("status", status).neq("kind", "feedback").order("created_at", { ascending }).limit(limit);
   const weekAgo = new Date(Date.now() - KEEP_MS).toISOString();
-  const [pending, approved, hidden, reports, deleting, expired, expiredNoStamp, failed] = await Promise.all([
+  const [pending, approved, hidden, reports, deleting, expired, expiredNoStamp, failed, unread, confirmed] = await Promise.all([
     pick("pending", 100, true),
     pick("approved", 100, false),
     pick("hidden", 100, false),
     db.from("travel_reports").select("id,post_id,reason,created_at").is("resolved_at", null).order("created_at", { ascending: true }).limit(200),
     db.from("travel_posts").select("id", { count: "exact", head: true }).eq("status", "deleting"),
     db.from("travel_posts").select("id", { count: "exact", head: true }).lt("expires_at", now),
-    // 책갈피와 자물쇠: 만료 시각이 비어 있으므로 건넨 때로 센다.
-    db.from("travel_posts").select("id", { count: "exact", head: true }).is("expires_at", null).neq("status", "draft").lt("created_at", weekAgo),
+    // 책갈피와 자물쇠: 만료 시각이 비어 있으므로 건넨 때로 센다. 확인 전 의견도 만료 시각이 비어 있지만 지우지 않으므로 뺀다.
+    db.from("travel_posts").select("id", { count: "exact", head: true }).is("expires_at", null).neq("kind", "feedback").neq("status", "draft").lt("created_at", weekAgo),
     db.from("travel_posts").select("id,cleanup_attempts,last_cleanup_at").gt("cleanup_attempts", 0).order("last_cleanup_at", { ascending: false }).limit(20),
+    // 의견: 확인 전(오래된 것부터 모두), 확인함(최근에 확인한 것부터).
+    db.from("travel_posts").select("*").eq("kind", "feedback").eq("status", "pending").order("created_at", { ascending: true }).limit(500),
+    db.from("travel_posts").select("*").eq("kind", "feedback").eq("status", "hidden").order("reviewed_at", { ascending: false }).limit(100),
   ]);
-  if (pending.error || approved.error || hidden.error || reports.error) throw new TravelError("server", 500);
+  if (pending.error || approved.error || hidden.error || reports.error || unread.error || confirmed.error) throw new TravelError("server", 500);
 
-  const rows = [...(pending.data as Row[]), ...(approved.data as Row[]), ...(hidden.data as Row[])];
+  const rows = [...(pending.data as Row[]), ...(approved.data as Row[]), ...(hidden.data as Row[]), ...(unread.data as Row[]), ...(confirmed.data as Row[])];
   const posts = await toPosts(rows, null);
   const byId = new Map(posts.map((p) => [p.id, p]));
   const status = new Map(rows.map((r) => [r.id, r.status]));
@@ -392,6 +410,7 @@ export async function adminOverview() {
     pending: list(pending.data as Row[]),
     approved: list(approved.data as Row[]),
     hidden: list(hidden.data as Row[]),
+    feedback: { unread: list(unread.data as Row[]), confirmed: list(confirmed.data as Row[]) },
     cleanup: {
       /** 보관 기간(7일)이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
       expiredWaiting: (expired.count ?? 0) + (expiredNoStamp.count ?? 0),
@@ -411,12 +430,24 @@ export async function adminAct(id: string, action: string): Promise<void> {
     if (!(await purge(id))) throw new TravelError("server", 500);
     return;
   }
+  if (action === "confirm") {
+    // 17차 검토: 의견의 확인 완료. 상태를 hidden(공개하지 않음)으로 두고 확인한 때를 적는다. 데이터베이스가 그때부터 7일 뒤를
+    // 만료 시각으로 매기고, 만료 정리가 그 뒤에 지운다. 이미 확인한 것은 다시 적지 않는다(보관 기간이 늘어나지 않게).
+    const found = await db.from("travel_posts").select("status,kind").eq("id", id).maybeSingle();
+    if (found.error) throw new TravelError("server", 500);
+    if (!found.data || found.data.kind !== "feedback") throw new TravelError("not_found", 404);
+    if (found.data.status === "hidden") return;
+    if (found.data.status !== "pending") throw new TravelError("not_found", 404);
+    const saved = await db.from("travel_posts").update({ status: "hidden", reviewed_at: now }).eq("id", id).eq("kind", "feedback").eq("status", "pending");
+    if (saved.error) throw new TravelError("server", 500);
+    return;
+  }
   if (action === "approve" || action === "hide") {
     const found = await db.from("travel_posts").select("status,kind").eq("id", id).maybeSingle();
     if (found.error) throw new TravelError("server", 500);
     if (!found.data || found.data.status === "draft" || found.data.status === "deleting") throw new TravelError("not_found", 404);
-    // 17차: 의견은 공개하지 않는다. 승인할 수 없다(읽고 지우기만 한다).
-    if (found.data.kind === "feedback" && action === "approve") throw new TravelError("invalid");
+    // 17차: 의견은 공개하지 않는다. 승인할 수 없고(데이터베이스도 막는다), 공개 멈춤 대신 "확인 완료(confirm)"를 쓴다.
+    if (found.data.kind === "feedback") throw new TravelError("invalid");
     const saved = await db.from("travel_posts").update({ status: action === "approve" ? "approved" : "hidden", reviewed_at: now }).eq("id", id);
     if (saved.error) throw new TravelError("server", 500);
   } else if (action !== "dismiss") {
@@ -429,6 +460,9 @@ export async function adminAct(id: string, action: string): Promise<void> {
 /**
  * 만료 정리: 보관 기간(7일)이 지난 것, 지우다 멈춘 것, 올리다 만 것을 파일과 함께 지운다.
  * 보관 기간은 숲의 발견과 사진 우체통은 데이터베이스가 매긴 만료 시각으로, 책갈피와 자물쇠는 건넨 때부터 7일로 센다.
+ * 17차 검토: 의견은 관리자가 확인하기 전에는 지우지 않는다(만료 시각이 비어 있고, 아래 두 번째 조건에서 빠진다).
+ * 확인하면 데이터베이스가 확인한 때부터 7일 뒤를 만료 시각으로 매기므로, 첫 번째 조건이 그 뒤에 지운다.
+ * 이 규칙은 supabase/migrations/20261130120000_… 의 설명 (다)와 같다.
  * asOf 와 only 는 검증용이다(시험 게시물 하나만 만료 직전·직후의 시각으로 정리해 보기).
  */
 export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
@@ -439,7 +473,7 @@ export async function cleanup(options: { asOf?: Date; only?: string } = {}) {
   let query = db
     .from("travel_posts")
     .select("id")
-    .or(`expires_at.lt."${asOf}",and(expires_at.is.null,created_at.lt."${weekBefore}"),status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`)
+    .or(`expires_at.lt."${asOf}",and(expires_at.is.null,kind.neq.feedback,created_at.lt."${weekBefore}"),status.eq.deleting,and(status.eq.draft,created_at.lt."${stale}")`)
     .order("created_at", { ascending: true })
     .limit(100);
   if (options.only) query = query.eq("id", options.only);

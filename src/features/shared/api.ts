@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
 import { ensureSession, getSupabase, serverAvailable } from "@/lib/supabase";
-import type { TravelKind, TravelPost } from "@/lib/travel";
+import type { SharedKind, TravelPost } from "@/lib/travel";
 
 export class TravelFailure extends Error {
   constructor(public code: string) {
@@ -40,7 +40,7 @@ async function call<T>(path: string, init: RequestInit, auth: "optional" | "requ
   return body;
 }
 
-export async function fetchPosts(kind: TravelKind): Promise<TravelPost[]> {
+export async function fetchPosts(kind: SharedKind): Promise<TravelPost[]> {
   return (await call<{ posts: TravelPost[] }>(`/api/travel/posts?kind=${kind}`, { method: "GET" }, "optional")).posts;
 }
 
@@ -62,7 +62,7 @@ export type FeedState = "loading" | "ready" | "offline";
  * 한 종류의 공동 콘텐츠를 읽어 온다. 서버에 닿지 못하면 offline 이 되고, 화면은 그 사실을 그대로 알린다
  * (비어 있는 것처럼 꾸미지 않는다).
  */
-export function useTravelPosts(kind: TravelKind, enabled = true) {
+export function useTravelPosts(kind: SharedKind, enabled = true) {
   const [state, setState] = useState<FeedState>("loading");
   const [posts, setPosts] = useState<TravelPost[]>([]);
   const [turn, setTurn] = useState(0);
@@ -93,7 +93,7 @@ export function useTravelPosts(kind: TravelKind, enabled = true) {
  * 3D 공간 안의 사물(객실의 액자, 숲의 침대)이 함께 보는 목록. 공간에 들어설 때 한 번 읽어 둔다.
  * 읽지 못했으면 비워 둔다. 없는 것을 있는 것처럼 채우지 않는다.
  */
-export const useFeed = create<{ lists: Partial<Record<TravelKind, TravelPost[]>>; load: (kind: TravelKind) => void }>((set, get) => ({
+export const useFeed = create<{ lists: Partial<Record<SharedKind, TravelPost[]>>; load: (kind: SharedKind) => void }>((set, get) => ({
   lists: {},
   load: (kind) => {
     fetchPosts(kind).then(
