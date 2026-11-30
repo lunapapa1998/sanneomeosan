@@ -453,9 +453,23 @@ test("지역 입장권은 작고, 가로 한 줄의 캐러셀로 넘기며 지�
 });
 
 test("서울로 오리지널 화보는 스탬프 없이 열리고, 사진의 출처와 성격을 밝힌다 @all", async ({ page }) => {
-  // 18차 후속(18h 3): 화보 카드는 서울로 처음 화면에서 내렸다(독립 매거진 항목 제거). 화보 화면과 원고는 그대로이고 점검용 주소로 연다.
+  // 18차 후속(18h 3): 화보 카드는 서울로 처음 화면에서 내렸다(독립 매거진 항목 제거).
   await page.goto("/?open=seoullo");
   await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산/ })).toHaveCount(0);
+  // C98: 화보는 남산 지역 페이지의 장소 차례 뒤에서 들어가고(스탬프 없이), 돌아가면 그 지역 페이지로 온다.
+  await page.goto("/?open=seoullo:region:namsan");
+  const card = page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산/ });
+  await expect(card).toContainText("남산의 풍경을 담은 사진 에세이.");
+  await expect(card).toContainText("누구나 감상 가능.");
+  await card.click();
+  await expect(page.getByRole("heading", { name: "서울의 오늘을 마주하는 곳, 남산" })).toBeVisible();
+  await page.getByRole("button", { name: "남산 매거진으로" }).click();
+  await expect(page.getByRole("heading", { name: "남산", exact: true })).toBeVisible();
+  await expect(card).toBeVisible();
+  // 다른 지역에는 붙지 않는다.
+  await page.goto("/?open=seoullo:region:huam");
+  await expect(page.locator(".issue-intro")).toBeVisible();
   await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산/ })).toHaveCount(0);
   await page.goto("/?open=seoullo:essay:namsan-today");
   await expect(page.getByRole("heading", { name: "서울의 오늘을 마주하는 곳, 남산" })).toBeVisible();

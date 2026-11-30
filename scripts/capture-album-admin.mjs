@@ -68,7 +68,8 @@ try {
     ["phone", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
   ]) {
     const page = await (await browser.newContext(opts)).newPage();
-    await page.goto(`${base}/admin`);
+    // 자동화 브라우저는 ?server=on 이 있어야(그리고 Supabase 가 이 컴퓨터 안이어야) 서버에 연결한다(src/lib/supabase.ts). 없으면 로그인 창이 뜨지 않는다.
+    await page.goto(`${base}/admin?server=on`);
     await page.getByLabel("아이디(이메일 형식)").fill(email);
     await page.getByLabel("비밀번호").fill(password);
     await page.getByRole("button", { name: "로그인" }).click();

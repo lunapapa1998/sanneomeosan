@@ -136,10 +136,12 @@ test("더보기에서 조작법을 보고, 소리를 끌 수 있다", async ({ p
   await page.getByRole("button", { name: "더보기" }).click();
   const more = page.getByRole("dialog", { name: "더보기" });
   await expect(more).toBeVisible();
-  for (const name of ["나의 여행자", "나의 여정", "서울로"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  // 18차 후속(지시 1): 더보기의 "서울로" 항목 이름은 "남산 너머"(설명 "더 넓은 서울 이야기")다.
+  for (const name of ["나의 여행자", "나의 여정", "남산 너머"]) await expect(more.getByRole("button", { name: new RegExp(name) })).toBeVisible();
   // 지역 목록을 더보기 안에 길게 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
   await expect(more.locator(".more-list")).not.toContainText("후암동");
-  await expect(more.locator(".more-item")).toHaveCount(3);
+  // 18차 후속(지시 20): 공동 콘텐츠가 열린 환경에서는 "나의 여행 사진첩"이 하나 더 붙는다(approved-ui.spec 과 같은 셈).
+  await expect(more.locator(".more-item")).toHaveCount((await more.locator(".more-name", { hasText: /^나의 여행 사진첩$/ }).count()) === 1 ? 4 : 3);
   await more.getByText("환경 설정").click();
   await expect(more.getByRole("heading", { name: "걷는 법" })).toBeVisible();
   // 접속 인원은 서버에 연결되기 전에는 숫자를 보여 주지 않는다.

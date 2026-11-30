@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { BRAND_ASSETS } from "@/lib/brandAssets";
 import { useJournal, type Footprint, type FootprintInput } from "@/lib/journal";
@@ -82,7 +82,11 @@ function MissionCard({ region, onParticipate }: { region: Region; onParticipate:
  * 지역 한 호의 표지와 차례. 지역의 소개, 장소의 이름과 방문 정보는 누구에게나 보이는 미리보기다.
  * 에디터의 이야기는 그 지역의 스탬프를 받으면 열린다.
  */
-export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId: string; onOpenPlace: (id: string) => void; onParticipate: (regionId: string) => void }) {
+/**
+ * 18차 후속(C98): `related` 는 이 지역에 딸린 읽을거리(서울로 ORIGINALS 화보)를 장소 차례 뒤에 놓는 자리다.
+ * 매거진은 지역 → 장소를 탐험하다 만나는 구조라, 독립 항목을 내린 화보도 그 지역의 페이지 안에서 들어간다.
+ */
+export function RegionView({ regionId, onOpenPlace, onParticipate, related }: { regionId: string; onOpenPlace: (id: string) => void; onParticipate: (regionId: string) => void; related?: ReactNode }) {
   const region = getRegion(regionId);
   const stamps = useJournal((s) => s.stamps);
   if (!region) return <p>지역을 찾을 수 없습니다.</p>;
@@ -157,6 +161,8 @@ export function RegionView({ regionId, onOpenPlace, onParticipate }: { regionId:
           </li>
         ))}
       </ol>
+
+      {related}
 
       {EDITORIAL_NOTE && <p className="note mag-editorial">{EDITORIAL_NOTE}</p>}
     </div>

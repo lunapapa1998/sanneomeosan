@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { BRAND_GREEN, getRegion, PUBLISHED_REGIONS, regionOfPlace, TEASER_REGIONS, toneOf } from "@/features/regions/content";
+import { BRAND_GREEN, getRegion, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace, TEASER_REGIONS, toneOf } from "@/features/regions/content";
 import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { STORY_REPLAY } from "@/features/escape/labels";
 import { BRAND } from "@/lib/brand";
@@ -22,13 +22,47 @@ const HOW_TO = [
 
 /**
  * 매거진 콘텐츠의 짧은 소개(15차, 기획자 확정 문구). 콘텐츠의 이름표(id)로 찾는다.
- * 18차 후속(18h 3): 지역 고르기의 독립 "서울로 매거진" 항목을 내려 지금은 화면에 쓰지 않는다.
- * 매거진은 지역 → 장소를 탐험하다 만나는 구조로만 둔다. 기획자 확정 문구라 지우지 않고 남긴다(내보내 두어 쓰지 않는 값 경고를 피한다).
+ * 18차 후속(18h 3): 지역 고르기의 독립 "서울로 매거진" 항목을 내렸다. 매거진은 지역 → 장소를 탐험하다 만나는 구조로만 둔다.
+ * 화보의 소개는 지역 페이지 안의 화보 카드(C98)에서 그대로 쓰고, 기획전의 소개는 지금 화면에 쓰지 않지만 확정 문구라 남긴다.
  */
 export const MAGAZINE_INTRO: Record<string, string> = {
   "romance-under-namsan": "아침의 맛부터 낭만의 저녁까지. 남산과 후암동의 이야기를 만나보세요.",
   "namsan-today": "남산의 풍경을 담은 사진 에세이.",
 };
+
+/**
+ * 18차 후속(C98, 기획자 지시 "장소 기반 콘텐츠 접근 원칙을 유지"): 화보가 들어가는 지역.
+ * "남산의 오늘"(서울의 오늘을 마주하는 곳, 남산)은 남산 지역 페이지의 장소 차례 뒤에서 연다. 원고와 사진은 그대로다.
+ */
+const ESSAY_REGION: Record<string, string> = { "namsan-today": "namsan" };
+
+/** 지역 페이지 안의 화보 카드(C98). 예전 "서울로 매거진" 항목의 화보 카드와 같은 모양과 문구를 쓴다. */
+function RegionEssays({ regionId, onOpen }: { regionId: string; onOpen: (id: string) => void }) {
+  const essays = ORIGINALS.filter((essay) => ESSAY_REGION[essay.id] === regionId);
+  if (essays.length === 0) return null;
+  return (
+    <section aria-label={essays[0].label} className="region-essays">
+      <h3 className="mag-label">{essays[0].label}</h3>
+      {essays.map((essay) => {
+        const cover = essay.photos.find((photo) => photo.id === essay.spreads[0]?.photos?.[0]);
+        return (
+          <button key={essay.id} type="button" className="original-card" onClick={() => onOpen(essay.id)}>
+            {cover && (
+              // 화보의 첫 사진. 칸에 맞춰 가운데를 보여 줄 뿐 사진 자체는 손대지 않는다.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cover.src} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />
+            )}
+            <span className="original-text">
+              <span className="region-name">{essay.title}</span>
+              <span className="region-title">{MAGAZINE_INTRO[essay.id] ?? ""}</span>
+              <span className="region-state">누구나 감상 가능.</span>
+            </span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
 
 type View =
   | { name: "home" }
@@ -37,7 +71,7 @@ type View =
   | { name: "region"; id: string }
   | { name: "place"; id: string; from?: View }
   | { name: "exhibition"; id: string }
-  | { name: "essay"; id: string };
+  | { name: "essay"; id: string; from?: View };
 
 function parseArg(arg: string | null): View {
   if (!arg) return { name: "home" };
@@ -297,7 +331,12 @@ export function SeoulloFlow() {
   if (view.name === "region") {
     return (
       <Cover title={`${BRAND.seoullo} 매거진`} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
-        <RegionView regionId={view.id} onOpenPlace={(id) => setView({ name: "place", id, from: view })} onParticipate={startRecord} />
+        <RegionView
+          regionId={view.id}
+          onOpenPlace={(id) => setView({ name: "place", id, from: view })}
+          onParticipate={startRecord}
+          related={<RegionEssays regionId={view.id} onOpen={(id) => setView({ name: "essay", id, from: view })} />}
+        />
       </Cover>
     );
   }
@@ -319,8 +358,13 @@ export function SeoulloFlow() {
   }
 
   if (view.name === "essay") {
+    const fromRegion = view.from?.name === "region" ? getRegion(view.from.id) : undefined;
     return (
-      <Cover title={`${BRAND.seoullo} 매거진`} onBack={home} backLabel={`${BRAND.seoullo} 처음으로`}>
+      <Cover
+        title={`${BRAND.seoullo} 매거진`}
+        onBack={view.from ? () => setView(view.from as View) : home}
+        backLabel={fromRegion ? `${fromRegion.name} 매거진으로` : `${BRAND.seoullo} 처음으로`}
+      >
         <EssayView essayId={view.id} />
       </Cover>
     );

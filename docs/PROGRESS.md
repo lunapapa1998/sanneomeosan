@@ -1,8 +1,8 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 18차 최종(`prompts/18g_final_wrapup_and_submission.md`)까지 로컬에서 마치고 커밋·GitHub 반영. 2차 프로젝트의 디자인 고도화(1순위 여행자·아이템·NPC, 2순위 남산타워와 야경, 3순위 네 공간), 침대 겹침 결함 수정, 최종 통합 검수, 제출자료(`docs/SUBMISSION.md`와 슬라이드)를 끝냈다. 타입·규칙 검사와 빌드 통과, 자동 점검 207건 중 200건 통과(실패 0, 서버 점검 7건은 시험용 Supabase 에서 따로 7건 통과), 서버 검증 87건 통과. 운영 배포는 하지 않았다(운영 주소는 9차). 실제 휴대전화 검수와 두 기기 검수는 하지 않았다. 운영의 익명 계정 7개는 그대로다.**
+**현재 상태: 18차 후속(`prompts/18h_followup_integration.md`)까지 로컬에서 마치고 커밋·GitHub 반영(운영 배포 없음, 운영은 9차). 더보기 "남산 너머"와 지역 캐러셀, 확정 프롤로그 3단계, 신발·반바지·명상 가시성, 밤주먹 말풍선·대사, 숲의 발견 제자리 열기, 케이블카 안내판·단추·타는 중 순간 담기, 나의 여행 사진첩(1인당 10장, 데이터베이스가 셈)과 우체통 앞에서만 넣는 엽서, 마감에서 C98(사진 에세이 '남산의 오늘'은 남산 지역 페이지에서) 복구. 타입·규칙 검사와 빌드 통과, 자동 점검 217건 중 208건 통과·1건 실패(이름이 바뀐 메뉴를 예전 이름으로 찾던 점검, 고친 뒤 그 1건 통과)·8건 건너뜀, 서버 점검 8건 통과, 서버 검증 사진첩 69건·공동 콘텐츠 88건 통과(모두 이 컴퓨터 안의 시험용 Supabase). 관리자 '새 엽서' 탭 캡처는 못 했다(스크립트는 고쳐 둠). 사진첩 SQL 은 이 컴퓨터 안의 시험용 Supabase 에서만 실행했다(운영 실행은 C95, 승인 전이라 운영에서는 사진첩이 쉰다). 실제 휴대전화 검수는 하지 않았다. 운영의 익명 계정 7개는 그대로다.**
 
-**다음 작업: 기획자가 C92(여행자의 볼 홍조·초록 운동화·눈 하이라이트)와 남은 C 항목을 정함 → 제출 슬라이드를 넘겨 보며 확인 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 18-12~18-18, 운영 서버가 아닌 시험용 서버로) → 익명 계정 A 4개의 최종 삭제 승인 여부 → 배포 승인 뒤 `bash scripts/deploy-committed.sh`.**
+**다음 작업: 기획자가 미확정 C93(엽서 전시 7일)·C100(프롤로그 뒤 순서)·C101(타는 곳 판)·C102(안내견 비율)·C104(밤주먹 새 대사)와 남은 C 항목을 정함 → 실제 휴대전화 검수(`docs/DEVICE_TEST.md` 18-19~18-25, 시험용 서버로) → 사진첩 SQL 운영 실행 승인(C95) → 배포 승인 뒤 `bash scripts/deploy-committed.sh`(SQL 을 먼저 실행해야 사진첩이 열린다).**
 
 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 저장소에는 같은 방향의 `prompts/18_seoullo_region_expansion.md`("18차 수정 확정본", 다른 계정이 20:36·20:51에 올림)도 있다. 그 문서가 "검수 후 확정"으로 남긴 것(지역 카드의 세부 문구와 준비 중 표시, 이야기를 본 여행자의 재진입, 구체적 배치·모델 변경)은 AI가 정한 B 항목으로 두고 기획자의 확인을 기다린다(C81~C87). 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
 
@@ -23,6 +23,7 @@
 | 순간 담기 결과(19) | 나의 여행 사진첩에 보관하기 · 공유하기 · 사진 저장(누를 때만) · 다시 담기. 가득 차면 기획자 문구와 그 자리의 삭제 | `components/Snapshot.tsx` |
 | 사진첩(20·21) | 서버의 본인 사진첩, 1인당 10장(데이터베이스가 셈, 동시 요청 포함), 자동 삭제 없음, 사진 삭제, 엽서 공개 취소 | `lib/album.ts`, `server/album.ts`, `app/api/travel/album/`, `features/album/AlbumScreen.tsx`, SQL `supabase/migrations/20261201090000_sanneomeosan_travel_album.sql`(운영 미실행) |
 | 우체통(22·23) | 우체통 앞에서만 사진 고르기 → 메시지·닉네임 → 미리보기 → 넣기(여행자가 엽서를 넣는 장면) → 공개 전시. 사전 승인 없음, 신고·운영자의 내림·작성자 공개 취소. 예전 실물 사진 올리기는 닫음(예전 게시물은 그대로) | `features/album/PostcardCompose.tsx`, `postbox.ts`, `features/shared/SharedScreen.tsx`, `props3d.tsx`, `cablecar/index.tsx`, `features/admin/AdminScreen.tsx`, `server/travel.ts` |
+| 남산의 오늘(마감, C98) | 지역 고르기의 매거진 항목을 빼며 사라진 사진 에세이의 들어가는 길을 남산 지역 페이지의 장소 차례 뒤에 되살림(예전 화보 카드와 같은 모양·문구, 돌아가면 남산 페이지로) | `features/seoullo/SeoulloFlow.tsx`, `features/regions/Magazine.tsx`, `tests/seoullo.spec.ts` |
 | 망원경(25) | 공식 누리집을 다시 살핌: 파노라마 사진·360도 보기 없음. 공식 전망대 페이지(360° 파노라마 절) 연결 유지 | `summit/Panorama.tsx`(주석) |
 | 서버 검증 | 사진첩 69건(새 `scripts/verify-album.mjs`), 기존 88건, 모두 이 컴퓨터 안의 시험용 Supabase | `scripts/verify-album.mjs`, `scripts/verify-server.mjs`, `tests/server-helpers.ts` |
 
