@@ -37,6 +37,14 @@ export function buildInstanced<T>(
 export const foliageFade = { value: 1 };
 
 /**
+ * 18차(최종): 여행자의 가슴 높이가 카메라에서 어디에 있는지(카메라 기준 좌표). FollowCamera 가 매 프레임 채운다.
+ * 잎은 카메라와 여행자 사이에 들어와 여행자를 가릴 때만 비쳐 보이게 한다. 예전에는 카메라에서 가까우면 방향과 상관없이
+ * 점무늬로 비쳐, 머리 위나 옆으로 드리운 수관이 하늘에 점무늬 유령처럼 보였다(새 나무의 수관이 넓어져 휴대전화에서 두드러짐).
+ * 아직 채워지지 않았으면(0) 예전처럼 거리만 본다.
+ */
+export const foliageTarget = { value: new THREE.Vector3() };
+
+/**
  * 길가에 선 판(안내판, 게시대)이 카메라 바로 앞을 가릴 때 비쳐 보이게 한다.
  * 3인칭 카메라는 사물을 피하지 않으므로, 맞은편의 판을 바라보면 등 뒤의 판이 화면을 덮는다. 그때만 사라지고 조금 떨어지면 그대로 보인다.
  * 사물을 처음 그리기 전에(useLayoutEffect) 한 번 부른다.
@@ -46,7 +54,8 @@ export function fadeNearCamera(root: THREE.Object3D, near = 2, far = 3.4): void 
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      enhanceFoliage(material, { fadeNear: near, fadeFar: far });
+      // 판은 예전처럼 카메라에서 가까우면 방향과 상관없이 비친다(바로 앞을 덮는 판).
+      enhanceFoliage(material, { fadeNear: near, fadeFar: far, between: false });
       material.needsUpdate = true;
     }
   });
@@ -68,6 +77,8 @@ export function enhanceFoliage(
     fade?: boolean;
     fadeNear?: number;
     fadeFar?: number;
+    /** 18차(최종): 카메라와 여행자 사이의 잎만 비치게 한다(기본). false 면 거리만 본다. */
+    between?: boolean;
     /**
      * 18차(디자인 고도화): 잎 덩어리 하나하나에 위아래 명암을 더한다. 아랫면은 그늘지고 윗면은 볕을 받아,
      * 각진 로우폴리를 그대로 두면서도 덩어리가 둥글고 풍성해 보인다. 모양의 높이(원래 좌표 y)가 from 이면 bottom 배, to 이면 top 배.
@@ -77,6 +88,7 @@ export function enhanceFoliage(
 ): void {
   const sway = options.sway ?? 0;
   const fade = options.fade ?? true;
+  const between = options.between ?? true;
   const near = (options.fadeNear ?? 2.2).toFixed(2);
   const far = (options.fadeFar ?? 5.6).toFixed(2);
   const s = sway.toFixed(4);
@@ -113,11 +125,25 @@ export function enhanceFoliage(
     }
     if (fade) {
       shader.uniforms.uFoliageFade = foliageFade;
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFoliageFade;").replace(
+      shader.uniforms.uFoliageTarget = foliageTarget;
+      // between: 카메라→여행자 선분에서 0.9~1.7m 안이고 여행자보다 앞에 있는 잎에만 예전의 거리 비침을 쓴다.
+      // 그 밖의 잎은 카메라에 아주 가까울 때(1.6~2.8m)만 비친다. 고정 구도(uFoliageFade≈0)에서는 둘 다 꺼진다.
+      const keep = between
+        ? `float tl = length(uFoliageTarget);
+    vec3 fp = -vViewPosition;
+    vec3 fd = uFoliageTarget / max(tl, 0.001);
+    float along = dot(fp, fd);
+    float off = length(fp - fd * clamp(along, 0.0, tl));
+    float onRay = tl < 0.001 ? 1.0 : (1.0 - smoothstep(tl - 0.6, tl + 0.2, along)) * (1.0 - smoothstep(0.9, 1.7, off));
+    float closeFade = smoothstep(1.6 * uFoliageFade, 2.8 * uFoliageFade + 0.001, camDist);
+    float nearFade = min(mix(1.0, smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, camDist), onRay), closeFade);`
+        : `float nearFade = smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, camDist);`;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFoliageFade;\nuniform vec3 uFoliageTarget;").replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
   {
-    float nearFade = smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, length(vViewPosition));
+    float camDist = length(vViewPosition);
+    ${keep}
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     if (nearFade < grain) discard;
   }`,
@@ -125,7 +151,7 @@ export function enhanceFoliage(
     }
   };
   // 옵션이 다른 재질끼리 셰이더가 섞이지 않게 구분한다.
-  material.customProgramCacheKey = () => `foliage:${s}:${fade ? `${near}-${far}` : "solid"}:${shadeKey}`;
+  material.customProgramCacheKey = () => `foliage:${s}:${fade ? `${near}-${far}${between ? "-between" : ""}` : "solid"}:${shadeKey}`;
 }
 
 /**

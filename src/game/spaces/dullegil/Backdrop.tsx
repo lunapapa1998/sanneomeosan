@@ -6,6 +6,7 @@ import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import { bakeFaceColors, buildInstanced } from "@/game/core/instancing";
 import { lerp, mulberry32, smoothstep } from "@/game/core/math";
+import { createFlockGeometry, makeFlock, updateFlock } from "./finds/flock";
 import { MIST_LEVEL } from "./world";
 
 /**
@@ -250,74 +251,31 @@ function Clouds() {
 
 const BIRD_COUNT = 6;
 
+/**
+ * 하늘을 도는 새들(18차 디자인 보완: 몸통·꼬리·두 마디 날개, 날갯짓과 활공, 기울여 돌기). 모양과 움직임은 finds/flock.ts.
+ * 도는 자리·높이·빠르기는 예전과 같다. 모든 새가 도형 하나(그리기 호출 하나)를 함께 쓴다.
+ */
 function Birds() {
-  const refs = useRef<(THREE.Group | null)[]>([]);
-  const wings = useRef<(THREE.Mesh | null)[]>([]);
-  const birds = useMemo(() => {
-    const rng = mulberry32(31);
-    return Array.from({ length: BIRD_COUNT }, () => ({
-      cx: lerp(-40, 40, rng()),
-      cz: lerp(-35, 35, rng()),
-      radius: lerp(22, 58, rng()),
-      height: lerp(16, 30, rng()),
-      speed: lerp(0.1, 0.19, rng()) * (rng() < 0.5 ? 1 : -1),
-      phase: rng() * Math.PI * 2,
-      flap: lerp(7, 10, rng()),
-    }));
-  }, []);
-  const wingGeo = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0.16, 0, 0, -0.16, 0.62, 0, -0.05], 3));
-    g.computeVertexNormals();
-    return g;
-  }, []);
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#59645E", side: THREE.DoubleSide, fog: false }), []);
+  const birds = useMemo(() => makeFlock(BIRD_COUNT), []);
+  const geometry = useMemo(() => createFlockGeometry(BIRD_COUNT), []);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }), []);
+  // 꼭짓점은 매 프레임 바뀐다. 도형은 메시의 ref 로 고친다(React 가 기억해 둔 값을 직접 고치지 않는다).
+  const mesh = useRef<THREE.Mesh>(null);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    for (let i = 0; i < BIRD_COUNT; i++) {
-      const b = birds[i];
-      const g = refs.current[i];
-      if (!g) continue;
-      const a = b.phase + t * b.speed;
-      g.position.set(b.cx + Math.sin(a) * b.radius, b.height + Math.sin(t * 0.4 + b.phase) * 1.6, b.cz + Math.cos(a) * b.radius);
-      g.rotation.y = a + (b.speed > 0 ? Math.PI / 2 : -Math.PI / 2);
-      const flap = Math.sin(t * b.flap + b.phase) * 0.7;
-      const left = wings.current[i * 2];
-      const right = wings.current[i * 2 + 1];
-      if (left) left.rotation.z = flap;
-      if (right) right.rotation.z = Math.PI - flap;
-    }
+    if (mesh.current) updateFlock(mesh.current.geometry, birds, clock.elapsedTime);
   });
 
-  return (
-    <group>
-      {birds.map((_, i) => (
-        <group
-          key={i}
-          ref={(g) => {
-            refs.current[i] = g;
-          }}
-          scale={1.5}
-        >
-          <mesh
-            geometry={wingGeo}
-            material={mat}
-            ref={(m) => {
-              wings.current[i * 2] = m;
-            }}
-          />
-          <mesh
-            geometry={wingGeo}
-            material={mat}
-            ref={(m) => {
-              wings.current[i * 2 + 1] = m;
-            }}
-          />
-        </group>
-      ))}
-    </group>
-  );
+  // 새들이 하늘 곳곳을 돌아 경계 상자가 매 프레임 바뀌므로, 화면 밖 판정으로 지우지 않는다.
+  return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} />;
 }
 
 export function Backdrop({ reducedMotion }: { reducedMotion: boolean }) {

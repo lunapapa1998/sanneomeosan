@@ -3,76 +3,58 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { buildInstanced, enhanceFoliage, fadeNearCamera } from "@/game/core/instancing";
-import { mulberry32 } from "@/game/core/math";
-import { useGame } from "@/game/core/store";
+import { faceted } from "@/game/core/shapes";
 import { WatchPost } from "@/features/shared/props3d";
 import { sharedContentOn } from "@/lib/travel";
-import { BENCH_SEAT, DECK_SEAT, type DullegilWorld, type Pose } from "./world";
+import { fencePostGeometry, fenceRailGeometry, lampGeometry } from "./models/fence";
+import { benchGeometry, deckGeometry, SIGN_BOARD, signFrameGeometry } from "./models/furniture";
+import { CairnStones } from "./finds/CairnStones";
+import { type DullegilWorld, type Pose } from "./world";
 
-const WOOD = "#BC9469";
-const WOOD_DARK = "#7C5E45";
-const WOOD_PALE = "#D3B48A";
-
-function Wood({ color = WOOD }: { color?: string }) {
-  return <meshLambertMaterial color={color} flatShading />;
+/**
+ * 18차 디자인 보완(실제 조형 개선): 벤치·평상·안내판의 뼈대·울타리·가로등의 모양은 models/ 가 빚는다.
+ * 자리와 앉는 높이(BENCH_SEAT, DECK_SEAT), 안내판의 그림과 그 자리는 그대로다.
+ * 같은 시설물은 도형 하나(색을 꼭짓점에 굽는다)로 이어 붙여, 벤치 넷이 그리기 호출 하나다.
+ */
+function useFurniture() {
+  const built = useMemo(() => {
+    const material = faceted("#ffffff");
+    return { material, bench: benchGeometry(), deck: deckGeometry(), sign: signFrameGeometry() };
+  }, []);
+  useEffect(
+    () => () => {
+      built.material.dispose();
+      built.bench.dispose();
+      built.deck.dispose();
+      built.sign.dispose();
+    },
+    [built],
+  );
+  return built;
 }
 
-function Bench({ pose }: { pose: Pose }) {
-  return (
-    <group position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
-      <mesh position={[0, BENCH_SEAT - 0.035, 0.02]} castShadow receiveShadow>
-        <boxGeometry args={[1.7, 0.07, 0.5]} />
-        <Wood />
-      </mesh>
-      <mesh position={[0, 0.84, -0.25]} rotation={[-0.14, 0, 0]} castShadow>
-        <boxGeometry args={[1.7, 0.4, 0.06]} />
-        <Wood color={WOOD_PALE} />
-      </mesh>
-      {[-0.72, 0.72].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 0.21, 0.02]} castShadow>
-            <boxGeometry args={[0.08, 0.42, 0.44]} />
-            <Wood color={WOOD_DARK} />
-          </mesh>
-          <mesh position={[x, 0.52, -0.25]} rotation={[-0.14, 0, 0]} castShadow>
-            <boxGeometry args={[0.07, 1.04, 0.07]} />
-            <Wood color={WOOD_DARK} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+/** 숲길의 벤치 넷을 한 번에 그린다(같은 모양, 자리와 방향만 다르다). */
+function Benches({ poses, geometry, material }: { poses: Pose[]; geometry: THREE.BufferGeometry; material: THREE.Material }) {
+  const mesh = useMemo(
+    () =>
+      buildInstanced(
+        geometry,
+        material,
+        poses,
+        (b, _i, d) => {
+          d.position.set(b.x, b.y, b.z);
+          d.rotation.set(0, b.heading, 0);
+        },
+        { castShadow: true, receiveShadow: true },
+      ),
+    [poses, geometry, material],
   );
+  useEffect(() => () => mesh.dispose(), [mesh]);
+  return <primitive object={mesh} />;
 }
 
-function Deck({ pose }: { pose: Pose }) {
-  const planks = [-1.02, -0.68, -0.34, 0, 0.34, 0.68, 1.02];
-  return (
-    <group position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
-      {planks.map((x, i) => (
-        <mesh key={x} position={[x, DECK_SEAT - 0.03, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.31, 0.06, 2.4]} />
-          <Wood color={i % 2 ? WOOD : WOOD_PALE} />
-        </mesh>
-      ))}
-      {[-1.08, 1.08].map((z) => (
-        <mesh key={z} position={[0, DECK_SEAT - 0.12, z]} castShadow>
-          <boxGeometry args={[2.36, 0.12, 0.1]} />
-          <Wood color={WOOD_DARK} />
-        </mesh>
-      ))}
-      {[
-        [-1.05, -1.05],
-        [1.05, -1.05],
-        [-1.05, 1.05],
-        [1.05, 1.05],
-      ].map(([x, z]) => (
-        <mesh key={`${x}:${z}`} position={[x, (DECK_SEAT - 0.06) / 2, z]} castShadow>
-          <boxGeometry args={[0.13, DECK_SEAT - 0.06, 0.13]} />
-          <Wood color={WOOD_DARK} />
-        </mesh>
-      ))}
-    </group>
-  );
+function Deck({ pose, geometry, material }: { pose: Pose; geometry: THREE.BufferGeometry; material: THREE.Material }) {
+  return <mesh geometry={geometry} material={material} position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]} castShadow receiveShadow />;
 }
 
 const SIGN_SCALE = 2;
@@ -157,97 +139,49 @@ function useSignTexture(): THREE.CanvasTexture | null {
   return texture;
 }
 
-function SignBoard({ pose }: { pose: Pose }) {
+function SignBoard({ pose, geometry }: { pose: Pose; geometry: THREE.BufferGeometry }) {
   const texture = useSignTexture();
   const group = useRef<THREE.Group>(null);
+  // 뼈대는 따로 재질을 쓴다: 아래에서 비침 처리를 이 재질에 붙이므로, 벤치·평상과 나눠 쓰면 그것들까지 비쳐 버린다.
+  const frameMaterial = useMemo(() => faceted("#ffffff"), []);
+  useEffect(() => () => frameMaterial.dispose(), [frameMaterial]);
   // 맞은편의 관찰소를 바라볼 때 카메라가 이 안내판 바로 뒤에 온다. 그때 화면을 덮지 않게 한다.
   useLayoutEffect(() => {
     if (group.current) fadeNearCamera(group.current);
   }, []);
+  const face = SIGN_BOARD.face;
   return (
     <group ref={group} position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
-      {[-0.86, 0.86].map((x) => (
-        <mesh key={x} position={[x, 1.05, 0]} castShadow>
-          <boxGeometry args={[0.12, 2.1, 0.12]} />
-          <Wood color={WOOD_DARK} />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.36, 0]} castShadow>
-        <boxGeometry args={[1.62, 1.04, 0.07]} />
-        <meshLambertMaterial color="#E9E0C6" flatShading />
-      </mesh>
-      <mesh position={[0, 1.36, 0.04]}>
-        <planeGeometry args={[1.52, 0.95]} />
+      {/* 기둥·판·액자 테·지붕(models/furniture). 그림 판의 자리와 크기는 예전과 같다. */}
+      <mesh geometry={geometry} material={frameMaterial} castShadow />
+      <mesh position={[0, SIGN_BOARD.y, face.z]}>
+        <planeGeometry args={[face.width, face.height]} />
         <meshLambertMaterial map={texture} color={texture ? "#ffffff" : "#F2ECD6"} />
       </mesh>
-      {[0.5, -0.5].map((tilt) => (
-        <mesh key={tilt} position={[0, 2.13, tilt > 0 ? 0.15 : -0.15]} rotation={[tilt, 0, 0]} castShadow>
-          <boxGeometry args={[2.1, 0.06, 0.4]} />
-          <Wood color={WOOD_DARK} />
-        </mesh>
-      ))}
     </group>
   );
 }
 
-const BASE_STONES = 4;
-
-/** 방문자가 올린 돌의 수만큼 자라는 돌탑. 수는 기기에 저장된다. */
+/**
+ * 방문자가 올린 돌의 수만큼 자라는 돌탑. 수는 기기에 저장된다.
+ * 18차: 돌의 모양(밑돌·조약돌·이끼)과 새 돌이 내려앉는 움직임은 finds/CairnStones.tsx 에 있다(작은 발견과 함께 다듬었다).
+ */
 function Cairn({ pose }: { pose: Pose }) {
-  const added = useGame((s) => s.profile.cairnStones);
-  const stones = useMemo(() => {
-    const rng = mulberry32(77);
-    const out: { y: number; r: number; x: number; z: number; spin: number; shade: number }[] = [];
-    let y = 0;
-    const total = BASE_STONES + added;
-    for (let i = 0; i < total; i++) {
-      const base = i < BASE_STONES;
-      const r = base ? 0.36 - i * 0.045 : Math.max(0.085, 0.19 - (i - BASE_STONES) * 0.012);
-      const h = r * 0.56;
-      out.push({
-        y: y + h * 0.5,
-        r,
-        x: (rng() - 0.5) * r * 0.3,
-        z: (rng() - 0.5) * r * 0.3,
-        spin: rng() * 6.28,
-        shade: rng(),
-      });
-      y += h * 0.92;
-    }
-    return out;
-  }, [added]);
-
-  return (
-    <group position={[pose.x, pose.y - 0.04, pose.z]} scale={1.5}>
-      {stones.map((s, i) => (
-        <mesh key={i} position={[s.x, s.y, s.z]} rotation={[0, s.spin, 0]} scale={[s.r, s.r * 0.56, s.r * 0.88]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshLambertMaterial color={i >= BASE_STONES ? "#C3C1B2" : s.shade > 0.5 ? "#A5A69A" : "#93968D"} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
+  return <CairnStones pose={pose} />;
 }
 
 function FenceAndLamps({ world }: { world: DullegilWorld }) {
   const meshes = useMemo(() => {
-    const postGeo = new THREE.BoxGeometry(0.13, 1.02, 0.13);
-    postGeo.translate(0, 0.46, 0);
-    const railGeo = new THREE.BoxGeometry(0.06, 0.09, 1);
-    const postMat = new THREE.MeshLambertMaterial({ flatShading: true });
-    const railMat = new THREE.MeshLambertMaterial({ flatShading: true });
-    const POST = new THREE.Color("#9C7B58");
+    // 18차 디자인 보완: 받침돌을 딛은 통나무 기둥(띠와 깎은 마구리), 통나무 가로대, 팔각 받침과 등롱이 있는 가로등(models/fence).
+    const postGeo = fencePostGeometry();
+    const railGeo = fenceRailGeometry();
+    const postMat = faceted("#ffffff");
+    const railMat = faceted("#ffffff");
     const RAIL = new THREE.Color("#B8956C");
 
-    const poleGeo = new THREE.CylinderGeometry(0.045, 0.07, 2.9, 6, 1);
-    poleGeo.translate(0, 1.45, 0);
-    const headGeo = new THREE.BoxGeometry(0.3, 0.36, 0.3);
-    headGeo.translate(0, 3.06, 0);
-    const capGeo = new THREE.ConeGeometry(0.3, 0.22, 4, 1);
-    capGeo.rotateY(Math.PI / 4);
-    capGeo.translate(0, 3.35, 0);
-    const poleMat = new THREE.MeshLambertMaterial({ flatShading: true, color: "#56635A" });
-    const headMat = new THREE.MeshLambertMaterial({ flatShading: true, color: "#F6EFD6", emissive: "#F3E4B0", emissiveIntensity: 0.25 });
+    const lamp = lampGeometry();
+    const poleMat = faceted("#ffffff");
+    const headMat = faceted("#F6EFD6", { emissive: "#F3E4B0", emissiveIntensity: 0.3 });
 
     // 가로등은 길 바로 옆에 서 있어서, 카메라 앞을 가릴 때는 비쳐 보이게 한다.
     enhanceFoliage(poleMat, { fadeNear: 3, fadeFar: 5 });
@@ -257,16 +191,18 @@ function FenceAndLamps({ world }: { world: DullegilWorld }) {
       d.position.set(l.x, l.y - 0.05, l.z);
       d.rotation.set(0, l.heading, 0);
     };
+    // 기둥과 가로대마다 나무의 밝기를 조금씩 달리한다(같은 통나무를 복사한 것처럼 보이지 않게).
+    const shade = (i: number, spread: number) => 1 + (((i * 0.618) % 1) - 0.5) * spread;
 
     return [
       buildInstanced(
         postGeo,
         postMat,
         world.fencePosts,
-        (p, _i, d, c) => {
+        (p, i, d, c) => {
           d.position.set(p.x, p.y - 0.06, p.z);
-          d.rotation.set(0, p.heading, 0);
-          c.copy(POST);
+          d.rotation.set(0, p.heading + i * 1.3, 0);
+          c.setScalar(shade(i, 0.16));
         },
         { castShadow: true },
       ),
@@ -274,18 +210,17 @@ function FenceAndLamps({ world }: { world: DullegilWorld }) {
         railGeo,
         railMat,
         world.fenceRails,
-        (r, _i, d, c) => {
+        (r, i, d, c) => {
           d.position.set(r.x, r.y, r.z);
           d.rotation.order = "YXZ";
           d.rotation.set(r.pitch, r.yaw, 0);
           d.scale.set(1, 1, r.length);
-          c.copy(RAIL);
+          c.copy(RAIL).multiplyScalar(shade(i + 3, 0.14));
         },
         { castShadow: true },
       ),
-      buildInstanced(poleGeo, poleMat, world.lamps, lampPlace, { castShadow: true }),
-      buildInstanced(headGeo, headMat, world.lamps, lampPlace),
-      buildInstanced(capGeo, poleMat, world.lamps, lampPlace, { castShadow: true }),
+      buildInstanced(lamp.frame, poleMat, world.lamps, lampPlace, { castShadow: true }),
+      buildInstanced(lamp.glass, headMat, world.lamps, lampPlace),
     ];
   }, [world]);
 
@@ -293,6 +228,7 @@ function FenceAndLamps({ world }: { world: DullegilWorld }) {
     return () => {
       for (const m of meshes) {
         m.geometry.dispose();
+        (m.material as THREE.Material).dispose();
         m.dispose();
       }
     };
@@ -308,13 +244,12 @@ function FenceAndLamps({ world }: { world: DullegilWorld }) {
 }
 
 export function Props({ world }: { world: DullegilWorld }) {
+  const furniture = useFurniture();
   return (
     <group>
-      {world.benches.map((b, i) => (
-        <Bench key={i} pose={b} />
-      ))}
-      <Deck pose={world.deck} />
-      <SignBoard pose={world.sign} />
+      <Benches poses={world.benches} geometry={furniture.bench} material={furniture.material} />
+      <Deck pose={world.deck} geometry={furniture.deck} material={furniture.material} />
+      <SignBoard pose={world.sign} geometry={furniture.sign} />
       {sharedContentOn() && <WatchPost x={world.watch.x} y={world.watch.y} z={world.watch.z} heading={world.watch.heading} />}
       <Cairn pose={world.cairn} />
       <FenceAndLamps world={world} />

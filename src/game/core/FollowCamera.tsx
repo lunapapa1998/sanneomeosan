@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { input } from "./input";
-import { foliageFade } from "./instancing";
+import { foliageFade, foliageTarget } from "./instancing";
 import { clamp, damp, lerp, wrapAngle } from "./math";
 import { live, useGame } from "./store";
 import type { SpaceRuntime } from "./types";
@@ -23,6 +23,7 @@ const shotLook = new THREE.Vector3();
 const dir = new THREE.Vector3();
 const right = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const viewInverse = new THREE.Matrix4();
 
 /**
  * 점검용: 주소에 ?peek=오른쪽,위,앞 을 붙이면 활동 중 카메라를 그 자리로 옮겨 캐릭터의 자세를 바깥에서 본다.
@@ -205,6 +206,9 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     camera.position.copy(followPos);
     camera.lookAt(followLook);
     live.cameraYaw = c.yaw;
+    // 18차(최종): 여행자의 가슴 높이를 카메라 기준 좌표로 알려 준다. 잎은 카메라와 여행자 사이에 들 때만 비친다.
+    camera.updateMatrixWorld();
+    foliageTarget.value.set(live.playerX, live.playerY + 0.9, live.playerZ).applyMatrix4(viewInverse.copy(camera.matrixWorld).invert());
 
     // 세로 화면에서도 좌우가 너무 좁아지지 않게 시야각을 넓힌다.
     let fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(MIN_HORIZONTAL_FOV / 2) / aspect)), 52, 82);

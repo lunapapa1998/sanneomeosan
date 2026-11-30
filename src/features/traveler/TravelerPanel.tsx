@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { CanvasTexture, SRGBColorSpace } from "three";
 import type * as THREE from "three";
 import { Avatar, type AvatarMotion } from "@/game/core/Avatar";
 import { useGame } from "@/game/core/store";
@@ -11,23 +12,67 @@ import { useJournal } from "@/lib/journal";
 import { NicknameField } from "@/components/NicknameField";
 import { DEFAULT_HEART, HATS, OUTFITS, isHatOpen, isOutfitOpen, regionIdsOf, resolveLook, type Look } from "@/lib/traveler";
 
+/** 미리보기에서 여행자가 서는 높이(발바닥). */
+const FIGURE_Y = -1.07;
+/** 여행자의 키(발끝~정수리)와 머리 장식이 그 위로 더하는 높이. 구도를 장식에 맞추는 데만 쓴다. */
+const FIGURE_HEIGHT = 1.8;
+const HAT_RISE: Record<string, number> = { tower: 0.64, donkatsu: 0.24, baguette: 0.14 };
+
+/**
+ * 18차: 미리보기의 바닥. 가장자리로 갈수록 배경색에 녹아드는 둥근 무대(딱딱한 원판 대신). 그림자를 받는다.
+ * 기기 안에서 작은 그림 한 장을 그릴 뿐이다.
+ */
+function useStageFloor(): THREE.CanvasTexture | null {
+  const map = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 63);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.62, "rgba(255,255,255,0.9)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => map?.dispose(), [map]);
+  return map;
+}
+
 /** 미리보기 속의 여행자. 돌려 보는 각도만 바깥에서 받는다. */
 function Figure({ look, turn, walking, name }: { look: Look; turn: number; walking: boolean; name: string }) {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0 });
-  useFrame((_, dt) => {
+  const floor = useStageFloor();
+  const top = FIGURE_HEIGHT + (look.hat ? (HAT_RISE[look.hat] ?? 0) : 0);
+  useFrame((state, dt) => {
     const m = motion.current;
     m.moving += ((walking ? 1 : 0) - m.moving) * Math.min(1, dt * 6);
     m.phase += dt * 7 * m.moving;
     if (group.current) group.current.rotation.y += (turn - group.current.rotation.y) * Math.min(1, dt * 8);
+    // 18차 구도: 발끝부터 장식 꼭대기까지가 상자 높이의 약 80%를 채우도록 카메라를 당기고 물린다.
+    // 가로가 좁은 상자(휴대전화)에서는 어깨와 팔이 잘리지 않게 폭도 맞춘다. 가장 높은 장식(남산타워)도 위쪽에 닿지 않는다.
+    const camera = state.camera as THREE.PerspectiveCamera;
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    const distance = Math.max((top + 0.62) / (2 * tan), 1.75 / (2 * tan * camera.aspect));
+    const centerY = FIGURE_Y + top / 2 - 0.04;
+    const k = Math.min(1, dt * 5);
+    camera.position.x += (0 - camera.position.x) * k;
+    camera.position.y += (centerY + 0.28 - camera.position.y) * k;
+    camera.position.z += (distance - camera.position.z) * k;
+    camera.lookAt(0, centerY, 0);
   });
-  // 가장 키가 큰 장식(남산타워)의 끝이 상자 위쪽에 닿지 않도록 조금 낮춰 세운다.
   return (
-    <group ref={group} position={[0, -1.07, 0]}>
+    <group ref={group} position={[0, FIGURE_Y, 0]}>
       <Avatar outfit={look.outfit} eyes={look.eyes} hat={look.hat} heart={look.heart} word={look.word} name={name} motion={motion} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
-        <circleGeometry args={[0.95, 40]} />
-        <meshLambertMaterial color="#E7E0D0" />
+        <circleGeometry args={[1.05, 48]} />
+        <meshLambertMaterial color="#E2DAC8" map={floor} transparent depthWrite={false} />
       </mesh>
     </group>
   );
@@ -141,8 +186,11 @@ export function TravelerPanel() {
       <div className="traveler-stage">
         <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠 앞에 I 하트 ${look.word}, 뒤에 ${profile.nickname.trim() || "이름 없음"}`}>
           <color attach="background" args={["#EFE9DC"]} />
-          <hemisphereLight args={["#FFFFFF", "#D9D2C2", 1.25]} />
-          <directionalLight position={[2.5, 4.5, 3.5]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
+          {/* 18차 조명: 따뜻한 주광(그림자), 왼쪽의 옅은 보조광, 뒤에서 머리와 어깨의 윤곽을 살리는 역광. */}
+          <hemisphereLight args={["#FFFFFF", "#D9D2C2", 1.15]} />
+          <directionalLight position={[2.5, 4.5, 3.5]} intensity={1.45} color="#FFF6E8" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+          <directionalLight position={[-3, 1.6, 2.2]} intensity={0.32} color="#E8F0FF" />
+          <directionalLight position={[-1.8, 3.2, -3.4]} intensity={0.75} color="#FFFFFF" />
           <Figure look={look} turn={turn} walking={walking} name={profile.nickname} />
         </Canvas>
       </div>
