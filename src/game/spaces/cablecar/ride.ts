@@ -62,6 +62,12 @@ const VIEWS: Record<RideView, ViewSpec> = {
   inside: { offset: [0, 1.66, 0.35], look: [-1.6, 1.5, 8.6], fov: 66 },
 };
 
+/**
+ * 18차 후속: 타는 중 "여행자와 함께" 찍는 구도. 객차(폭 2.4m, 길이 3.4m) 안 앞쪽 모서리, 눈높이보다 조금 높은 곳에서
+ * 가운데에 선 여행자를 바라본다. 여행자는 가는 쪽을 보고 서 있으므로 얼굴이 보이고, 뒤로 창과 지나온 비탈이 담긴다.
+ */
+const SELFIE: ViewSpec = { offset: [0.88, 1.86, 1.48], look: [0, 0.9, -0.25], fov: 76 };
+
 /** 세로 화면은 좌우가 좁다. 객차가 화면 밖으로 밀려나지 않게 바깥 구도를 가운데 쪽으로 당긴다. */
 const OUTSIDE_PORTRAIT: ViewSpec = { offset: [1.9, 3.3, -9.8], look: [-0.7, 1.9, 3], fov: 54 };
 
@@ -143,6 +149,9 @@ export function stepRide(rig: RideRig, parts: RideParts, rawDt: number, time: nu
     }
   } else if (phase === "arrived") {
     r.timer += dt;
+    // 18차 후속(지시 16): 순간 담기를 하는 동안에는 도착해도 저절로 내리지 않는다(예전에는 7초 뒤 촬영 중에도 내려졌다).
+    // 창을 닫은 뒤 2초쯤 여유를 두고 평소대로 내린다.
+    if (live.snapOpen) r.timer = Math.min(r.timer, AUTO_EXIT - 2);
     if (!riding) {
       phase = "docked";
       r.progress = 0;
@@ -185,7 +194,10 @@ export function stepRide(rig: RideRig, parts: RideParts, rawDt: number, time: nu
   }
 
   // ---------- 카메라 구도 ----------
-  const view = st.view === "outside" && portrait ? OUTSIDE_PORTRAIT : VIEWS[st.view];
+  // 18차 후속(지시 16): 타는 동안 "여행자와 함께" 담으면 객차 안 앞쪽 모서리에서 여행자를 바라보는 구도로 바꾼다.
+  // 예전에는 안에서 보기(1인칭)에서 여행자를 숨긴 채 찍혀 빈 객차만 나왔다. 여행자 뒤로 객차의 창과 지나온 남산이 담긴다.
+  const selfie = riding && live.snapPortrait;
+  const view = selfie ? SELFIE : st.view === "outside" && portrait ? OUTSIDE_PORTRAIT : VIEWS[st.view];
   const side = goingUp ? -1 : 1;
   // 타고 있지 않을 때는 바로 맞춰 두고, 타는 중에 시점을 바꾸면 부드럽게 옮긴다.
   const k = riding ? damp(3.2, dt) : 1;
@@ -198,7 +210,7 @@ export function stepRide(rig: RideRig, parts: RideParts, rawDt: number, time: nu
   s.look[2] = lerp(s.look[2], view.look[2], k);
   s.fov = lerp(s.fov, view.fov, k);
   // 안에서 볼 때는 캐릭터를 숨긴다. 카메라가 객차 안으로 거의 들어온 뒤에 숨겨야 밖에서 사라지는 모습이 보이지 않는다.
-  const firstPerson = st.view === "inside" && Math.abs(s.offset[2] - VIEWS.inside.offset[2]) < 0.9;
+  const firstPerson = !selfie && st.view === "inside" && Math.abs(s.offset[2] - VIEWS.inside.offset[2]) < 0.9;
   rig.boardLower.pose = firstPerson ? "hidden" : "stand";
   rig.boardUpper.pose = firstPerson ? "hidden" : "stand";
 

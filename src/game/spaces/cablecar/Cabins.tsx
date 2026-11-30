@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CabinFrame } from "@/features/shared/props3d";
+import { live } from "@/game/core/store";
 import { sharedContentOn } from "@/lib/travel";
 import { useSeasonPaint } from "./build";
 import { buildCabin, HINGE_X, HINGE_Z, type CabinAssets } from "./cabinModel";
@@ -98,6 +99,8 @@ export function Cabins({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "KeyE" || e.repeat || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // 18차 후속(지시 16): 순간 담기를 하는 동안에는 E 키로 내리지 않는다(촬영 중에 객차에서 내려지지 않게).
+      if (live.snapOpen) return;
       useCablecar.getState().requestExit();
     };
     window.addEventListener("keydown", onKeyDown);

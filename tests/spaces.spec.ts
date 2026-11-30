@@ -83,12 +83,12 @@ test("3D 없이 글로 둘러보기에서도 명상 타이머를 쓸 수 있다 
   await expect(page.getByRole("button", { name: "명상 마치기" })).toBeVisible();
 });
 
-test("서울로 진입(18차): 지역 카드가 먼저, 잠긴 동네를 처음 열면 암전·제한된 시야·독백 두 줄 뒤 검은 바탕의 이야기와 초대로 이어진다 @all", async ({ page }) => {
+test("서울로 진입(18차 후속): 지역 카드가 먼저, 잠긴 동네를 처음 열면 세 단계 프롤로그 뒤 검은 바탕의 이야기 아홉 장면과 초대로 이어진다 @all", async ({ page }) => {
   await page.goto("/?open=seoullo");
-  // 1~2. 동네 카드가 먼저다. 처음 온 여행자에게는 참여 방법과 숨은 이야기의 이름을 미리 보이지 않는다.
+  // 1~2. 동네 카드가 먼저다. 처음 온 여행자에게는 참여 방법과 다시 보기를 미리 보이지 않는다.
   await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "서울로는 이렇게 여행해요." })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "남산탈출기 다시 보기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "남산 이야기 다시 보기" })).toHaveCount(0);
   // 확장 예정 지역은 준비 중으로만 보이고 누를 수 없다.
   const soon = page.locator(".region-ticket.is-soon");
   await expect(soon).toHaveCount(2);
@@ -106,26 +106,44 @@ test("서울로 진입(18차): 지역 카드가 먼저, 잠긴 동네를 처음 
   await expect(page.getByRole("heading", { name: "후암동" })).toHaveCount(0);
   // 고른 동네는 기기에 기억한다.
   expect((await readStore<{ destination: string | null }>(page, KEYS.journal))?.destination).toBe("huam");
-  // 사진 한 장 위에 작은 원만 뚫린 검은 막.
-  const photo = prologue.locator(".prologue-vision img");
+  // ① 블랙아웃: 완전한 검은 화면에 기획자 원고의 헤드라인 두 줄(서울알림체)과 작은 설명. 사진과 버튼은 아직 없다.
+  await expect(prologue).toHaveAttribute("aria-label", "남산 이야기");
+  await expect(prologue.getByRole("heading", { name: "어? 화면이 왜 까매졌지? 앞이 잘 보이지 않아!" })).toBeVisible();
+  await expect(prologue.getByText("이 어둠은 익숙한 풍경 너머의 이야기를 만나기 위한 장치입니다.")).toBeVisible();
+  expect(await prologue.locator(".prologue-headline").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("round");
+  await expect(prologue.locator("img")).toHaveCount(0);
+  // 예전 프롤로그(작은 원형 시야와 독백 두 줄)는 쓰지 않는다.
+  await expect(prologue.getByText("아무것도 보이지 않아.")).toHaveCount(0);
+  await expect(prologue.locator(".prologue-vision, .prologue-mask")).toHaveCount(0);
+
+  // ② 시선 전환(2초 뒤 저절로): 얇은 고딕 본문과 기획자의 사진 한 장이 떠오른다. 행동 버튼은 아직 살아 있지 않다.
+  await expect(prologue.getByText("우리는 남산을 얼마나 잘 알고 있을까요?")).toBeVisible({ timeout: 4000 });
+  await expect(prologue.getByText("시각장애인에게 마음 놓고 걸을 수 있는 몇 안 되는 ‘배려의 길’이 있는 장소이기도 합니다.")).toBeVisible();
+  await expect(prologue.getByText("누군가가 일상 골목에서 마주하는 보이지 않는 제약처럼 다음 길도 아직 어둠 속에 가려져 있어요.")).toBeVisible();
+  const body = await prologue.locator(".prologue-body p").first().evaluate((el) => ({ family: getComputedStyle(el).fontFamily, weight: getComputedStyle(el).fontWeight }));
+  expect(body.family).not.toContain("round");
+  expect(Number(body.weight)).toBeLessThanOrEqual(300);
+  const photo = prologue.locator(".prologue-archive img");
   await expect(photo).toHaveAttribute("src", "/photos/originals/alley-tower.webp");
   await expect(photo).toHaveJSProperty("complete", true);
   expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(prologue.locator(".prologue-mask")).toHaveCount(1);
   await expect(prologue.locator("img")).toHaveCount(1);
-  // 독백은 한 줄씩.
-  await expect(prologue.getByText("아무것도 보이지 않아.")).toBeVisible({ timeout: 5000 });
-  await expect(prologue.getByText("왜 보이지 않지?")).toHaveCount(0);
-  // 원은 천천히 움직인다(같은 자리에 멈춰 있지 않다).
-  const at = () => prologue.locator(".prologue-vision").evaluate((el) => getComputedStyle(el).getPropertyValue("--vx"));
-  const first = await at();
-  await page.waitForTimeout(600);
-  expect(await at()).not.toBe(first);
-  await expect(prologue.getByText("왜 보이지 않지?")).toBeVisible({ timeout: 6000 });
+  const start = prologue.getByRole("button", { name: "보행장애물 기록하고 다른 동네로 떠나기" });
+  await expect(start).toBeHidden();
 
-  // 6. 시야가 사라지고 검은 바탕에 흰 글씨의 이야기. 첫 문장은 홀로 선다(약 12초 안에).
-  const story = page.getByRole("main", { name: "남산탈출기" });
-  await expect(story.getByText("당신은 남산을 얼마나 알고 계신가요?")).toBeVisible({ timeout: 9000 });
+  // ③ 참여 연결(6초 무렵): 길 위의 핀과 기록 카드가 밝혀지고, 안내 카피와 두 행동이 살아난다.
+  await expect(start).toBeVisible({ timeout: 6000 });
+  await expect(prologue.getByText("보이지 않던 길의 턱과 장애물을 함께 살피고 기록해 주세요.")).toBeVisible();
+  await expect(prologue.getByText("여러분의 시선이 발끝에 닿으면, 남산 너머 새로운 동네로 가는 길이 환하게 열립니다.")).toBeVisible();
+  await expect(prologue.getByRole("button", { name: "잠시 남산둘레길로 돌아가기" })).toBeVisible();
+  await expect(prologue.locator(".trail-pin")).toHaveCount(3);
+  await expect(prologue.locator(".trail-card")).toHaveCount(2);
+  await expect(start).toBeFocused();
+  await start.click();
+
+  // 6. 메인 버튼은 기존 이야기로 잇는다. 검은 바탕에 흰 글씨, 첫 문장은 홀로 선다.
+  const story = page.getByRole("main", { name: "남산 이야기" });
+  await expect(story.getByText("당신은 남산을 얼마나 알고 계신가요?")).toBeVisible();
   await expect(story).toHaveClass(/is-night/);
   await expect(story).toHaveClass(/is-solo/);
   await expect(story.locator("img")).toHaveCount(0);
@@ -152,8 +170,10 @@ test("서울로 진입(18차): 지역 카드가 먼저, 잠긴 동네를 처음 
   await expect(story.getByRole("heading", { name: "그런데 왜, 걷기 위해 산을 찾아야 할까요?" })).toBeVisible();
   await next.click();
   await expect(story.getByText("모든 길이 산입니다.")).toBeVisible();
-  await expect(story.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toBeVisible();
   await expect(story.getByText(/누군가의 시야를 재현한 것이 아닙니다/)).toBeVisible();
+  // 18차 후속(18h 5): 반전의 한 문장과 예전 이름은 완전히 지웠다.
+  await expect(story.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toHaveCount(0);
+  await expect(story).not.toContainText("남산탈출기");
   await next.click();
   await expect(story.getByText("누군가에게 남산은 평범한 일상을 누릴 수 있는 소중한 장소입니다.")).toBeVisible();
   await next.click();
@@ -174,22 +194,36 @@ test("이미 이야기를 본 여행자는 잠긴 동네를 눌러도 프롤로�
   await seed(page, KEYS.journal, { schema: 2, escapeSeen: true });
   await page.goto("/?open=seoullo");
   await expect(page.getByRole("heading", { name: "서울로는 이렇게 여행해요." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "남산탈출기 다시 보기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "남산 이야기 다시 보기" })).toBeVisible();
   await regionCard(page, "후암동").click();
   await expect(page.getByRole("heading", { name: "후암동" })).toBeVisible();
   await expect(page.getByText("후암동의 이야기를 만나는 미션")).toBeVisible();
   await expect(page.locator(".prologue, .prologue-dim")).toHaveCount(0);
-  // 다시 보기는 언제든 처음(암전)부터 볼 수 있다.
+  // 다시 보기는 언제든 처음(프롤로그의 블랙아웃)부터 볼 수 있다. 예전 이름(남산탈출기)은 쓰지 않는다.
   await page.getByRole("button", { name: "서울로 처음으로" }).first().click();
-  await page.getByRole("button", { name: "남산탈출기 다시 보기" }).click();
+  await expect(page.getByRole("button", { name: /남산탈출기/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "남산 이야기 다시 보기" }).click();
   await expect(page.locator("main.prologue")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "어? 화면이 왜 까매졌지? 앞이 잘 보이지 않아!" })).toBeVisible();
 });
 
-test("남산탈출기: 장면 건너뛰기, 이야기 건너뛰기, 글로 한 번에 읽기 @all", async ({ page }) => {
+test("남산 이야기: 프롤로그는 누르거나 Enter 로 바로 넘기고, 이야기는 건너뛰거나 글로 한 번에 읽는다 @all", async ({ page }) => {
   await page.goto("/?open=escape");
-  // 제한된 시야 장면은 바로 건너뛸 수 있다(처음부터 건너뛰기에 초점이 있다).
-  await expect(page.getByRole("button", { name: "건너뛰기" })).toBeFocused();
-  await page.getByRole("button", { name: "건너뛰기" }).click();
+  const prologue = page.locator("main.prologue");
+  await expect(prologue.getByRole("heading", { name: "어? 화면이 왜 까매졌지? 앞이 잘 보이지 않아!" })).toBeVisible();
+  // ① 화면을 누르면 ②로 바로 넘어간다(2초를 기다리지 않는다).
+  await prologue.click({ position: { x: 40, y: 40 } });
+  await expect(prologue.getByText("우리는 남산을 얼마나 잘 알고 있을까요?")).toBeVisible({ timeout: 1000 });
+  await expect(prologue.getByRole("button", { name: "보행장애물 기록하고 다른 동네로 떠나기" })).toBeHidden();
+  // ② Enter 를 누르면 ③으로 바로 넘어가고, 초점은 메인 버튼에 온다.
+  await page.keyboard.press("Enter");
+  const start = prologue.getByRole("button", { name: "보행장애물 기록하고 다른 동네로 떠나기" });
+  await expect(start).toBeVisible({ timeout: 1000 });
+  await expect(start).toBeFocused();
+  // ③에서는 화면을 눌러도 넘어가지 않는다(버튼만 반응한다). 메인 버튼은 키보드로도 누를 수 있다.
+  await prologue.click({ position: { x: 40, y: 40 } });
+  await expect(start).toBeVisible();
+  await start.press("Enter");
   await expect(page.getByText("당신은 남산을 얼마나 알고 계신가요?")).toBeVisible();
   // 이야기도 건너뛰면 초대로.
   await page.getByRole("button", { name: "건너뛰기" }).click();
@@ -211,20 +245,50 @@ test("남산탈출기: 장면 건너뛰기, 이야기 건너뛰기, 글로 한 �
   ]) {
     await expect(page.getByRole("heading", { name: text })).toBeVisible();
   }
-  await expect(page.getByText("아무것도 보이지 않아.")).toBeVisible();
-  await expect(page.getByText("왜 보이지 않지?")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "남산 이야기, 글로 읽기" })).toBeVisible();
+  // 18차 후속: 새 프롤로그의 원고가 글로도 같은 순서로 실린다.
+  await expect(page.getByRole("heading", { name: "어? 화면이 왜 까매졌지? 앞이 잘 보이지 않아!" })).toBeVisible();
+  for (const line of [
+    "이 어둠은 익숙한 풍경 너머의 이야기를 만나기 위한 장치입니다.",
+    "우리는 남산을 얼마나 잘 알고 있을까요?",
+    "누군가가 일상 골목에서 마주하는 보이지 않는 제약처럼 다음 길도 아직 어둠 속에 가려져 있어요.",
+    "보이지 않던 길의 턱과 장애물을 함께 살피고 기록해 주세요.",
+  ]) {
+    await expect(page.getByText(line, { exact: true })).toBeVisible();
+  }
   await expect(page.getByText("누군가에게 남산은 오르고 싶은 산이지만, 누군가에게는 남산 밖의 모든 길이 산입니다.")).toBeVisible();
-  await expect(page.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toBeVisible();
+  // 지운 문장과 예전 이름, 더는 보이지 않는 예전 독백.
+  await expect(page.getByText("우리가 넘어야 할 산은 남산이 아니었습니다.")).toHaveCount(0);
+  await expect(page.getByText("아무것도 보이지 않아.")).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("남산탈출기");
 });
 
-test("움직임 감소 설정이면 시야의 원이 움직이지 않는다 @all", async ({ page }) => {
+test("움직임 감소 설정이면 프롤로그가 페이드 없이 바로 보인다 @all", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?open=escape");
-  const vision = page.locator(".prologue-vision");
-  await expect(page.getByText("아무것도 보이지 않아.")).toBeVisible({ timeout: 5000 });
-  const first = await vision.evaluate((el) => getComputedStyle(el).getPropertyValue("--vx"));
-  await page.waitForTimeout(800);
-  expect(await vision.evaluate((el) => getComputedStyle(el).getPropertyValue("--vx"))).toBe(first);
+  const prologue = page.locator("main.prologue");
+  const headline = prologue.locator(".prologue-headline span").first();
+  await expect(headline).toBeVisible();
+  expect(await headline.evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity])).toEqual(["none", "1"]);
+  await prologue.click({ position: { x: 40, y: 40 } });
+  const line = prologue.locator(".prologue-body p").first();
+  await expect(line).toBeVisible();
+  expect(await line.evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el).opacity])).toEqual(["none", "1"]);
+  await page.keyboard.press("Enter");
+  const join = prologue.locator(".prologue-join");
+  await expect(join).toBeVisible();
+  expect(await join.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+});
+
+test("프롤로그의 보조 링크는 창을 닫고 남산둘레길로 간다. 이야기를 본 것으로 치지 않는다", async ({ page }) => {
+  await page.goto("/?open=escape&squirrel=home");
+  const prologue = page.locator("main.prologue");
+  await prologue.click({ position: { x: 40, y: 40 } });
+  await page.keyboard.press("Enter");
+  await prologue.getByRole("button", { name: "잠시 남산둘레길로 돌아가기" }).click();
+  await expect(page.locator("main.prologue")).toHaveCount(0);
+  await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
+  expect((await readStore<{ escapeSeen?: boolean }>(page, KEYS.journal))?.escapeSeen ?? false).toBe(false);
 });
 
 test("흰지팡이의 색을 고르거나 안내견을 고르면 저장된다", async ({ page }) => {
@@ -253,7 +317,11 @@ test("남산에서 남산 너머의 서울로 가면 지역 고르기가 먼저 
   await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
   await expect(page.locator("main.prologue")).toHaveCount(0);
   await regionCard(page, "남산").click();
-  await page.getByRole("button", { name: "건너뛰기" }).click();
+  // 프롤로그는 화면을 두 번 눌러 ③까지 넘기고, 메인 버튼으로 이야기에 들어가 이야기를 건너뛴다.
+  const prologue = page.locator("main.prologue");
+  await prologue.click({ position: { x: 40, y: 40 } });
+  await prologue.click({ position: { x: 40, y: 40 } });
+  await prologue.getByRole("button", { name: "보행장애물 기록하고 다른 동네로 떠나기" }).click();
   await page.getByRole("button", { name: "건너뛰기" }).click();
   await page.getByRole("button", { name: "함께 걸을 동반자 고르기" }).click();
   await page.getByRole("button", { name: "흰지팡이와 함께 걷기" }).click();

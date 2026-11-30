@@ -7,7 +7,7 @@ import { DEFAULT_HEART, type EyeStage, type HatId } from "@/lib/traveler";
 import { lerp } from "./math";
 import type { FloorPose } from "./types";
 import { avatarMaterial } from "./avatar/build";
-import { bodyParts, HEAD_Y } from "./avatar/body";
+import { bodyParts, HEAD_Y, SHOE_DROP, SHOE_HALF_WIDTH, SHOE_HEEL_Z, SHOE_TOE_Z } from "./avatar/body";
 import { Cane, type CaneColors } from "./avatar/Cane";
 import { Blush, Eyes } from "./avatar/face";
 import { Hat } from "./avatar/hats";
@@ -46,6 +46,12 @@ export interface AvatarMotion {
   floorPose?: FloorPose;
   /** 지금 손에 든 행동 소품. 없으면 빈손. */
   prop?: HandProp | null;
+  /**
+   * 18h: 서 있는 자리의 땅 기울기(몸 기준, 1m 갈 때 오르는 높이). slopeX 는 몸의 +x(왼쪽) 쪽, slopeZ 는 앞(+z) 쪽.
+   * 비탈에서 발바닥을 땅에 맞춰 눕히고, 오르막 쪽 발이 땅에 잠기지 않게 한다. 없으면 평평한 땅으로 본다(다른 여행자, 미리보기).
+   */
+  slopeX?: number;
+  slopeZ?: number;
 }
 
 /** 손에 드는 행동 소품. 수집품이 아니라 누구나 처음부터 쓰는 것이다. */
@@ -101,7 +107,7 @@ const PROP_SEAT: Record<"book" | "camera" | "postcard" | "notebook", { position:
 
 let skinCache: THREE.MeshLambertMaterial | null = null;
 const clothCache = new Map<string, THREE.MeshLambertMaterial>();
-/** 몸(살갗·반바지·운동화)은 색을 꼭짓점에 구워 두어 모든 여행자가 재질 하나를 나눠 쓴다. */
+/** 몸(살갗·반바지·운동화)은 색을 꼭짓점에 구워 두어 모든 여행자가 재질 하나를 나눠 쓴다. 운동화는 반바지 색 계열이다(18h, avatar/body.ts). */
 function skinMaterial(): THREE.MeshLambertMaterial {
   if (!skinCache) skinCache = avatarMaterial("#ffffff");
   return skinCache;
@@ -117,6 +123,43 @@ function clothMaterial(color: string): THREE.MeshLambertMaterial {
 }
 
 const smooth = THREE.MathUtils.smoothstep;
+
+/** 데크 가장자리처럼 높이가 뚝 끊기는 곳에서 발이 곤두서지 않게, 따르는 기울기는 이만큼까지만. */
+function clampSlope(v: number): number {
+  return Math.max(-0.45, Math.min(0.45, v));
+}
+
+/** 운동화 밑창에서 땅에 닿는지 살피는 점(발 기준): 뒤꿈치, 앞코, 볼의 양옆. */
+const SOLE_POINTS: readonly (readonly [number, number])[] = [
+  [0, SHOE_HEEL_Z],
+  [0, SHOE_TOE_Z],
+  [SHOE_HALF_WIDTH * 0.9, 0.045],
+  [-SHOE_HALF_WIDTH * 0.9, 0.045],
+];
+const _ankle = new THREE.Vector3();
+const _sole = new THREE.Vector3();
+
+/**
+ * 18h(지시 7: 신발이 흙에 잠김): 서 있거나 걷는 발을 땅 위에 놓는다. 몸의 원점(두 발 사이)이 땅 높이이고,
+ * 땅은 그 점을 지나는 기울어진 평면(gx, gz)으로 본다.
+ * 1) 발목 아래의 땅 높이만큼 다리를 올리거나 내린다(비탈에서 오르막 쪽 발은 올라가고 내리막 쪽 발은 내려가 땅을 딛는다).
+ * 2) 그래도 밑창의 어느 점이 땅보다 낮으면 그만큼 다리를 들어 올린다. 걸음에서 뒤로 차는 발의 앞코가
+ *    땅을 2~4cm 파고들던 것(무릎 없는 다리를 통째로 돌리기 때문)도 여기서 막는다. 떠 있는 발(앞으로 내딛는 중)은 끌어내리지 않는다.
+ * upright 가 0에 가까우면(앉거나 눕는 중) 거의 손대지 않는다.
+ */
+function groundFoot(leg: THREE.Object3D, foot: THREE.Object3D, gx: number, gz: number, upright: number): void {
+  leg.updateMatrix();
+  _ankle.set(0, ANKLE_Y, 0).applyMatrix4(leg.matrix);
+  leg.position.y += (gx * _ankle.x + gz * _ankle.z) * upright;
+  leg.updateMatrix();
+  foot.updateMatrix();
+  let need = 0;
+  for (const [x, z] of SOLE_POINTS) {
+    _sole.set(x, -SHOE_DROP, z).applyMatrix4(foot.matrix).applyMatrix4(leg.matrix);
+    need = Math.max(need, gx * _sole.x + gz * _sole.z - _sole.y);
+  }
+  if (need > 0) leg.position.y += need * upright;
+}
 
 export interface AvatarProps {
   /** 티셔츠 색. */
@@ -209,6 +252,9 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
     // 누우면 다리를 앞으로 뻗어 발받침에 얹는다(수평에서 살짝 아래로). 앉아 쉴 때는 발끝을 아주 조금 까딱인다.
     const lieLeg = -m.recline + LIE_LEG_DROOP;
     const restful = sit * (1 - lie) * (1 - holding);
+    // 18h: 서 있거나 걸을 때만 땅의 기울기를 따른다(앉고 눕는 자세는 좌판과 바닥에 맞춰 둔 그대로).
+    const gx = clampSlope(m.slopeX ?? 0) * upright;
+    const gz = clampSlope(m.slopeZ ?? 0) * upright;
     for (const [leg, foot, side] of [
       [legL.current, footL.current, 1],
       [legR.current, footR.current, -1],
@@ -228,8 +274,11 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         // 발뒤꿈치부터 딛기: 앞에 내디딘 발은 발끝이 들리고, 뒤에서 떼는 발은 뒤꿈치가 들린다.
         // 다리가 기운 만큼을 반쯤 되돌려 발바닥이 땅과 비슷하게 눕고, 공중에서는 발끝을 조금 든다.
         const step = (-legSwing * 0.45 - lift * 0.22) * Math.min(walk, 1);
-        foot.rotation.x = step + Math.sin(t * 1.6 + side) * 0.06 * restful;
+        // 18h: 비탈에서는 발바닥을 땅의 기울기만큼 눕힌다(오르막이면 앞코를 들고, 옆으로 기운 땅이면 발도 옆으로).
+        foot.rotation.x = step + Math.sin(t * 1.6 + side) * 0.06 * restful - Math.atan(gz);
+        foot.rotation.z = Math.atan(gx);
       }
+      if (leg && foot && upright > 0.01) groundFoot(leg, foot, gx, gz, upright);
     }
 
     // 팔: 다리와 반대로 흔든다. 달릴 때는 팔을 조금 벌리고 앞으로 당겨 더 크게 흔든다.
@@ -337,7 +386,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
   return (
     <group ref={root}>
       <group ref={body}>
-        {/* 반바지의 엉덩이(허리 밴드와 끈)와 티셔츠(몸통과 깃) */}
+        {/* 반바지의 엉덩이(허리 밴드)와 티셔츠(몸통과 깃) */}
         <mesh geometry={parts.hips} material={skin} castShadow dispose={null} />
         <mesh geometry={parts.shirt} material={cloth} castShadow dispose={null} />
         {word && <ShirtPrint word={word} heart={heart} outfit={outfit} name={name} />}

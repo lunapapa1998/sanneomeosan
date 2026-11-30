@@ -108,7 +108,7 @@ export function PublicLocks() {
   );
 }
 
-/** 남산 너머의 서울로 이어지는 길. 남산탈출기를 이미 봤다면 서울로로 바로 간다. */
+/** 남산 너머의 서울로 이어지는 길. 남산 이야기(프롤로그와 이야기)를 이미 봤다면 서울로로 바로 간다. */
 export function discoverBeyond(): void {
   useGame.getState().openOverlay(useJournal.getState().escapeSeen ? "seoullo" : "escape");
 }

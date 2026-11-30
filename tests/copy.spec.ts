@@ -70,7 +70,7 @@ test("선넘어선 이야기에 기획자가 준 원고가 글자 그대로 보�
   await expect(story).not.toContainText("@");
 });
 
-test("서울로 처음 화면은 이용 방법 네 걸음과 지금 볼 수 있는 지역·매거진만 보여 준다 @all", async ({ page }) => {
+test("서울로 처음 화면은 이용 방법 네 걸음과 지역 입장권만 보여 주고, 독립 매거진 항목은 없다 @all", async ({ page }) => {
   // 18차: 이용 방법 네 걸음은 숨은 이야기를 본 여행자에게만 보인다(처음 온 여행자는 spaces.spec 에서 본다).
   await seed(page, KEYS.journal, { schema: 2, escapeSeen: true });
   await page.goto("/?open=seoullo");
@@ -94,10 +94,11 @@ test("서울로 처음 화면은 이용 방법 네 걸음과 지금 볼 수 있�
   await expect(regions.nth(3)).toHaveText(/안국역 인근\s*북촌\s*오래된 골목, 새로운 감각\s*준비 중/);
   await expect(regions.nth(0)).toHaveText(/VOL\. 01\s*후암동\s*예술이 일상이 되는 동네\.\s*지역 이야기와 미션 보기/);
   await expect(regions.nth(1)).toHaveText(/VOL\. 02\s*남산\s*익숙한 남산의 새로운 발견\.\s*지역 이야기와 미션 보기/);
-  // 매거진: 제목, 짧은 소개, 볼 수 있는 조건.
-  await expect(page.getByText("미션을 완료하면 지역 에디터가 발견한 장소와 이야기, 특별한 콘텐츠를 만날 수 있어요.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /남산 아래의 낭만.*아침의 맛부터 낭만의 저녁까지\. 남산과 후암동의 이야기를 만나보세요\..*스탬프 획득 후 개방\./ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산.*남산의 풍경을 담은 사진 에세이\..*누구나 감상 가능\./ })).toBeVisible();
+  // 18차 후속(18h 3): 독립 "서울로 매거진" 항목(기획전·화보 카드)은 내렸다. 매거진은 지역 → 장소를 탐험하다 만난다.
+  await expect(page.getByRole("heading", { name: "서울로 매거진" })).toHaveCount(0);
+  await expect(page.getByText("미션을 완료하면 지역 에디터가 발견한 장소와 이야기, 특별한 콘텐츠를 만날 수 있어요.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /남산 아래의 낭만/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산/ })).toHaveCount(0);
   // 내보이지 않는 것: 준비 중인 지역, 되풀이하던 선언, 제작 분류, 가상 공간의 발견 연습, 캠페인 문구.
   const main = page.locator("main.page");
   for (const gone of ["서울역", "준비하고 있는 지역", "일상에서 발견한다 → 새로운 시선을 갖는다", "EDITOR'S JOURNEY", "ORIGINALS", "PHOTO ESSAY", "발견 연습하기", "서울의 모든 길이 남산이 될 때까지."]) {
@@ -105,7 +106,9 @@ test("서울로 처음 화면은 이용 방법 네 걸음과 지금 볼 수 있�
   }
   // 실제 기능이 있는 문은 그대로 있다.
   await expect(page.getByRole("button", { name: "나의 여정", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "남산탈출기 다시 보기" })).toBeVisible();
+  // 18차 후속(18h 5): 다시 보기는 남기되 예전 이름(남산탈출기)은 쓰지 않는다.
+  await expect(page.getByRole("button", { name: "남산 이야기 다시 보기" })).toBeVisible();
+  await expect(main).not.toContainText("남산탈출기");
 });
 
 

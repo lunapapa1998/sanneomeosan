@@ -13,7 +13,7 @@ import { PlacePicker, type PlaceChoice } from "./PlacePicker";
 /**
  * 장소를 골라 떠난다. 첫 화면과 장소 이동이 함께 쓴다.
  * 공간이면 그 공간으로 간다. 남산 너머의 서울이면 언제나 서울로의 지역 고르기부터 연다(18차 2-1).
- * 숨은 이야기(남산탈출기)는 그 창에서 잠긴 동네를 처음 열어 보려 할 때 시작된다. 예전(17차까지)에는 이야기가 먼저 열렸다.
+ * 숨은 이야기(남산 이야기: 프롤로그와 이야기)는 그 창에서 잠긴 동네를 처음 열어 보려 할 때 시작된다. 예전(17차까지)에는 이야기가 먼저 열렸다.
  */
 export function useDepart() {
   const enterSpace = useGame((s) => s.enterSpace);

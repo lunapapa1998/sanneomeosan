@@ -227,10 +227,11 @@ test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 �
   await seed(page, KEYS.journal, { schema: 2, records: [{ ...finishedRecord("rec-a"), regionId: "huam", stampId: "st-1" }], stamps: [stampOf("st-1", "huam", "rec-a")], visited: [] });
   await page.goto("/?open=seoullo");
   await expect(regionCard(page, "후암동")).toHaveClass(/is-stamped/);
-  await expect(page.getByRole("button", { name: /남산 아래의 낭만.*스탬프 획득 후 개방/ })).toBeVisible();
+  // 18차 후속(18h 3): 서울로 처음 화면의 독립 매거진 항목(기획전 카드)은 내렸다. 잠긴 기획전 화면은 점검용 주소로 연다.
+  await expect(page.getByRole("button", { name: /남산 아래의 낭만/ })).toHaveCount(0);
+  await page.goto("/?open=seoullo:exhibition:romance-under-namsan");
 
   // 잠긴 기획전에서 남은 지역의 미션으로 갈 수 있다. 기획전만을 위한 미션은 없다.
-  await page.getByRole("button", { name: /남산 아래의 낭만/ }).click();
   await expect(page.getByText("후암동: 스탬프 받음")).toBeVisible();
   await expect(page.getByText("남산: 아직 받지 않음")).toBeVisible();
   await page.getByRole("button", { name: "남산 미션 보기" }).click();
@@ -246,8 +247,9 @@ test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 �
   await expect(page.getByText(/에디터 특별 기획도 함께 열렸습니다/)).toBeVisible();
 
   await page.reload();
-  await page.goto("/?open=seoullo");
-  await page.getByRole("button", { name: /남산 아래의 낭만.*열림/ }).click();
+  // 열린 기획전은 나의 여정의 스탬프 티켓 아래에서 들어간다(서울로 처음 화면에는 독립 항목이 없다).
+  await page.goto("/?open=journey");
+  await page.getByRole("button", { name: "남산 아래의 낭만 기획전 입장하기" }).click();
   await expect(page.getByText("10:00")).toBeVisible();
   await expect(page.getByText("기획 및 큐레이션: 선넘어선")).toBeVisible();
   await expect(page.getByText(/실제 영업시간이나 예약 가능 시간을 보장하지 않습니다/)).toBeVisible();
@@ -400,9 +402,62 @@ test("시연용 스탬프는 실제 기록과 따로 저장되고, 시연용임�
   await expect(page.getByRole("button", { name: /시연용/ })).toHaveCount(0);
 });
 
-test("서울로 오리지널 화보는 스탬프 없이 열리고, 사진의 출처와 성격을 밝힌다 @all", async ({ page }) => {
+test("지역 입장권은 작고, 가로 한 줄의 캐러셀로 넘기며 지금 위치를 알린다(18차 후속) @all", async ({ page, isMobile }) => {
   await page.goto("/?open=seoullo");
-  await page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산.*누구나 감상 가능/ }).click();
+  const track = page.locator(".region-tickets");
+  const tickets = track.locator(".region-ticket");
+  await expect(tickets).toHaveCount(4);
+  // 한 줄에 놓인다(모든 입장권의 윗변이 같다). 예전(약 19.5rem × 9.7rem)보다 작다(높이 7.6rem 미만, 너비 15rem 이하).
+  const tops = await tickets.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  const box = (await tickets.first().boundingBox())!;
+  expect(box.height).toBeLessThan(7.6 * 16);
+  expect(box.width).toBeLessThanOrEqual(15 * 16);
+  // 다음 입장권이 오른쪽에 조금 보인다(동네를 전부 늘어놓지 않는다).
+  const trackBox = (await track.boundingBox())!;
+  const second = (await tickets.nth(1).boundingBox())!;
+  expect(second.x).toBeLessThan(trackBox.x + trackBox.width);
+  expect(await track.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await track.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain("x");
+  await expect(page.getByText("4곳 가운데 1번째")).toHaveCount(1);
+  const dots = page.locator(".region-dots span");
+  await expect(dots).toHaveCount(4);
+  await expect(dots.nth(0)).toHaveClass(/is-on/);
+
+  if (isMobile) {
+    // 휴대전화: 화살표 대신 밀어서 넘기고, 한 장씩 멈춘다.
+    await expect(page.getByRole("button", { name: "다음 동네 보기" })).toBeHidden();
+    await track.evaluate((el) => el.scrollBy({ left: el.clientWidth * 0.6, behavior: "instant" }));
+    await expect(dots.nth(1)).toHaveClass(/is-on/);
+    await expect(page.getByText("4곳 가운데 2번째")).toHaveCount(1);
+  } else {
+    // PC: 화살표 버튼으로 한 장씩 부드럽게 옮긴다. 처음에는 이전이 비활성이다.
+    const prev = page.getByRole("button", { name: "이전 동네 보기" });
+    const next = page.getByRole("button", { name: "다음 동네 보기" });
+    await expect(prev).toHaveAttribute("aria-disabled", "true");
+    await next.click();
+    await expect(page.getByText("4곳 가운데 2번째")).toHaveCount(1);
+    await expect(dots.nth(1)).toHaveClass(/is-on/);
+    await expect(prev).toHaveAttribute("aria-disabled", "false");
+    await prev.click();
+    await expect(page.getByText("4곳 가운데 1번째")).toHaveCount(1);
+    // 키보드: 입장권 위에서 오른쪽 화살표를 누르면 다음 동네로 초점과 화면이 함께 간다.
+    await regionCard(page, "후암동").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(regionCard(page, "남산")).toBeFocused();
+    await expect(page.getByText("4곳 가운데 2번째")).toHaveCount(1);
+  }
+  // 잠김·준비 중의 조건은 그대로다.
+  await expect(regionCard(page, "후암동")).toHaveClass(/is-locked/);
+  await expect(page.locator(".region-ticket.is-soon")).toHaveCount(2);
+});
+
+test("서울로 오리지널 화보는 스탬프 없이 열리고, 사진의 출처와 성격을 밝힌다 @all", async ({ page }) => {
+  // 18차 후속(18h 3): 화보 카드는 서울로 처음 화면에서 내렸다(독립 매거진 항목 제거). 화보 화면과 원고는 그대로이고 점검용 주소로 연다.
+  await page.goto("/?open=seoullo");
+  await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /서울의 오늘을 마주하는 곳, 남산/ })).toHaveCount(0);
+  await page.goto("/?open=seoullo:essay:namsan-today");
   await expect(page.getByRole("heading", { name: "서울의 오늘을 마주하는 곳, 남산" })).toBeVisible();
   await expect(page.locator(".essay-figure img")).toHaveCount(8);
   await expect(page.getByText("사진과 글 서울로 로컬 에디터")).toBeVisible();

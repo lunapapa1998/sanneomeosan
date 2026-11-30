@@ -180,6 +180,20 @@ export interface CablecarWorld {
   dispose(): void;
 }
 
+/**
+ * 안내판의 충돌체: 판 가운데와 두 기둥(furniture.ts signStand 의 x = ±0.86).
+ * 예전에는 가운데 원 하나라 기둥을 지나 걸을 수 있었다. 18차 후속에 타는 곳 판을 문 곁으로 옮기면서 기둥에도 둔다.
+ */
+function signColliders(sign: Placed): CircleCollider[] {
+  const ax = Math.cos(sign.heading);
+  const az = -Math.sin(sign.heading);
+  return [
+    { x: sign.x, z: sign.z, r: 0.6 },
+    { x: sign.x - ax * 0.86, z: sign.z - az * 0.86, r: 0.3 },
+    { x: sign.x + ax * 0.86, z: sign.z + az * 0.86, r: 0.3 },
+  ];
+}
+
 export function createCablecarWorld(): CablecarWorld {
   // ---------- 지형 격자 ----------
   const stride = GRID_NX + 1;
@@ -368,11 +382,20 @@ export function createCablecarWorld(): CablecarWorld {
 
   // ---------- 승강장 시설 ----------
   const bench: Placed = { x: -6.25, z: -125, heading: Math.atan2(-0.95, -0.3) };
-  const signLower: Placed = { x: -4.7, z: 121.4, heading: Math.atan2(0.62, 0.78) };
-  // 17차(지시 11-3): 동선을 "계절 선택 → 탑승 → 서울 풍경 → 사진 우체통 → 추억이 걸리는 난간"으로.
-  // 계절을 건너는 길 게시판은 타기 전 아래 승강장(탑승 안내판 뒤쪽, 대합실 쪽)으로, 사진 우체통은 내린 뒤의 산 위 승강장
-  // (예전 게시판 자리)으로 서로 자리를 바꿨다. 게시판과 우체통의 모양은 그대로다.
-  const seasonBoard: Placed = { x: -5.7, z: 128.2, heading: Math.atan2(0.85, 0.53) };
+  // 18차 후속(지시 14): 두 안내판의 자리를 다시 나눴다. 예전에는 "타는 곳"이 문에서 10m 떨어진 서쪽 난간 곁에 있어
+  // 어디서 타는지 알려 주지 못했고, 계절 게시판은 그 뒤 대합실 쪽에 따로 서 있었다.
+  // - 타는 곳: 실제로 타는 문(앞 난간이 열린 자리, x = RIDE_X ± 1.3)의 오른쪽. 객차 문을 보고 선 여행자는 -z 를 보므로
+  //   그 사람의 오른쪽은 +x 다. 판은 문 앞(타는 자리)과 그리로 걸어오는 승강장 가운데를 함께 보게 서쪽으로 비스듬히 세운다.
+  //   기둥과 받침돌은 노란 점자블록과 안전선(타는 곳 끝에서 0.94m 까지) 뒤의 나무 바닥에 둔다. 점자블록 위에는 아무것도 세우지 않는다.
+  //   x 는 출발할 때 따라가는 카메라의 줄(x = RIDE_X + 2.6, ride.ts 의 바깥 구도)보다 오른쪽에 글씨판과 기둥이 오게 잡았다
+  //   (지붕의 앞 모서리만 0.25m 남짓 넘어온다).
+  //   처음에는 판 가운데를 문 옆(x 5.9)에 두었더니, 카메라가 객차를 따라 앞으로 나가는 동안 판의 지붕이 객차의 오른쪽 아래를 덮었다.
+  //   카메라 줄의 오른쪽에 있으면 판은 화면에서 언제나 객차보다 오른쪽에 있고, 카메라에는 비스듬히 보여 좁게 지나간다.
+  //   지붕의 뒤쪽 끝은 문형 구조의 기둥(x 7.5, z 116.5)과 0.3m 남짓 떨어진다.
+  // - 계절을 건너는 길: 예전 타는 곳 안내판의 자리와 방향 그대로. 대합실에서 나와 왼쪽에서 먼저 만나는 판이라,
+  //   "계절을 고르고 → 문 옆의 타는 곳으로 가서 탄다"는 순서(17차 지시 11-3의 동선)가 걸음 순서와 같아진다.
+  const signLower: Placed = { x: RIDE_X + 3.2, z: DECK.edge + 2.1, heading: -1.2 };
+  const seasonBoard: Placed = { x: -4.7, z: 121.4, heading: Math.atan2(0.62, 0.78) };
   const postbox: Placed = { x: 5.2, z: -127.6, heading: Math.atan2(-0.6, 0.8) };
   const lamps: Placed[] = [
     // 아래 승강장의 동쪽에는 세우지 않는다. 출발할 때 따라가는 카메라가 그쪽으로 지나간다.
@@ -435,7 +458,9 @@ export function createCablecarWorld(): CablecarWorld {
       body: [...T.signLower.body],
       x: signLower.x,
       z: signLower.z,
-      radius: 3.2,
+      // 18차 후속: 판이 타는 문 곁으로 와서, 예전 반경(3.2m)이면 타기 자리(판에서 3.4m)와 ?spawn=board(3.2m) 근처에서도
+      // "탑승 안내 읽기"가 잡혔다. 객차가 아직 오지 않아 타기가 꺼져 있을 때 문 앞의 안내가 읽기로 바뀌지 않게 조금 줄인다.
+      radius: 3,
     },
     {
       id: "photo-postbox",
@@ -487,8 +512,8 @@ export function createCablecarWorld(): CablecarWorld {
     { x: 7.5, z: WHEEL_Z, r: 0.5 },
     { x: -7.5, z: -WHEEL_Z, r: 0.5 },
     { x: 7.5, z: -WHEEL_Z, r: 0.5 },
-    { x: signLower.x, z: signLower.z, r: 0.6 },
-    { x: seasonBoard.x, z: seasonBoard.z, r: 0.6 },
+    ...signColliders(signLower),
+    ...signColliders(seasonBoard),
     ...(sharedContentOn() ? [{ x: postbox.x, z: postbox.z, r: 0.45 }] : []),
     ...lamps.map((l) => ({ x: l.x, z: l.z, r: 0.24 })),
     ...viewers.map((v) => ({ x: v.x, z: v.z, r: 0.34 })),

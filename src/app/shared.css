@@ -900,3 +900,223 @@
   font-size: 0.85rem;
   color: #a1442f;
 }
+
+/* ---------- 18차 후속: 나의 여행 사진첩과 우체통의 엽서 쓰기 ---------- */
+/* 사진첩과 엽서 고르기는 같은 격자를 쓴다. 휴대전화에서는 세 칸, 넓은 화면에서는 다섯 칸. */
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.6rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .album-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.album-pick {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 0.6rem;
+  background: var(--mist);
+  cursor: pointer;
+}
+
+.album-pick img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-pick[aria-checked="true"] {
+  border-color: #345443;
+  box-shadow: 0 0 0 3px rgba(52, 84, 67, 0.22);
+}
+
+.album-pick:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.album-pick:focus-visible {
+  outline: 3px solid #345443;
+  outline-offset: 2px;
+}
+
+.album-tag {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(244, 240, 231, 0.92);
+  color: #345443;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.album-tag.is-muted {
+  color: var(--ink-soft);
+}
+
+.album-count {
+  margin: 0;
+  font-family: var(--display);
+  color: #345443;
+}
+
+.album-detail {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.album-photo {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  border-radius: 0.6rem;
+  background: var(--mist);
+}
+
+.album-meta {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.album-card {
+  padding: 0.8rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.album-card p {
+  margin: 0.2rem 0;
+}
+
+.album-ask {
+  padding: 0.8rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--paper);
+}
+
+.album-ask p {
+  margin: 0 0 0.4rem;
+}
+
+.postbox-step {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.postbox-write {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.postbox-thumb {
+  width: 7.5rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: var(--mist);
+}
+
+.postbox-write .note {
+  margin: 0;
+}
+
+.postbox-examples {
+  flex-wrap: wrap;
+}
+
+/* 엽서 미리보기는 크게 보기 창(.postcard)과 같은 모양이되, 창이 아니라 화면 안에 놓인다. */
+.postcard.is-preview {
+  width: min(100%, 30rem);
+  max-height: none;
+  margin: 0.2rem auto 0.4rem;
+  box-shadow: 0 0.6rem 1.6rem rgba(15, 25, 20, 0.18);
+}
+
+.postcard-place {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* 순간 담기: 보관하기·공유하기 아래의 작은 버튼 줄, 사진첩이 가득 찼을 때의 안내와 지우기 */
+.snap-keep {
+  flex-wrap: wrap;
+}
+
+.snap-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.snap-full p {
+  margin: 0;
+}
+
+.snap-full p:first-child {
+  font-family: var(--display);
+  color: #345443;
+}
+
+.snap-room-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snap-room-list li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+}
+
+.snap-room-list img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.35rem;
+  background: var(--mist);
+}
+
+.snap-room-list .button-quiet.is-small,
+.snap-room-ask .is-small {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  min-height: 2rem;
+}
+
+.snap-room-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .snap-room-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

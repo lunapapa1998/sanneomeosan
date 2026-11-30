@@ -104,6 +104,29 @@
   transform-origin: left center;
 }
 
+/*
+ * 18차 후속(지시 15): 탑승 중의 조작(조금 빨리·이동 건너뛰기·안에서 보기)은 PC와 휴대전화 모두 한 줄에 놓는다.
+ * - 칸은 같은 너비로 나누되 글자보다 좁아지지는 않는다(minmax(max-content, 1fr)). 글자가 줄바꿈되거나 이웃 버튼과 겹치지 않는다.
+ * - 버튼 높이 2.75rem(44px): 손가락으로 누르기 충분한 크기. 판의 안쪽 너비는 PC(23rem)와 390px 휴대전화에서 거의 같다(약 334px).
+ * - 버튼 수는 상태에 따라 1~3개다(건너뛰기를 누르면 사라지고, 도착하면 내리기가 맨 앞에 온다). 몇 개든 한 줄을 고르게 나눠 쓴다.
+ */
+.cablecar-ride-controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: 0.4rem;
+}
+
+.cablecar-ride-controls > button.choice,
+.cablecar-ride-controls > button.button-primary {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 액자 속 사진 보기(사진이 있을 때만)와 화면 UI 숨기기는 조작 아래의 따로 된 줄 */
 .cablecar-ride-tools {
   display: flex;
   flex-wrap: wrap;
@@ -111,9 +134,30 @@
   gap: 0.45rem 0.7rem;
 }
 
+.cablecar-ride-tools:empty {
+  display: none;
+}
+
 .cablecar-ride-tools .link-button {
   margin-left: auto;
   font-size: 0.9rem;
+}
+
+/* 360px 이하의 좁은 화면(320px 까지): 여백만 줄여 세 버튼이 같은 너비로 계속 한 줄에 들어가게 한다 */
+@media (max-width: 379px) {
+  .cablecar-ride {
+    padding-inline: 0.75rem;
+  }
+
+  .cablecar-ride-controls {
+    gap: 0.3rem;
+  }
+
+  .cablecar-ride-controls > button.choice,
+  .cablecar-ride-controls > button.button-primary {
+    padding-inline: 0.4rem;
+    font-size: 0.88rem;
+  }
 }
 
 /* ---------- 글로 둘러보기 ---------- */

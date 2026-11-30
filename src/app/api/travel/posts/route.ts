@@ -1,5 +1,6 @@
 import { SHARED_KINDS, type SharedKind } from "@/lib/travel";
 import { fail, ok, serverReady, userOf } from "@/server/supabase";
+import { listPostcards } from "@/server/album";
 import { createPost, listPosts, TravelError } from "@/server/travel";
 
 /**
@@ -12,7 +13,13 @@ export async function GET(request: Request) {
   if (!kind || !SHARED_KINDS.includes(kind as SharedKind)) return fail("invalid", 400);
   try {
     const viewer = await userOf(request);
-    return ok({ posts: await listPosts(kind as SharedKind, viewer) });
+    const posts = await listPosts(kind as SharedKind, viewer);
+    if (kind !== "postcard") return ok({ posts });
+    // 18차 후속: 사진 우체통에는 예전 엽서(실물 사진, 관리자 승인)와 새 엽서(사진첩의 사진을 우체통에 넣은 것)가 함께 걸린다.
+    // 새 엽서를 읽지 못해도(표가 아직 없는 등) 예전 엽서는 그대로 보여 준다. 최근 것부터.
+    const cards = await listPostcards(viewer).catch(() => []);
+    const merged = [...cards, ...posts].sort((a, b) => (b.createdAt ?? b.createdOn).localeCompare(a.createdAt ?? a.createdOn));
+    return ok({ posts: merged });
   } catch (error) {
     return error instanceof TravelError ? fail(error.code, error.status) : fail("server", 500);
   }

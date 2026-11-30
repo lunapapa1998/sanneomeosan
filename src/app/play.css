@@ -1158,40 +1158,55 @@
   font-family: var(--plain);
 }
 
+/* 18h(지시 10): 대화창이 화면의 주인공이 되지 않게 폭·여백·그림자를 줄였다. 글자는 본문 크기에 가깝게 그대로 읽힌다.
+ * 의견을 적는 창(is-form)만 예전 폭을 쓴다(갈래 버튼과 글 칸이 들어가야 한다). */
 .squirrel-talk {
   display: grid;
-  gap: 0.55rem;
-  width: min(23rem, calc(100vw - 1.6rem));
-  padding: 0.95rem 1.1rem 1rem;
-  border-radius: 1.2rem;
-  background: rgba(244, 240, 231, 0.97);
-  box-shadow: 0 10px 30px rgba(34, 56, 45, 0.26);
+  gap: 0.4rem;
+  width: min(19.5rem, calc(100vw - 2rem));
+  padding: 0.65rem 0.85rem 0.7rem;
+  border-radius: 0.95rem;
+  background: rgba(244, 240, 231, 0.96);
+  box-shadow: 0 5px 16px rgba(34, 56, 45, 0.2);
   color: #22382d;
+}
+
+.squirrel-talk.is-form {
+  gap: 0.5rem;
+  width: min(23rem, calc(100vw - 1.6rem));
+  padding: 0.85rem 1rem 0.9rem;
+}
+
+/* 휴대전화의 좁은 화면: 폭은 예전처럼 화면 너비에 맞춘다(바로 아래의 접힌 돌탑 창이 대화창 옆으로 조각나 비치지 않게). 높이만 줄었다. */
+@media (max-width: 480px) {
+  .squirrel-talk {
+    width: calc(100vw - 1.6rem);
+  }
 }
 
 .squirrel-talk-name {
   margin: 0;
   font-family: var(--round);
-  font-size: 1rem;
+  font-size: 0.9rem;
   color: var(--san);
 }
 
 .squirrel-talk-name span {
-  margin-left: 0.35rem;
+  margin-left: 0.3rem;
   font-family: var(--plain);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   color: #586b5f;
 }
 
 .squirrel-talk-line {
   margin: 0;
-  font-size: 1rem;
-  line-height: 1.65;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
 .squirrel-talk-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 /* 17차: 다시 말을 걸면 뜨는 메뉴(말 걸기, 숲을 지키는 이야기, 의견 전달하기). 휴대전화에서도 누르기 쉬운 크기. */

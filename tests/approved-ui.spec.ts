@@ -30,16 +30,19 @@ test("더보기는 걷던 공간 위에 열리고, 바깥을 누르거나 닫기
   // 주소가 바뀌지 않는다(다른 화면으로 넘어가지 않는다).
   expect(new URL(page.url()).pathname).toBe("/");
 
-  // 들어가는 세 항목의 이름, 순서, 설명.
+  // 들어가는 항목의 이름, 순서, 설명. 18차 후속(18h 20): 공동 콘텐츠가 열린 환경에서는 "나의 여행 사진첩"이 하나 더 붙는다.
   const items = menu.locator(".more-item");
-  await expect(items).toHaveCount(3);
+  await expect(items).toHaveCount((await menu.locator(".more-name", { hasText: /^나의 여행 사진첩$/ }).count()) === 1 ? 4 : 3);
   await expect(items.nth(0)).toContainText("나의 여행자");
   await expect(items.nth(0)).toContainText("옷과 하트 색, 머리 장식");
   await expect(items.nth(1)).toContainText("나의 여정");
   await expect(items.nth(1)).toContainText("모은 스탬프와 남긴 기록");
-  // 15차: 셋째 문의 이름은 "서울로", 설명은 "남산 너머의 서울 이야기"다.
-  await expect(items.nth(2).locator(".more-name")).toHaveText("서울로");
-  await expect(items.nth(2).locator(".more-note")).toHaveText("남산 너머의 서울 이야기");
+  // 18차 후속(18h 1): 서울로로 들어가는 문의 이름은 "남산 너머", 설명은 "더 넓은 서울 이야기"다(15차의 "서울로"·"남산 너머의 서울 이야기"에서 바뀜).
+  // 문 하나가 더 붙어도 흔들리지 않게 순서가 아니라 이름으로 찾는다.
+  const beyond = items.filter({ has: page.locator(".more-name", { hasText: /^남산 너머$/ }) });
+  await expect(beyond).toHaveCount(1);
+  await expect(beyond.locator(".more-note")).toHaveText("더 넓은 서울 이야기");
+  await expect(menu.locator(".more-list .more-name", { hasText: /^서울로$/ })).toHaveCount(0);
   // 지역 목록은 메뉴 안에 펼치지 않는다(들어가는 문은 셋뿐이다. "후암동"은 선넘어선 이야기의 원고에만 나온다).
   await expect(menu.locator(".more-list")).not.toContainText("후암동");
   // 접어 둔 세 영역.
@@ -94,7 +97,9 @@ test("남산 너머의 서울과 나의 서울로는 창으로 뜨고, 닫으면
   const bar = page.getByRole("navigation", { name: "공통 메뉴" });
 
   await bar.getByRole("button", { name: "더보기", exact: true }).click();
-  await page.getByRole("dialog", { name: "더보기" }).locator(".more-item").nth(2).click();
+  // 18차 후속: "남산 너머"를 누르면 예전처럼 서울로의 지역 고르기가 열린다(안의 이름은 그대로 서울로).
+  await page.getByRole("dialog", { name: "더보기" }).getByRole("button", { name: /^남산 너머/ }).click();
+  await expect(page.getByRole("heading", { name: "서울로", exact: true })).toBeVisible();
   // 지역은 더보기가 아니라 따로 뜨는 창에서 고른다.
   await expect(page.getByText("어느 동네가 궁금한가요?")).toBeVisible();
   await page.getByRole("button", { name: "남산으로 돌아가기" }).click();

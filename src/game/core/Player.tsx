@@ -10,8 +10,11 @@ import { Avatar, AVATAR_HIP, type AvatarMotion } from "./Avatar";
 import { GuideDog } from "./GuideDog";
 import { isRunning, readMove } from "./input";
 import { clamp, damp, lerp, wrapAngle } from "./math";
-import { live, useGame } from "./store";
+import { live, MEDITATE_SPOT, useGame } from "./store";
 import { FLOOR_POSES, type ActivityInteractable, type Anchor, type FloorPose, type SeatInteractable, type SpaceRuntime, type XZ } from "./types";
+
+/** 방문자 자신의 캐릭터 묶음의 이름. 명상 구도를 고를 때 자기 몸은 가리는 것으로 치지 않는다(FollowCamera). */
+export const SELF_NAME = "traveler-self";
 
 const WALK_SPEED = 4.2;
 const RUN_SPEED = 6.8;
@@ -40,6 +43,19 @@ function canSitOnFloor(runtime: SpaceRuntime, x: number, z: number, heading: num
 }
 
 type Pose = ActivityInteractable["pose"];
+
+/** 18h: 발밑 땅의 기울기를 잴 때 양쪽으로 떨어뜨리는 거리(발 길이 정도). */
+const SLOPE_REACH = 0.3;
+/**
+ * 18h: (x, z)에서 (dx, dz) 쪽으로 1m 갈 때 땅이 오르는 높이. 앞뒤 두 쪽의 기울기가 크게 다르면(데크 가장자리처럼 높이가 뚝 끊기는 곳)
+ * 완만한 쪽을 쓴다. 끊긴 턱을 비탈로 잘못 읽어 발이 곤두서지 않게.
+ */
+function slopeAcross(runtime: SpaceRuntime, x: number, z: number, h0: number, dx: number, dz: number): number {
+  const ahead = (runtime.heightAt(x + dx * SLOPE_REACH, z + dz * SLOPE_REACH) - h0) / SLOPE_REACH;
+  const behind = (h0 - runtime.heightAt(x - dx * SLOPE_REACH, z - dz * SLOPE_REACH)) / SLOPE_REACH;
+  if (Math.abs(ahead - behind) > 0.4) return Math.abs(ahead) < Math.abs(behind) ? ahead : behind;
+  return (ahead + behind) / 2;
+}
 
 /**
  * 방문자의 캐릭터. 어떤 공간에서든 같은 방식으로 걷고, 앉고, 눕고, 다가간다.
@@ -131,6 +147,9 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
       b.vz = 0;
       groundY = pose === "sit" ? anchor.y - SEAT_OFFSET : anchor.y;
       if (snap) b.y = groundY;
+      // 18h: 바닥 명상은 앉은 자리의 실제 땅 높이에 앉는다. 자리를 잡을 때 적어 둔 높이(anchor.y)는 그때 서 있던 곳의 높이라,
+      // 가까운 평평한 곳으로 옮겨 앉으면 그만큼 땅에 잠기거나 떴다.
+      if (floorPose && activity?.id === MEDITATE_SPOT) groundY = runtime.heightAt(anchor.x, anchor.z);
       b.recline = activity?.recline ?? 0;
       m.recline = b.recline;
       // 걸으려고 하면 자연스럽게 일어난다(잠긴 활동은 store가 걸러 낸다).
@@ -182,6 +201,25 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     }
 
     b.y = lerp(b.y, groundY, damp(anchor ? 8 : 18, dt));
+    // 18h(신발이 흙에 잠김): 걸어서 오르막을 오를 때 높이가 땅을 뒤따라오느라 발이 땅에 몇 cm 잠겼다.
+    // 걷는 동안에는 땅보다 낮아지지 않게 한다(내려갈 때만 부드럽게 따라 내려온다).
+    if (!anchor && b.y < groundY) b.y = groundY;
+    // 18h: 발밑 땅의 기울기(몸 기준). 발바닥을 땅에 맞추는 데 쓴다(Avatar 의 groundFoot). 서 있을 때만 의미가 있다.
+    if (anchor) {
+      m.slopeX = 0;
+      m.slopeZ = 0;
+    } else {
+      const h0 = runtime.heightAt(b.x, b.z);
+      const sx = Math.cos(b.heading);
+      const sz = -Math.sin(b.heading);
+      const fx = Math.sin(b.heading);
+      const fz = Math.cos(b.heading);
+      const slopeX = slopeAcross(runtime, b.x, b.z, h0, sx, sz);
+      const slopeZ = slopeAcross(runtime, b.x, b.z, h0, fx, fz);
+      const ks = damp(12, dt);
+      m.slopeX = lerp(m.slopeX ?? 0, slopeX, ks);
+      m.slopeZ = lerp(m.slopeZ ?? 0, slopeZ, ks);
+    }
     m.prop = live.holding ?? (activity?.prop ? (live.studyProp ?? activity.prop) : null);
     m.sit = lerp(m.sit, pose === "sit" ? 1 : 0, damp(8, dt));
     m.lie = lerp(m.lie, pose === "lie" ? 1 : 0, damp(5, dt));
@@ -227,7 +265,8 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
 
   return (
     <>
-      <group ref={group}>
+      {/* 이름은 명상 구도가 여행자를 가리는 것을 잴 때 자기 몸을 빼려고 붙인다(FollowCamera). */}
+      <group ref={group} name={SELF_NAME}>
         <Avatar
           outfit={look.outfit}
           eyes={look.eyes}

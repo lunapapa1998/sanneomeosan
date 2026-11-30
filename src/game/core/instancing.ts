@@ -45,6 +45,13 @@ export const foliageFade = { value: 1 };
 export const foliageTarget = { value: new THREE.Vector3() };
 
 /**
+ * 18h(지시 8: 명상 캐릭터 가시성): 0..1. 1이면 카메라와 여행자 사이의 잎(between)을 카메라와의 거리와 상관없이 비운다.
+ * 평소(0)에는 카메라에서 가까운 잎만 비친다. 명상 구도처럼 카메라가 여행자에게서 4~5m 떨어져 고정될 때, 그 사이의 덤불이
+ * 카메라에서 멀다는 이유로 그대로 남아 여행자의 몸과 자세를 가렸다. 나무와 덤불은 그대로 두고, 시선이 지나는 좁은 길목의 잎만 비운다.
+ */
+export const foliageClear = { value: 0 };
+
+/**
  * 길가에 선 판(안내판, 게시대)이 카메라 바로 앞을 가릴 때 비쳐 보이게 한다.
  * 3인칭 카메라는 사물을 피하지 않으므로, 맞은편의 판을 바라보면 등 뒤의 판이 화면을 덮는다. 그때만 사라지고 조금 떨어지면 그대로 보인다.
  * 사물을 처음 그리기 전에(useLayoutEffect) 한 번 부른다.
@@ -126,19 +133,23 @@ export function enhanceFoliage(
     if (fade) {
       shader.uniforms.uFoliageFade = foliageFade;
       shader.uniforms.uFoliageTarget = foliageTarget;
+      shader.uniforms.uFoliageClear = foliageClear;
       // between: 카메라→여행자 선분에서 0.9~1.7m 안이고 여행자보다 앞에 있는 잎에만 예전의 거리 비침을 쓴다.
       // 그 밖의 잎은 카메라에 아주 가까울 때(1.6~2.8m)만 비친다. 고정 구도(uFoliageFade≈0)에서는 둘 다 꺼진다.
+      // 18h: uFoliageClear 가 1이면(명상 구도) 선분 위의 잎은 거리와 상관없이 비운다. 길목은 조금만 넓힌다(둘레 +0.2m, 몸 뒤 0.35m까지).
+      // 몸 뒤의 덤불까지 크게 비우면 풍경에 구멍이 보여서, 여행자의 앞쪽만 비운다.
       const keep = between
         ? `float tl = length(uFoliageTarget);
     vec3 fp = -vViewPosition;
     vec3 fd = uFoliageTarget / max(tl, 0.001);
     float along = dot(fp, fd);
     float off = length(fp - fd * clamp(along, 0.0, tl));
-    float onRay = tl < 0.001 ? 1.0 : (1.0 - smoothstep(tl - 0.6, tl + 0.2, along)) * (1.0 - smoothstep(0.9, 1.7, off));
+    float onRay = tl < 0.001 ? 1.0 : (1.0 - smoothstep(tl - 0.6 + 0.4 * uFoliageClear, tl + 0.2 + 0.15 * uFoliageClear, along)) * (1.0 - smoothstep(0.9 + 0.2 * uFoliageClear, 1.7 + 0.2 * uFoliageClear, off));
     float closeFade = smoothstep(1.6 * uFoliageFade, 2.8 * uFoliageFade + 0.001, camDist);
-    float nearFade = min(mix(1.0, smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, camDist), onRay), closeFade);`
+    float rayFade = mix(smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, camDist), 0.0, uFoliageClear);
+    float nearFade = min(mix(1.0, rayFade, onRay), closeFade);`
         : `float nearFade = smoothstep(${near} * uFoliageFade, ${far} * uFoliageFade + 0.001, camDist);`;
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFoliageFade;\nuniform vec3 uFoliageTarget;").replace(
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uFoliageFade;\nuniform vec3 uFoliageTarget;\nuniform float uFoliageClear;").replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
   {
@@ -152,6 +163,8 @@ export function enhanceFoliage(
   };
   // 옵션이 다른 재질끼리 셰이더가 섞이지 않게 구분한다.
   material.customProgramCacheKey = () => `foliage:${s}:${fade ? `${near}-${far}${between ? "-between" : ""}` : "solid"}:${shadeKey}`;
+  // 18h: 명상 구도를 고를 때(FollowCamera) 이 재질은 "시선이 지나면 비워지는 잎"으로 덜 무겁게 센다.
+  material.userData.seeThrough = fade && between;
 }
 
 /**

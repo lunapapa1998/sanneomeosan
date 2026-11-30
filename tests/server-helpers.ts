@@ -70,6 +70,16 @@ export async function cleanupTracked(): Promise<void> {
         await db.from("travel_posts").delete().eq("id", post.id);
       }
       await db.from("travel_reports").delete().eq("reporter_id", id);
+      // 18차 후속: 나의 여행 사진첩(새 엽서)의 사진·신고도 지운다. 사진첩 표는 계정 삭제를 막으므로(restrict) 먼저 지워야 한다.
+      // 사진첩 표가 아직 없는 시험 환경에서는 조용히 넘어간다.
+      const album = await db.from("travel_album").select("id").eq("owner_id", id);
+      for (const row of album.data ?? []) {
+        const folder = row.id;
+        const files = ((await db.storage.from("travel-album").list(folder)).data ?? []).map((f) => `${folder}/${f.name}`);
+        if (files.length) await db.storage.from("travel-album").remove(files);
+        await db.from("travel_album").delete().eq("id", row.id);
+      }
+      if (!album.error) await db.from("travel_album_reports").delete().eq("reporter_id", id);
       await db.from("travel_admins").delete().eq("user_id", id);
       const { error } = await db.auth.admin.deleteUser(id);
       if (error && !/not.?found/i.test(error.message)) failed.push(error.message);

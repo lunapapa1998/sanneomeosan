@@ -169,14 +169,18 @@ try {
   check("공개를 멈추면 다른 여행자에게 안 보인다", !(await api("/api/travel/posts?kind=lock", b.token)).body.posts.some((p) => p.id === lockId));
 
   console.log("\n[4] 사진과 소리");
-  check("JPEG가 아닌 파일은 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today }, { photo: [Buffer.from("not a jpeg at all"), "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) })).body?.error === "photo");
+  check("JPEG가 아닌 파일은 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today }, { photo: [Buffer.from("not a jpeg at all"), "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) })).body?.error === "photo");
+  // 18차 후속: 사진 우체통은 바깥 사진을 새로 받지 않는다(엽서는 사진첩의 사진으로만, scripts/verify-album.mjs).
+  const legacy = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용" }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
+  check("예전 방식의 사진 우체통(바깥 사진)으로는 새로 건넬 수 없다", legacy.status === 410 && legacy.body?.error === "closed", `status ${legacy.status} ${legacy.body?.error ?? ""}`);
   check("30초가 넘는 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [wav(31), "audio.wav", "audio/wav"] }) })).body?.error === "audio");
   check("WAV가 아닌 소리는 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "북측순환로" }, { audio: [Buffer.from("ID3 fake mp3 data ".repeat(10)), "audio.mp3", "audio/mpeg"] }) })).body?.error === "audio");
   // 17차: 숲의 발견은 장소를 받지 않는다(보내 와도 담지 않는다). 소리만 보낸 것은 사진이 없어 받지 않는다.
   check("숲의 발견은 장소를 보내도 받지 않고, 사진 없는 것은 거절한다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category: "bird", area: "둥지가 있는 정확한 자리" }, { audio: [wav(1), "audio.wav", "audio/wav"] }) })).body?.error === "invalid");
   check("동의 표시가 없으면 받지 않는다", (await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "lock", lockColor: "#E8604F", body: "동의 없음", consent: "no" }) })).body?.error === "consent");
 
-  const card = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "postcard", visitedOn: today, body: "점검용 사진" }, { photo: [jpegWithExif(), "photo.jpg", "image/jpeg"], thumb: [jpegWithExif(), "thumb.jpg", "image/jpeg"] }) });
+  // 18차 후속: 사진 검사(위치정보 걷어 내기·비공개 저장소)는 사진을 받는 숲의 발견으로 본다.
+  const card = await api("/api/travel/posts", a.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, body: "점검용 사진" }, { photo: [jpegWithExif(), "photo.jpg", "image/jpeg"], thumb: [jpegWithExif(), "thumb.jpg", "image/jpeg"] }) });
   const cardId = card.body?.post?.id;
   if (cardId) made.push(cardId);
   check("사진을 건네면 저장된다", card.status === 200 && !!card.body?.post?.photoUrl, `status ${card.status} ${card.body?.error ?? ""}`);
@@ -422,6 +426,15 @@ try {
   }
   for (const id of users) {
     await service.from("travel_posts").delete().eq("author_id", id);
+    // 18차 후속: 사진첩 표가 있는 시험 환경이면 그 계정의 사진첩 줄·파일·신고도 지운다(계정 삭제를 막지 않게).
+    const album = await service.from("travel_album").select("id").eq("owner_id", id);
+    for (const row of album.data ?? []) {
+      const folder = row.id;
+      const files = ((await service.storage.from("travel-album").list(folder)).data ?? []).map((f) => `${folder}/${f.name}`);
+      if (files.length) await service.storage.from("travel-album").remove(files);
+      await service.from("travel_album").delete().eq("id", row.id);
+    }
+    if (!album.error) await service.from("travel_album_reports").delete().eq("reporter_id", id);
     await service.from("travel_admins").delete().eq("user_id", id);
     await service.auth.admin.deleteUser(id);
   }

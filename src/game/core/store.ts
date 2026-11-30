@@ -13,7 +13,8 @@ export type Quality = "high" | "low";
  * spaces 공간 선택 / escape 남산탈출기 / seoullo 서울로 / journey 나의 서울로 / traveler 나의 여행자
  * shared 여행자들이 함께 남기는 것(overlayArg 에 종류: forest, bookmark, lock, postcard)
  */
-export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared";
+/** 18차 후속: album 나의 여행 사진첩, postbox 사진 우체통 앞에서 연 엽서 화면(엽서를 넣을 수 있는 곳은 여기뿐). */
+export type Overlay = null | "spaces" | "escape" | "seoullo" | "journey" | "traveler" | "shared" | "album" | "postbox";
 
 interface GameState {
   phase: Phase;
@@ -460,6 +461,15 @@ export const live = {
   cameraReturn: null as { yaw: number; frames: number } | null,
   /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
   hideAvatar: false,
+  /**
+   * 18차 후속(지시 16): 순간 담기 창이 열려 있는 동안(촬영 모드와 결과 확인). 탈것은 이 동안 여행자를 내려놓지 않는다
+   * (케이블카가 도착해도 저절로 내리지 않고, E 키로도 내리지 않는다).
+   */
+  snapOpen: false,
+  /** 순간 담기에서 여행자와 함께 찍는 동안. 케이블카 안에서는 여행자가 주인공으로 보이는 객차 안 구도로 바꾼다. */
+  snapPortrait: false,
+  /** 지금 공간이 보여 주는 계절(케이블카처럼 계절을 고르는 공간만 적는다). 비어 있으면 촬영한 날의 계절을 쓴다. */
+  sceneSeason: null as "spring" | "summer" | "autumn" | "winter" | null,
   /** 활동 중에 잠시 바꿔 쓰는 카메라 구도(16차, 숲의 침대에서 하늘이나 나무를 바라볼 때). 없으면 활동의 구도. */
   gaze: null as CameraShot | null,
   /**

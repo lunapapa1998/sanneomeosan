@@ -5,6 +5,7 @@ import { useGame } from "@/game/core/store";
 import { useJournal } from "@/lib/journal";
 import { getSpaceModule, PUBLIC_SPACES } from "@/game/spaces/registry";
 import { BRAND } from "@/lib/brand";
+import { STORY_LABEL } from "@/features/escape/labels";
 import { VolumeControl } from "./ActivityPanel";
 
 /**
@@ -55,7 +56,8 @@ export function TextTour({ onBack, backLabel }: { onBack?: () => void; backLabel
           <p className="tour-copy">{BRAND.beforeCopy}</p>
           <p className="page-actions">
             <button type="button" className="button-quiet" onClick={() => openOverlay("escape")}>
-              {BRAND.escape} 읽기
+              {/* 18차 후속(18h 5): 예전 이름(남산탈출기)을 쓰지 않는다. */}
+              {STORY_LABEL} 읽기
             </button>
             <button type="button" className="button-quiet" onClick={() => openOverlay("seoullo")}>
               {BRAND.seoullo} 열기

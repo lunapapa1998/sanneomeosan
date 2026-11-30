@@ -13,7 +13,7 @@ export interface QuickAction {
   label: string;
   ids: string[];
   shared?: SharedKind;
-  /** 공동 콘텐츠의 사물(관찰소, 우체통)로 가는 버튼. */
+  /** 공동 콘텐츠의 사물(우체통)로 가는 버튼. 18h: 둘레길의 숲의 발견은 자리를 옮기지 않으므로(shared) 여기에 해당하지 않는다. */
   needsShared?: boolean;
   /** 자리로 가기 전에 할 일(같은 자리에서 하는 일이 둘일 때 어느 쪽인지 알려 준다). */
   before?: () => void;
@@ -28,7 +28,9 @@ export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
     { label: "나의 돌탑", ids: ["cairn"] },
     // 16차: 명상하기는 숲의 침대에서 떼어 냈다. 어디서든 지금 선 자리에서 명상 설정창을 연다(침대로 옮겨 가지 않는다).
     { label: "명상하기", ids: [], open: () => openMeditation() },
-    { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },
+    // 18h(지시 13): 숲의 발견은 지금 선 자리에서 바로 연다. 예전에는 관찰소(forest-watch) 앞으로 옮겨 세웠는데,
+    // 기획자가 자동 이동을 원하지 않았다. 관찰소의 자리와 E로 여는 기능은 그대로다(다가가서 열 수도 있다).
+    { label: "숲의 발견", ids: [], shared: "forest" },
   ],
   library: [
     // 책 읽기와 몰입하기는 같은 의자에서 하지만 서로 다른 일이다. 문장 남기기(책갈피)는 책 읽기 안에 있다.

@@ -25,9 +25,14 @@ interface Overview {
   feedback?: { unread: AdminPost[]; confirmed: AdminPost[]; unreadTotal: number | null };
   cleanup: { expiredWaiting: number; deleting: number; failures: number; lastFailureAt: string | null };
   storage: { files: number; bytes: number; counted: number };
+  /**
+   * 18차 후속: 새 엽서(나의 여행 사진첩의 사진을 우체통에 넣은 것). 사전 승인 없이 공개되므로 신고를 보고 사후에 내린다.
+   * 서버에 사진첩 표가 아직 없으면 null.
+   */
+  album?: { reported: AdminPost[]; showing: AdminPost[]; hidden: AdminPost[]; photos: number } | null;
 }
 
-type Tab = "pending" | "feedback" | "reported" | "approved" | "hidden" | "state";
+type Tab = "pending" | "feedback" | "reported" | "approved" | "hidden" | "album" | "state";
 type Gate = "checking" | "signed-out" | "not-admin" | "ready" | "offline";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -37,6 +42,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "reported", label: "신고된 것" },
   { id: "approved", label: "공개 중" },
   { id: "hidden", label: "공개 멈춤" },
+  // 18차 후속: 우체통에 넣은 새 엽서. 신고된 것이 먼저 보인다.
+  { id: "album", label: "새 엽서" },
   { id: "state", label: "저장과 정리" },
 ];
 
@@ -170,6 +177,67 @@ function Item({ post, busy, onAct }: { post: AdminPost; busy: boolean; onAct: (i
   );
 }
 
+/** 18차 후속: 새 엽서 한 장. 공개 내리기(다시 공개되지 않음), 신고만 닫기, 사진까지 삭제. */
+function AlbumItem({ post, hidden, busy, onAct }: { post: AdminPost; hidden: boolean; busy: boolean; onAct: (id: string, action: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <li className="admin-item">
+      <div className="admin-media">
+        {post.thumbUrl && post.photoUrl && (
+          <a href={post.photoUrl} target="_blank" rel="noreferrer" aria-label="사진을 새 창에서 크게 보기">
+            {/* 서버가 잠깐만 내어 주는 주소라 일반 img 를 쓴다. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.thumbUrl} alt={post.body || "새 엽서의 사진"} />
+          </a>
+        )}
+      </div>
+      <div className="admin-text">
+        <p className="admin-kind">새 엽서, {post.place ?? ""}</p>
+        {post.body && <p className="admin-body">{post.body}</p>}
+        <p className="note">
+          {post.nickname}, 넣은 날 {post.createdAt ? seoulDate(post.createdAt) : post.createdOn}
+          {post.expiresAt && !hidden ? `, ${seoulDate(post.expiresAt)}에 전시에서 빠짐(사진첩의 사진은 남음)` : ""}
+          {hidden ? ", 공개를 내림" : ""}
+        </p>
+        {post.reports.length > 0 && (
+          <ul className="admin-reports" aria-label="신고된 까닭">
+            {post.reports.map((reason, index) => (
+              <li key={`${reason}-${index}`}>{reason}</li>
+            ))}
+          </ul>
+        )}
+        <div className="row">
+          {!hidden && (
+            <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "hide")}>
+              공개 내리기
+            </button>
+          )}
+          {post.reports.length > 0 && (
+            <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "dismiss")}>
+              문제없음(신고 닫기)
+            </button>
+          )}
+          {asking ? (
+            <>
+              <span className="note">여행자의 사진첩에서도 사진이 지워지고 되돌릴 수 없어요.</span>
+              <button type="button" className="button-quiet is-small" disabled={busy} onClick={() => onAct(post.id, "delete")}>
+                지울게요
+              </button>
+              <button type="button" className="link-button" onClick={() => setAsking(false)}>
+                그만두기
+              </button>
+            </>
+          ) : (
+            <button type="button" className="link-button" disabled={busy} onClick={() => setAsking(true)}>
+              사진까지 삭제
+            </button>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 export function AdminScreen() {
   const [gate, setGate] = useState<Gate>("checking");
   const [token, setToken] = useState("");
@@ -242,6 +310,15 @@ export function AdminScreen() {
     setBusy(false);
   };
 
+  const actAlbum = async (id: string, action: string) => {
+    setBusy(true);
+    setMessage("");
+    const result = await request(`/api/travel/admin/album/${id}`, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    if (result.status !== 200) setMessage("처리하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
+    await load(token);
+    setBusy(false);
+  };
+
   const runCleanup = async () => {
     setBusy(true);
     const result = await request<{ found: number; removed: number; failed: number }>("/api/travel/admin/cleanup", token, { method: "POST" });
@@ -254,7 +331,15 @@ export function AdminScreen() {
   // 17차: 의견은 공개 검수 목록과 따로 본다(읽기 전은 확인 기다림, 읽은 것은 공개 멈춤 상태로 저장된다).
   // 17차 검토: 서버가 의견을 공개 검수 목록에서 빼고 따로 보낸다(확인 전이 먼저, 그다음 확인함).
   const feedback = [...(data?.feedback?.unread ?? []), ...(data?.feedback?.confirmed ?? [])];
-  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = { pending: data?.pending ?? [], feedback, reported, approved: data?.approved ?? [], hidden: data?.hidden ?? [] };
+  const albumCards = [...(data?.album?.reported ?? []), ...(data?.album?.showing ?? [])];
+  const lists: Record<Exclude<Tab, "state">, AdminPost[]> = {
+    pending: data?.pending ?? [],
+    feedback,
+    reported,
+    approved: data?.approved ?? [],
+    hidden: data?.hidden ?? [],
+    album: [...albumCards, ...(data?.album?.hidden ?? [])],
+  };
 
   return (
     <main className="page admin">
@@ -304,7 +389,13 @@ export function AdminScreen() {
               {TABS.map((t) => (
                 <button key={t.id} type="button" className="choice" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
                   {t.label}
-                  {t.id === "feedback" ? ` ${typeof data?.feedback?.unreadTotal === "number" ? data.feedback.unreadTotal : (data?.feedback?.unread.length ?? 0)}` : t.id !== "state" ? ` ${lists[t.id].length}` : ""}
+                  {t.id === "feedback"
+                    ? ` ${typeof data?.feedback?.unreadTotal === "number" ? data.feedback.unreadTotal : (data?.feedback?.unread.length ?? 0)}`
+                    : t.id === "album"
+                      ? ` ${data?.album?.reported.length ?? 0}`
+                      : t.id !== "state"
+                        ? ` ${lists[t.id].length}`
+                        : ""}
                 </button>
               ))}
               <button type="button" className="link-button" onClick={() => load(token)}>
@@ -328,7 +419,26 @@ export function AdminScreen() {
                   ` 확인 전 의견이 모두 ${data.feedback.unreadTotal}개라, 오래된 ${data.feedback.unread.length}개만 보입니다. 확인하면 다음 것이 이어서 보입니다.`}
               </p>
             )}
+            {tab === "album" && (
+              <p className="note">
+                {data.album
+                  ? `우체통에 넣은 새 엽서는 사전 승인 없이 바로 공개되고, 넣은 때부터 7일 동안 보입니다. 신고된 엽서가 먼저 보입니다(옆의 수는 신고된 엽서). 공개를 내리면 다시 공개되지 않고, 사진은 여행자의 사진첩에 남습니다. 지금 사진첩에 있는 사진은 모두 ${data.album.photos}장입니다.`
+                  : "서버에 나의 여행 사진첩 표가 아직 없습니다(새 SQL 실행 전). 새 엽서 기능은 SQL 실행 뒤에 열립니다."}
+              </p>
+            )}
+            {tab === "album" ? (
+              lists.album.length === 0 ? (
+                <p className="note">여기에는 지금 아무것도 없습니다.</p>
+              ) : (
+                <ul className="admin-list">
+                  {lists.album.map((post) => (
+                    <AlbumItem key={post.id} post={post} hidden={!albumCards.some((c) => c.id === post.id)} busy={busy} onAct={actAlbum} />
+                  ))}
+                </ul>
+              )
+            ) : null}
             {tab !== "state" &&
+              tab !== "album" &&
               (lists[tab].length === 0 ? (
                 <p className="note">여기에는 지금 아무것도 없습니다.</p>
               ) : (

@@ -194,6 +194,9 @@ export async function listPosts(kind: SharedKind, viewer: string | null): Promis
 export async function createPost(author: string, form: FormData): Promise<TravelPost> {
   const kind = form.get("kind");
   if (typeof kind !== "string" || !TRAVEL_KINDS.includes(kind as TravelKind)) throw new TravelError("invalid");
+  // 18차 후속(지시 17·20): 사진 우체통은 바깥의 실물 사진을 받지 않는다. 엽서는 나의 여행 사진첩(산넘어산 안에서 찍은 사진)으로만
+  // 우체통 앞에서 넣는다(src/server/album.ts). 예전에 건넨 엽서와 그 검수·만료 정리는 그대로다.
+  if (kind === "postcard") throw new TravelError("closed", 410);
   if (form.get("consent") !== "yes") throw new TravelError("consent");
   const nickname = clean(form.get("nickname"), L.nickname);
   if (!nickname) throw new TravelError("invalid");

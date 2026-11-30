@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { DROP_MS, usePostbox } from "@/features/album/postbox";
 import { fadeNearCamera } from "@/game/core/instancing";
 import { sharedContentOn } from "@/lib/travel";
 import { useFeed } from "./api";
@@ -144,10 +145,53 @@ export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: numbe
 }
 
 /** 여행자의 사진 우체통: 승강장 대합실 문 옆에 선다. */
+/**
+ * 18차 후속(지시 22, 6단계): 여행자가 넣은 엽서가 우체통의 틈으로 들어가는 짧은 움직임.
+ * 우체통 앞 손높이에서 출발해 틈 앞까지 올라온 뒤 틈 속으로 미끄러져 사라지고, 깃발이 한 번 까딱인다.
+ */
+function stepDrop(g: THREE.Group | null, flag: THREE.Group | null): void {
+  if (!g) return;
+  const at = usePostbox.getState().dropAt;
+  const t = at === null ? 2 : (performance.now() - at) / DROP_MS;
+  if (t < 0 || t >= 1) {
+    g.visible = false;
+    if (flag) flag.rotation.x = 0;
+    return;
+  }
+  g.visible = true;
+  // 앞 0.55m·손높이 0.95m → 틈 앞(높이 1.42m) → 틈 속.
+  const rise = Math.min(1, t / 0.62);
+  const ease = 1 - (1 - rise) ** 3;
+  const slide = Math.max(0, (t - 0.62) / 0.38);
+  g.position.set(0, 0.95 + (1.42 - 0.95) * ease, 0.55 - 0.27 * ease - 0.22 * slide);
+  g.rotation.set(-0.25 * (1 - ease), 0, 0);
+  g.scale.setScalar(1 - 0.15 * slide);
+  if (flag) flag.rotation.x = t > 0.7 ? Math.sin((t - 0.7) * 20) * 0.35 * (1 - t) : 0;
+}
+
 export function Postbox({ x, y, z, heading }: { x: number; y: number; z: number; heading: number }) {
   const plate = useBoardTexture([{ text: "사진 우체통", size: 58, y: 64 }], 384, 128);
+  const card = useRef<THREE.Group>(null);
+  const flag = useRef<THREE.Group>(null);
+  useFrame(() => stepDrop(card.current, flag.current));
+  // 엽서를 넣는 장면이 여행자를 세울 자리와 카메라 방향을 알 수 있게, 이 우체통의 자리를 알려 둔다.
+  useEffect(() => {
+    usePostbox.setState({ spot: { x, z, heading } });
+    return () => usePostbox.setState({ spot: null });
+  }, [x, z, heading]);
   return (
     <group position={[x, y, z]} rotation={[0, heading, 0]}>
+      {/* 엽서를 넣는 순간에만 보이는 엽서 한 장(stepDrop 이 움직인다). */}
+      <group ref={card} visible={false}>
+        <mesh>
+          <boxGeometry args={[0.2, 0.135, 0.006]} />
+          <meshLambertMaterial color={IVORY} />
+        </mesh>
+        <mesh position={[0, 0.012, 0.0035]}>
+          <planeGeometry args={[0.17, 0.085]} />
+          <meshBasicMaterial color="#91C3E7" />
+        </mesh>
+      </group>
       <mesh position={[0, 0.5, 0]} castShadow>
         <cylinderGeometry args={[0.07, 0.09, 1, 10]} />
         <meshLambertMaterial color="#5A5F58" flatShading />
@@ -174,15 +218,17 @@ export function Postbox({ x, y, z, heading }: { x: number; y: number; z: number;
         <planeGeometry args={[0.46, 0.155]} />
         <meshLambertMaterial map={plate} />
       </mesh>
-      {/* 깃발 */}
-      <mesh position={[0.33, 1.4, 0]} castShadow>
-        <boxGeometry args={[0.03, 0.34, 0.03]} />
-        <meshLambertMaterial color={IVORY} />
-      </mesh>
-      <mesh position={[0.33, 1.53, 0.09]}>
-        <boxGeometry args={[0.03, 0.12, 0.18]} />
-        <meshLambertMaterial color="#91C3E7" />
-      </mesh>
+      {/* 깃발: 엽서가 들어가면 한 번 까딱인다. 아래 끝(높이 1.23m)을 축으로 돈다. */}
+      <group ref={flag} position={[0.33, 1.23, 0]}>
+        <mesh position={[0, 0.17, 0]} castShadow>
+          <boxGeometry args={[0.03, 0.34, 0.03]} />
+          <meshLambertMaterial color={IVORY} />
+        </mesh>
+        <mesh position={[0, 0.3, 0.09]}>
+          <boxGeometry args={[0.03, 0.12, 0.18]} />
+          <meshLambertMaterial color="#91C3E7" />
+        </mesh>
+      </group>
     </group>
   );
 }

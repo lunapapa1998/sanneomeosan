@@ -53,7 +53,8 @@ export const SPACES: SpaceInfo[] = [
     timeOfDay: "",
     verb: "넓히다",
     copy: ["", ""],
-    feature: "남산탈출기",
+    // 18차 후속(18h 5): 예전 이름(남산탈출기)을 쓰지 않는다. 이 공간의 길찾기 튜토리얼 이름으로 바꿨다(AI 판단).
+    feature: "남산 너머의 길",
     intro: "",
     available: true,
     hidden: true,

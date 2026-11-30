@@ -1,5 +1,5 @@
 /*
- * 남산탈출기, 서울로, 나의 서울로의 화면 스타일.
+ * 남산 이야기(프롤로그와 이야기), 서울로, 나의 서울로의 화면 스타일.
  * 글 중심의 화면이므로 키보드 조작과 화면 낭독기, 충분한 대비를 우선한다.
  */
 
@@ -577,7 +577,7 @@ a.button-quiet,
   color: var(--pine);
 }
 
-/* ---------- 남산탈출기: 어둠과 문장 ---------- */
+/* ---------- 예전 블랙아웃(10차): 어둠과 문장 ---------- */
 
 .blackout {
   position: fixed;
@@ -751,7 +751,7 @@ a.button-quiet,
   margin-bottom: 0.6rem;
 }
 
-/* ---------- 10차: 남산탈출기의 이야기 ----------
+/* ---------- 10차: 남산 이야기(예전 이름 남산탈출기)의 장면 ----------
  * 한 화면에 한 장면. 사진과 여백, 글자만 쓴다. 문장은 한 줄씩 차례로 나타난다.
  * 낮의 남산은 아이보리, 남산 밖의 길은 어둠. 꾸밈과 효과를 더하지 않는다.
  */
@@ -848,19 +848,6 @@ a.button-quiet,
   font-family: var(--display);
   font-size: clamp(1.6rem, 6.6vw, 2.35rem);
   line-height: 1.55;
-}
-
-.story-lines .story-turn {
-  margin-top: 0.9rem;
-  color: #f4d58d;
-}
-
-.story-lines .story-name {
-  margin-top: 0.6rem;
-  font-family: var(--display);
-  font-size: clamp(2rem, 8.5vw, 3.2rem);
-  line-height: 1.2;
-  letter-spacing: 0.04em;
 }
 
 .story-note {
@@ -962,161 +949,261 @@ a.button-quiet,
   }
 }
 
-/* ---------- 18차: 서울로의 지역 고르기 ----------
- * 동네마다 한 장의 입장권. 스탬프 티켓과 같은 말씨(얇은 녹색 테, 절취선과 반달 홈, 지역 색의 그루터기)를 쓴다.
- * 잠긴 동네는 자물쇠, 스탬프를 받은 동네는 도장, 준비 중인 동네는 빈 점선 도장 자리. 실제 장소 사진은 쓰지 않는다.
+/* ---------- 18차 후속: 서울로의 지역 고르기(작은 입장권과 가로 캐러셀) ----------
+ * 18h 2: 예전의 큰 입장권(두꺼운 녹색 테, 큰 그루터기)이 지나치게 크고 장식적이라는 지적에 따라 작고 차분하게 줄였다.
+ * 입장권의 정체성(절취선, 위아래의 작은 반달 홈, 오른쪽 그루터기)은 남기고, 테두리는 가는 선 하나, 그림자는 없다.
+ * 동네 이름과 재미있는 소제목이 중심이다. 실제 장소 사진은 쓰지 않는다.
+ * 잠긴 동네는 자물쇠, 스탬프를 받은 동네는 도장, 준비 중인 동네는 빈 점선 자리(18차의 조건 그대로).
+ * 지역은 가로 한 줄에 놓고 밀어서 넘긴다(PC는 화살표 버튼, 휴대전화는 손가락과 스냅). 지역이 늘어나도 한 장씩 붙을 뿐이다.
  */
 .page .home-section.is-regions h2 {
+  margin: 0;
   font-size: clamp(1.45rem, 4.8vw, 1.85rem);
   line-height: 1.35;
 }
 
-.region-tickets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
-  gap: 1rem;
-  margin: 1.2rem 0 0;
-  padding: 0;
-  list-style: none;
+.region-carousel {
+  margin-top: 2.4rem;
 }
 
-.region-tickets > li {
-  display: grid;
-  align-content: start;
+.region-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.region-nav {
+  display: flex;
+  flex: none;
   gap: 0.45rem;
 }
 
+.region-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--san) 28%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--san);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.region-arrow:hover {
+  background: color-mix(in srgb, var(--san) 8%, transparent);
+}
+
+.region-arrow[aria-disabled="true"] {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.region-arrow[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+.region-arrow:focus-visible {
+  outline: 3px solid var(--san);
+  outline-offset: 2px;
+}
+
+.region-arrow svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* 가로 한 줄. 스크롤 막대는 숨기고(점으로 위치를 보인다), 한 장씩 왼쪽 가장자리에 멈춘다. */
+.region-tickets {
+  position: relative;
+  display: flex;
+  gap: 0.7rem;
+  margin: 0.9rem 0 0;
+  /* 초점 테두리가 잘리지 않게 안쪽에 조금 여유를 둔다. */
+  padding: 0.3rem 0.25rem 0.35rem;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.region-tickets::-webkit-scrollbar {
+  display: none;
+}
+
+/* 한 장의 너비. 휴대전화에서는 다음 입장권이 오른쪽에 조금 보이도록 줄 너비의 4분의 3쯤. 입장권의 높이는 한 줄 안에서 같다. */
+.region-tickets > li {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(14.5rem, 80%);
+  scroll-snap-align: start;
+}
+
+.region-tickets > li > .region-ticket {
+  flex: 1 0 auto;
+}
+
+/*
+ * 오른쪽에 넘길 입장권이 더 있으면 그 가장자리를 살짝 흐리게 해, 옆으로 이어진다는 것을 보인다.
+ * 왼쪽은 입장권이 반쯤 잘려 있을 때만(오른쪽 끝까지 밀었을 때) 짧게 흐린다. 한 장의 시작에 멈춰 있을 때는 글이 시작되는 자리라 흐리지 않는다.
+ */
+.region-carousel.has-after .region-tickets {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2.2rem), transparent);
+}
+
+.region-carousel.has-before .region-tickets {
+  mask-image: linear-gradient(90deg, transparent, #000 1.8rem);
+}
+
+.region-carousel.has-before.has-after .region-tickets {
+  mask-image: linear-gradient(90deg, transparent, #000 1.8rem, #000 calc(100% - 2.2rem), transparent);
+}
+
 .region-ticket {
-  --rim: 2px;
-  --notch: 0.68rem;
-  --edge-color: var(--san);
+  --edge-color: color-mix(in srgb, var(--san) 24%, transparent);
+  --notch: 0.4rem;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6rem;
+  grid-template-columns: minmax(0, 1fr) 2.9rem;
   width: 100%;
-  min-height: 8.8rem;
+  min-height: 5.8rem;
   margin: 0;
   padding: 0;
-  border: var(--rim) solid var(--edge-color);
-  border-radius: 1.05rem;
+  border: 1px solid var(--edge-color);
+  border-radius: 0.8rem;
   background: var(--ivory);
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition:
-    transform 0.18s ease,
+    border-color 0.18s ease,
     background-color 0.18s ease;
 }
 
 button.region-ticket:hover {
+  --edge-color: color-mix(in srgb, var(--san) 46%, transparent);
   background: #fbf9f3;
-  transform: translateY(-1px);
 }
 
 button.region-ticket:focus-visible {
-  outline: 3px solid var(--san);
-  outline-offset: 3px;
+  outline: 2px solid var(--san);
+  outline-offset: 2px;
 }
 
 .region-ticket-body {
   display: grid;
   align-content: center;
-  gap: 0.12rem;
+  gap: 0.05rem;
   min-width: 0;
-  padding: 1rem 0.95rem 1.05rem 1.2rem;
+  padding: 0.6rem 0.55rem 0.65rem 0.8rem;
 }
 
 .page .region-ticket .region-volume {
   min-height: 1.1em;
   font-family: var(--display);
-  font-weight: 500;
-  font-size: 0.8rem;
+  font-weight: 700;
+  font-size: 0.62rem;
+  line-height: 1.4;
   letter-spacing: 0.12em;
   color: var(--pine);
 }
 
 .page .region-ticket .region-name {
-  font-size: 1.6rem;
+  font-size: 1.12rem;
   line-height: 1.25;
 }
 
 .page .region-ticket .region-title {
-  font-size: 0.97rem;
-  line-height: 1.55;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
 }
 
 .page .region-ticket .region-state {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
   color: var(--ink-soft);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.24em;
+  text-underline-offset: 0.22em;
 }
 
-/* 오른쪽 그루터기: 절취선(점선)으로 나뉘고, 위아래에 반달 홈이 파여 있다. */
+/* 오른쪽 그루터기: 가는 절취선으로 나뉘고 위아래에 작은 반달 홈. 지역 색은 옅게만 깐다. */
 .region-ticket-stub {
   position: relative;
   display: grid;
   place-items: center;
   align-content: center;
-  border-left: var(--rim) dashed color-mix(in srgb, var(--edge-color) 60%, transparent);
-  border-radius: 0 calc(1.05rem - var(--rim)) calc(1.05rem - var(--rim)) 0;
-  background: var(--tone, var(--san));
-  color: var(--stamp-ink, var(--ivory));
+  border-left: 1px dashed var(--edge-color);
+  border-radius: 0 calc(0.8rem - 1px) calc(0.8rem - 1px) 0;
+  background: color-mix(in srgb, var(--tone, var(--san)) 18%, var(--ivory));
+  color: var(--san);
 }
 
 .region-ticket-stub::before,
 .region-ticket-stub::after {
   content: "";
   position: absolute;
-  left: calc(var(--notch) * -1 - var(--rim) / 2);
+  left: calc(var(--notch) * -1 - 0.5px);
   width: calc(var(--notch) * 2);
   height: calc(var(--notch) * 2);
-  border: var(--rim) solid var(--edge-color);
+  border: 1px solid var(--edge-color);
   border-radius: 50%;
   background: var(--ivory);
 }
 
 .region-ticket-stub::before {
-  top: calc(var(--notch) * -1 - var(--rim));
-  clip-path: inset(50% -4px -4px -4px);
+  top: calc(var(--notch) * -1 - 1px);
+  clip-path: inset(50% -2px -2px -2px);
 }
 
 .region-ticket-stub::after {
-  bottom: calc(var(--notch) * -1 - var(--rim));
-  clip-path: inset(-4px -4px 50% -4px);
+  bottom: calc(var(--notch) * -1 - 1px);
+  clip-path: inset(-2px -2px 50% -2px);
 }
 
 .region-lock {
   display: grid;
   justify-items: center;
-  gap: 0.3rem;
-  font-size: 0.8rem;
+  gap: 0.2rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .region-lock svg {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
-/* 스탬프를 받은 동네: 그루터기를 비우고 지역 색의 도장을 찍는다(16차의 도장 그대로). */
+/* 스탬프를 받은 동네: 그루터기를 비우고 지역 색의 작은 도장을 찍는다(16차의 도장 그대로, 크기만 줄임). */
 .region-ticket.is-stamped .region-ticket-stub {
   background: transparent;
 }
 
 .region-ticket .stamp-mark.is-card {
   position: static;
-  width: 4.5rem;
+  width: 2.55rem;
   margin: 0;
 }
 
 /* 준비 중인 동네: 점선 테두리와 빈 도장 자리. 누를 수 없다. */
 .region-ticket.is-soon {
-  --edge-color: color-mix(in srgb, var(--san) 42%, transparent);
+  --edge-color: color-mix(in srgb, var(--san) 30%, transparent);
   border-style: dashed;
   cursor: default;
   color: var(--ink-soft);
@@ -1134,34 +1221,62 @@ button.region-ticket:focus-visible {
 }
 
 .region-soon-slot {
-  width: 3.4rem;
+  width: 1.7rem;
   aspect-ratio: 1;
-  border: 2px dashed color-mix(in srgb, var(--san) 42%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--san) 40%, transparent);
   border-radius: 50%;
 }
 
-@media (max-width: 420px) {
-  .region-ticket {
-    grid-template-columns: minmax(0, 1fr) 5.2rem;
-    min-height: 8.2rem;
-  }
+/* 지금 위치: 가는 점. 지금 보는 입장권의 점만 길게. */
+.region-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.38rem;
+  margin-top: 0.55rem;
+}
 
-  .page .region-ticket .region-name {
-    font-size: 1.45rem;
+.region-dots span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--san) 22%, transparent);
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.region-dots span.is-on {
+  width: 1.1rem;
+  background: var(--san);
+}
+
+/* 손가락으로 쓰는 기기와 좁은 화면에서는 화살표 대신 밀어서 넘긴다. */
+@media (hover: none), (max-width: 640px) {
+  .region-nav {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .region-tickets {
+    scroll-behavior: auto;
+  }
+
   .region-ticket,
-  button.region-ticket:hover {
+  .region-arrow,
+  .region-dots span {
     transition: none;
-    transform: none;
   }
 }
 
-/* ---------- 18차: 서울로 프롤로그 ----------
- * 암전 → 남산 사진 한 장 위의 작은 원형 시야 → 독백 두 줄 → 다시 완전한 어둠 → 검은 바탕에 흰 글씨의 이야기.
- * 시야의 재현이 아니라 도시의 보행 장벽을 상징하는 연출이다. 깜빡임, 확대, 흔들림, 사진 전환을 쓰지 않는다.
+/* ---------- 18차 후속: 서울로 프롤로그(세 단계) ----------
+ * ① 블랙아웃 → ② 시선 전환 → ③ 참여 연결. 기획자 확정 원고(BRAND.seoulloPrologue)를 그대로 싣는다(18h 4).
+ * 글꼴 위계(PC와 휴대전화가 같다. 크기만 화면 폭을 따라 함께 줄어든다):
+ *   헤드라인 = 서울알림체(이야기에서 홀로 세우는 문장과 같은 크기),
+ *   본문 = 얇은 고딕(이야기 본문과 같은 크기·줄 간격),
+ *   안내 카피 = 서울알림체(본문과 같은 크기로, 글꼴만 바꿔 강조),
+ *   작은 설명 = 이야기 화면에서 승인된 작은 글씨(.story-note 와 같은 크기·색).
+ * 시야의 재현이 아니라 익숙한 풍경 너머의 이야기를 만나기 위한 연출이다. 깜빡임, 확대, 흔들림을 쓰지 않는다.
  */
 .prologue-dim {
   position: fixed;
@@ -1176,101 +1291,346 @@ button.region-ticket:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 60;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #000;
-  color: #fff;
+  color: #f3f1ea;
 }
 
-.prologue-vision {
-  --vx: 50%;
-  --vy: 34%;
-  --vr: 0.14;
-  /* 시야 원의 반지름: 휴대전화에서도 PC에서도 화면의 아주 작은 부분만. */
-  --r: clamp(36px, 7.2vmin, 76px);
-  position: absolute;
+/* 프롤로그 전체는 초점을 받아 화면 읽기 프로그램이 이 창에서 시작하게 할 뿐, 누르는 대상이 아니므로 테두리를 그리지 않는다. */
+.prologue:focus {
+  outline: none;
+}
+
+/* ①·②에서는 화면 어디를 눌러도 다음 단계로 넘어간다. */
+.prologue.is-step-1,
+.prologue.is-step-2 {
+  cursor: pointer;
+}
+
+.prologue-stage {
+  min-height: 100%;
+}
+
+/* ① 블랙아웃: 완전한 검은 화면 가운데의 헤드라인과 작은 설명. */
+.prologue-dark {
+  position: fixed;
   inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.1rem;
+  padding: calc(1.5rem + var(--safe-top)) calc(1.5rem + var(--safe-right)) calc(1.5rem + var(--safe-bottom)) calc(1.5rem + var(--safe-left));
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.prologue-dark.is-gone {
   opacity: 0;
-  transition: opacity 1.4s ease;
 }
 
-.prologue-vision.is-on {
-  opacity: 1;
+.prologue-headline {
+  display: grid;
+  gap: 0.1em;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.55rem, 6.2vw, 2.2rem);
+  line-height: 1.55;
+  color: #fff;
+  text-wrap: balance;
 }
 
-.prologue-vision img {
+.prologue-headline span {
+  display: block;
+  opacity: 0;
+  animation: prologue-fade-in 1s ease forwards;
+}
+
+.prologue-headline span:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+.prologue-note {
+  max-width: 26rem;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  animation: prologue-fade-in 1s ease 0.9s forwards;
+}
+
+/* ②·③ 시선 전환과 참여 연결: 왼쪽에 아카이브 사진, 오른쪽에 본문과 안내(휴대전화는 위아래로). */
+.prologue-editorial {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: calc(2rem + var(--safe-top)) calc(1.5rem + var(--safe-right)) calc(2rem + var(--safe-bottom)) calc(1.5rem + var(--safe-left));
+}
+
+.prologue-spread {
+  display: grid;
+  grid-template-columns: auto minmax(0, 30rem);
+  align-items: center;
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+  max-width: 60rem;
+}
+
+.prologue-archive {
+  position: relative;
+  height: min(68dvh, 31rem);
+  aspect-ratio: 922 / 1536;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: #050605;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* 기획자의 사진은 색과 구도를 손대지 않고, 덜 밝게만 떠오르게 한다(어둠이 다 걷히지 않은 상태). */
+.prologue-archive img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* 가로 화면에서 타워의 전망대가 원이 지나는 높이(화면의 약 38%)에 오도록 맞춘 자리. */
-  object-position: 50% 62%;
+  object-position: 50% 55%;
+  opacity: 0;
+  animation: prologue-archive-in 2.2s ease 0.2s forwards;
 }
 
-/* 사진 위의 검은 막. 원 안은 비우고, 가장자리는 부드럽게 어둠으로 넘어간다. */
-.prologue-mask {
+@keyframes prologue-archive-in {
+  to {
+    opacity: 0.66;
+  }
+}
+
+/* 사진 위의 검은 막: 가장자리와 아래쪽이 짙어, 길 위의 핀이 어둠 속에서 밝혀지는 자리가 된다. */
+.prologue-veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle calc(var(--r) * var(--vr)) at var(--vx) var(--vy),
-    rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0) 55%,
-    rgba(0, 0, 0, 0.88) 86%,
-    #000 100%
-  );
+  background:
+    radial-gradient(120% 90% at 50% 35%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0.82) 100%);
 }
 
-.prologue-words {
+/* ③ 길 위의 핀과 기록 카드: 단순한 도형. ②에서는 보이지 않다가 ③에서 차례로 은은하게 밝혀진다. */
+.prologue-trail {
   position: absolute;
-  left: 50%;
-  bottom: calc(15% + var(--safe-bottom));
-  display: grid;
-  gap: 1rem;
-  width: min(30rem, calc(100% - 3rem));
-  text-align: center;
-  transform: translateX(-50%);
-  transition: opacity 1.3s ease;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 48%;
+  overflow: visible;
 }
 
-.prologue-words.is-leaving {
+.trail-path {
+  fill: none;
+  stroke: rgba(244, 240, 231, 0.5);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 5;
   opacity: 0;
 }
 
-.prologue-line {
+.trail-card rect {
+  fill: rgba(244, 240, 231, 0.1);
+  stroke: rgba(244, 240, 231, 0.62);
+  stroke-width: 1;
+}
+
+.trail-card line {
+  stroke: rgba(244, 240, 231, 0.55);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.trail-card,
+.trail-pin {
+  opacity: 0;
+}
+
+.trail-pin path {
+  fill: #91c3e7;
+}
+
+.trail-pin-dot {
+  fill: #0b1410;
+}
+
+.trail-pin-glow {
+  fill: rgba(145, 195, 231, 0.55);
+}
+
+.prologue.is-step-3 .trail-path {
+  animation: prologue-fade-in 1.2s ease forwards;
+}
+
+.prologue.is-step-3 .trail-card,
+.prologue.is-step-3 .trail-pin {
+  animation: prologue-glow 1.6s ease var(--d, 0s) forwards;
+}
+
+@keyframes prologue-glow {
+  0% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.92;
+  }
+}
+
+.prologue-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* 따옴표로 묶인 말은 한 줄에 둔다(‘배려의 길’). */
+.prologue-keep {
+  white-space: nowrap;
+}
+
+.prologue-body p {
   margin: 0;
   font-family: var(--body);
   font-weight: 300;
-  font-size: clamp(1.2rem, 4.6vw, 1.55rem);
-  line-height: 1.6;
-  letter-spacing: 0.02em;
-  color: #fff;
+  font-size: clamp(1.05rem, 4.2vw, 1.22rem);
+  line-height: 1.75;
+  color: rgba(244, 240, 231, 0.9);
+  text-wrap: pretty;
   opacity: 0;
-  animation: prologue-fade-in 1.6s ease forwards;
+  animation: prologue-fade-in 1.2s ease forwards;
 }
 
-.prologue-skip {
-  position: absolute;
-  right: calc(1.1rem + var(--safe-right));
-  bottom: calc(1rem + var(--safe-bottom));
+/* ③의 자리는 처음부터 잡아 두고(글이 밀려 움직이지 않게), ③이 되면 떠오르며 버튼이 살아난다. */
+.prologue-join {
+  margin-top: 1.7rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  visibility: hidden;
+  opacity: 0;
+}
+
+.prologue-join.is-on {
+  visibility: visible;
+  animation: prologue-fade-in 1.2s ease 0.5s forwards;
+}
+
+.prologue-guide {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.prologue-guide p {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.05rem, 4.2vw, 1.22rem);
+  line-height: 1.6;
+  color: #f4f0e7;
+  text-wrap: pretty;
+}
+
+.prologue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  margin-top: 1.3rem;
+}
+
+/* 버튼은 이야기 화면의 "다음"·글 링크와 같은 모양(검은 바탕 위 아이보리 알약, 밑줄 링크). */
+.prologue .story-next {
+  background: #f4f0e7;
+  color: #1b2a22;
+}
+
+.prologue .story-next:hover {
+  background: #fff;
+}
+
+.prologue .story-link {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.prologue .story-link:hover {
+  color: #fff;
+}
+
+.prologue :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 4px;
+}
+
+/* 키보드로 넘기는 버튼: 초점이 왔을 때만 화면 아래에 보인다(마우스와 손가락으로는 화면을 누르면 된다). */
+.prologue-advance {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.1rem + var(--safe-bottom));
   min-height: 2.75rem;
-  padding: 0.3rem 0.5rem;
+  padding: 0.3rem 0.8rem;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(255, 255, 255, 0.8);
   font: inherit;
   font-size: 0.92rem;
+  white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 0.22em;
   cursor: pointer;
+  transform: translateX(-50%);
+  clip-path: inset(50%);
 }
 
-.prologue-skip:hover {
-  color: #fff;
+.prologue-advance:focus-visible {
+  clip-path: none;
 }
 
-.prologue-skip:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
+@media (max-width: 760px) {
+  .prologue-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.3rem;
+    width: 100%;
+    max-width: 32rem;
+  }
+
+  /* 휴대전화: 사진은 위쪽의 가로 띠로(타워가 보이는 자리). */
+  .prologue-archive {
+    width: 100%;
+    height: clamp(7rem, 17dvh, 9.5rem);
+    aspect-ratio: auto;
+  }
+
+  .prologue-archive img {
+    object-position: 50% 52%;
+  }
+
+  /* 길과 핀은 띠의 아래쪽(골목)에 걸쳐, 타워를 가리지 않는다. */
+  .prologue-trail {
+    height: 74%;
+  }
+
+  .prologue-join {
+    margin-top: 1.3rem;
+    padding-top: 1.1rem;
+  }
+
+  .prologue-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+
+  .prologue-actions .story-link {
+    align-self: center;
+  }
 }
 
 @keyframes prologue-fade-in {
@@ -1335,13 +1695,6 @@ button.region-ticket:focus-visible {
 .story.is-night.is-solo .story-lines p {
   font-weight: 400;
   font-size: clamp(1.55rem, 6.2vw, 2.2rem);
-}
-
-.story.is-night .story-lines .story-turn {
-  margin-top: 1.2rem;
-  font-family: var(--display);
-  font-weight: 400;
-  color: #fff;
 }
 
 .story.is-night .story-note {
@@ -1424,18 +1777,33 @@ button.region-ticket:focus-visible {
     animation-duration: 0.01s;
   }
 
-  .prologue-vision,
-  .prologue-words,
+  .prologue-dark,
   .story.is-night .story-scene,
   .story-progress span {
     transition: none;
   }
 
-  .prologue-line,
+  /* 프롤로그(18h 4): 페이드 없이 바로 보인다. 단계의 시간표는 같다. */
+  .prologue-headline span,
+  .prologue-note,
+  .prologue-body p,
+  .prologue.is-step-3 .trail-path,
+  .prologue-join.is-on,
   .story.is-night .story-title,
   .story.is-night .story-note,
   .story-destination {
     opacity: 1;
+    animation: none;
+  }
+
+  .prologue-archive img {
+    opacity: 0.66;
+    animation: none;
+  }
+
+  .prologue.is-step-3 .trail-card,
+  .prologue.is-step-3 .trail-pin {
+    opacity: 0.92;
     animation: none;
   }
 }

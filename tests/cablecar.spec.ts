@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { hold, openSpace, watchErrors } from "./helpers";
 
 /** 남산케이블카(만나다): 탑승, 자동 이동, 도착과 하차, 사계절. */
@@ -79,6 +79,59 @@ test("3D 없이 글로 둘러보기에서 케이블카의 길과 사계절을 �
   await expect(page.getByRole("heading", { name: "산 아래 승강장" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "서울의 사계절" })).toBeVisible();
   await expect(page.locator(".cablecar-tour-seasons dt")).toHaveText(["봄", "여름", "가을", "겨울"]);
+});
+
+type Spot = { id: string; x: number; z: number };
+const spots = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __game: { getState: () => { interactables: Spot[] } } }).__game
+      .getState()
+      .interactables.map(({ id, x, z }) => ({ id, x, z })),
+  );
+
+test("18차 후속: 타는 곳 안내판은 타는 문의 오른쪽 곁에, 계절 게시판은 예전 타는 곳 자리에 있다 @all", async ({ page }) => {
+  await openSpace(page, "cablecar", "&squirrel=home");
+  const list = await spots(page);
+  const boarding = list.find((i) => i.id === "board-lower")!;
+  const sign = list.find((i) => i.id === "sign-lower")!;
+  const season = list.find((i) => i.id === "sign-upper")!;
+  // 객차 문을 보고 선 여행자는 -z 를 본다. 그 사람의 오른쪽은 +x 다.
+  expect(sign.x - boarding.x).toBeGreaterThan(2);
+  expect(Math.hypot(sign.x - boarding.x, sign.z - boarding.z)).toBeLessThan(4);
+  // 계절을 건너는 길은 17차까지 타는 곳 안내판이 서 있던 자리(서쪽 난간 곁)로 옮겼다.
+  expect(season.x).toBeCloseTo(-4.7, 5);
+  expect(season.z).toBeCloseTo(121.4, 5);
+  // 타는 자리에 서면 안내판 읽기가 아니라 타기가 잡힌다.
+  await page.goto("/?space=cablecar&quality=low&spawn=board&squirrel=home");
+  await expect(page.locator(".action-button", { hasText: "케이블카 타기" })).toBeVisible({ timeout: 20_000 });
+});
+
+test("18차 후속: 타는 동안의 조작 세 개가 PC와 휴대전화 너비에서 한 줄에 겹치지 않고, 누르기 충분한 높이다 @all", async ({ page }) => {
+  await openSpace(page, "cablecar", "&spawn=board&ride=fast&squirrel=home");
+  await page.getByRole("button", { name: "케이블카 타기" }).click();
+  const panel = page.locator(".cablecar-ride");
+  const buttons = page.locator(".cablecar-ride-controls > button");
+  await expect(buttons).toHaveText(["조금 빨리", "이동 건너뛰기", "안에서 보기"]);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width > 800 ? 900 : 844 });
+    await page.waitForTimeout(200);
+    const p = (await panel.boundingBox())!;
+    const boxes = await buttons.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, clipped: el.scrollWidth > el.clientWidth + 0.5 };
+      }),
+    );
+    for (const [i, b] of boxes.entries()) {
+      expect(b.y, `${width}px: 한 줄`).toBeCloseTo(boxes[0].y, 0);
+      expect(b.h, `${width}px: 높이 44px 이상`).toBeGreaterThanOrEqual(44);
+      expect(b.clipped, `${width}px: 글자가 버튼 밖으로 넘치지 않음`).toBe(false);
+      if (i > 0) expect(b.x, `${width}px: 이웃 버튼과 겹치지 않음`).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].w);
+    }
+    const last = boxes[boxes.length - 1];
+    expect(last.x + last.w, `${width}px: 판 안에 들어감`).toBeLessThanOrEqual(p.x + p.width);
+    expect(p.x + p.width, `${width}px: 화면 안에 들어감`).toBeLessThanOrEqual(width);
+  }
 });
 
 test("모바일: 케이블카에 타면 탑승 화면이 뜨고 계절 버튼과 겹치지 않는다 @mobile", async ({ page }) => {

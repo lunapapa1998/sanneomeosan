@@ -228,21 +228,32 @@ test("숲의 관찰소는 들머리 안내판의 맞은편에 있다(길을 사�
   expect(Math.abs(ahead(sign) - ahead(watch))).toBeLessThan(2.5);
 });
 
-test("숲의 발견 버튼을 누르면 관찰소 앞으로 가서 숲의 발견이 열린다. 닫으면 관찰소 앞에 서 있다 @all", async ({ page }) => {
+test("숲의 발견 버튼을 누르면 지금 선 자리에서 숲의 발견이 열린다. 관찰소로 옮겨 가지 않고, 닫아도 그 자리 그대로다 @all", async ({ page }) => {
+  // 18h(지시 13): 예전에는 관찰소 앞으로 옮겨 세웠다. 기획자가 자동 이동을 원하지 않았다.
   // 자동 점검은 서버에 닿지 않는다: 목록은 빈 목록으로 답하게 한다.
   await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
   await page.route(/supabase\.co/, (route) => route.abort());
-  await openSpace(page, "dullegil", "&squirrel=home&server=mock");
+  // 관찰소에서 먼 돌탑 쪽에서 누른다.
+  await openSpace(page, "dullegil", "&squirrel=home&server=mock&spawn=cairn");
+  const watch = (await things(page)).find((t) => t.id === "forest-watch")!;
+  const before = await player(page);
+  const yaw = () => page.evaluate(() => (window as unknown as { __live: { cameraYaw: number } }).__live.cameraYaw);
+  const yawBefore = await yaw();
+  expect(far(before, watch)).toBeGreaterThan(10);
   await bar(page).getByRole("button", { name: "숲의 발견", exact: true }).click();
   await expect(page.getByText("오늘, 숲에서 무엇을 만났나요?", { exact: true })).toBeVisible();
+  // 열려 있는 동안에도 여행자는 옮겨지지 않는다.
+  expect(far(await player(page), before)).toBeLessThan(0.05);
   await page.getByRole("button", { name: "돌아가기" }).first().click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
-  const watch = (await things(page)).find((t) => t.id === "forest-watch")!;
-  const me = await player(page);
-  expect(far(me, watch)).toBeGreaterThan(1.2);
-  expect(far(me, watch)).toBeLessThan(3.2);
-  // 그 자리에서 다시 E로 열 수 있다.
-  await expect(page.getByRole("button", { name: /숲의 관찰소 둘러보기/ }).first()).toBeVisible();
+  await page.waitForTimeout(600);
+  const after = await player(page);
+  expect(far(after, before)).toBeLessThan(0.05);
+  expect(Math.abs(after.heading - before.heading)).toBeLessThan(0.01);
+  // 카메라도 돌려 세우지 않는다.
+  expect(Math.abs((await yaw()) - yawBefore)).toBeLessThan(0.05);
+  // 관찰소는 그 자리에 그대로 있다(다가가서 E로 여는 것도 그대로).
+  expect((await things(page)).find((t) => t.id === "forest-watch")).toMatchObject({ x: watch.x, z: watch.z });
 });
 
 test("숲의 발견을 남기는 양식: 사진 한 장, 분류 일곱, 발견 이야기(선택), 접어 둔 사진 등록 안내 @all", async ({ page }) => {
@@ -299,7 +310,7 @@ test("나의 돌탑: 아래 메뉴로 돌탑 앞에 가서 소원을 적고 돌�
 
   await panel.getByLabel(/마음속 소원/).fill("점검용 소원");
   // 17차: 돌탑을 쓰기 시작하면 남산골 밤주먹이 "돌탑 쌓기"의 대사를 한 번 건넨다.
-  await expect(page.locator("[data-squirrel-says]")).toHaveText("남산골 밤주먹: 좋아, 그 소원 내가 옆에서 지켜봐 줄게!");
+  await expect(page.locator("[data-squirrel-says]")).toHaveText("남산골 밤주먹: 좋아, 그 소원 내가 지켜 줄게. 돌이 안 굴러가게!");
   await panel.getByRole("button", { name: "돌 하나 올리기" }).click();
   await expect(panel).toContainText("마음을 담은 돌 1개");
   // 돌을 올리면 열 개의 다정한 대사 가운데 하나(말풍선의 글. 화면 낭독기에도 같은 글이 전해진다). 대화 창이나 가운데 알림은 뜨지 않는다.

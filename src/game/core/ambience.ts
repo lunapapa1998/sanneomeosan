@@ -31,6 +31,12 @@ const SCENES: Record<AmbienceScene, SceneRecipe> = {
   silent: { wind: 0, leaves: 0, hum: 0, gap: [10, 20], events: {} },
 };
 
+/**
+ * 18차 후속(18h 4): 서울로 프롤로그 동안의 소리. 새소리와 도시의 웅웅거림은 멈추고 미세한 숲바람만 잔잔히 남긴다.
+ * 발자국은 walk()가 따로 더한다. 모두 합성음이며 남산의 현장 녹음이 아니다.
+ */
+const HUSH: Pick<SceneRecipe, "wind" | "leaves" | "hum"> = { wind: 0.035, leaves: 0.012, hum: 0 };
+
 class Ambience {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -43,6 +49,9 @@ class Ambience {
   private scene: AmbienceScene = "forest";
   /** 창문 너머처럼 소리를 먹먹하게. */
   private muffled = false;
+  /** 프롤로그 동안: 숲바람과 발자국만(18h 4). */
+  private hushed = false;
+  private stepTimer: number | null = null;
 
   /** 반드시 사용자의 클릭·터치 안에서 처음 호출한다(브라우저 자동재생 정책). */
   setEnabled(on: boolean): void {
@@ -60,6 +69,19 @@ class Ambience {
     this.scene = scene;
     this.muffled = scene === "library";
     this.applyScene();
+  }
+
+  /**
+   * 프롤로그의 소리(18h 4). 켜면 숲바람만 잔잔히 남기고 흙길의 발자국을 가끔 더하며, 끄면 공간의 소리로 돌아간다.
+   * 소리 설정이 꺼져 있으면(wanted=false) 아무 소리도 내지 않는다. 브라우저가 소리를 막은 경우에도 조용히 넘어간다.
+   */
+  setHush(on: boolean): void {
+    if (this.hushed === on) return;
+    this.hushed = on;
+    this.applyScene();
+    if (this.stepTimer) window.clearTimeout(this.stepTimer);
+    this.stepTimer = null;
+    if (on) this.walk();
   }
 
   /** 타이머가 끝났을 때 울리는 맑은 종소리. */
@@ -200,7 +222,7 @@ class Ambience {
 
   private applyScene(): void {
     if (!this.ctx || !this.windGain || !this.leavesGain || !this.humGain) return;
-    const r = SCENES[this.scene];
+    const r = this.hushed ? HUSH : SCENES[this.scene];
     const now = this.ctx.currentTime;
     this.windGain.gain.setTargetAtTime(r.wind, now, 1.2);
     this.leavesGain.gain.setTargetAtTime(r.leaves, now, 1.2);
@@ -357,7 +379,8 @@ class Ambience {
   private schedule(): void {
     const tick = () => {
       const recipe = SCENES[this.scene];
-      if (this.ctx && this.wanted && this.ctx.state === "running") {
+      // 프롤로그 동안에는 새소리 같은 사건을 울리지 않는다(숲바람과 발자국만).
+      if (this.ctx && this.wanted && !this.hushed && this.ctx.state === "running") {
         const entries = Object.entries(recipe.events) as [EventName, number][];
         const total = entries.reduce((sum, [, w]) => sum + w, 0);
         let roll = Math.random() * total;
@@ -377,6 +400,52 @@ class Ambience {
       window.setTimeout(tick, (min + Math.random() * (max - min)) * 1000);
     };
     window.setTimeout(tick, 900);
+  }
+
+  /** 프롤로그의 발자국: 너덧 걸음 걷고 잠깐 멈추기를 되풀이한다. 왼발과 오른발을 아주 조금 좌우로 나눈다. */
+  private walk(): void {
+    let count = 0;
+    const tick = () => {
+      if (!this.hushed) return;
+      if (this.ctx && this.master && this.wanted && this.ctx.state === "running") {
+        try {
+          this.footstep(count % 2 === 0 ? -0.15 : 0.15);
+        } catch {
+          // 한 걸음이 실패해도 다음 걸음은 이어 간다.
+        }
+      }
+      count += 1;
+      this.stepTimer = window.setTimeout(tick, count % 5 === 0 ? 1800 + Math.random() * 1600 : 560 + Math.random() * 90);
+    };
+    this.stepTimer = window.setTimeout(tick, 800);
+  }
+
+  /** 흙길을 밟는 낮고 부드러운 소리와, 잔돌이 스치는 아주 작은 소리를 겹친다(걸러 낸 잡음을 짧게). */
+  private footstep(pan: number): void {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime + 0.02;
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(this.master!);
+    for (const [brown, type, freq, peak, len] of [
+      [true, "lowpass", 620, 0.06, 0.16],
+      [false, "bandpass", 2600, 0.01, 0.07],
+    ] as const) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer(len + 0.05, brown);
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(panner);
+      src.start(now);
+      src.stop(now + len + 0.05);
+    }
   }
 }
 

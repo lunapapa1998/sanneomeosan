@@ -33,7 +33,7 @@ test("처음 만나면 한 번 다가와 튜토리얼을 들려주고, 마친 �
   await expect(talk(page)).toBeVisible({ timeout: 20_000 });
   await expect(talk(page)).toContainText("남산골 밤주먹");
   await expect(talk(page)).toContainText("남산의 수호자");
-  await expect(talk(page)).toContainText("어이, 신참 여행자! 남산은 내가 좀 알지!");
+  await expect(talk(page)).toContainText("어이, 신참 여행자! 남산은 내가 좀 알지. 길은… 거의 다 외웠어!");
   for (let i = 0; i < 4; i++) await talk(page).getByRole("button", { name: "다음" }).click();
   await talk(page).getByRole("button", { name: "고마워" }).click();
   await expect(talk(page)).toBeHidden();
@@ -49,17 +49,22 @@ test("처음 만나면 한 번 다가와 튜토리얼을 들려주고, 마친 �
   await expect(call(page)).toBeVisible({ timeout: 10_000 });
   await call(page).click();
   // 재방문 인사와 메뉴.
-  await expect(talk(page)).toContainText("오, 또 왔구먼! 이제 제법 남산 사람이 다 됐네?");
+  await expect(talk(page)).toContainText("오, 또 왔구먼! 흠흠, 기다린 건 아니고 마침 순찰 중이었어.");
   await talk(page).getByRole("button", { name: "말 걸기" }).click();
   await expect(talk(page)).toContainText("숲의 침대");
   await talk(page).getByRole("button", { name: "다음" }).click();
   await talk(page).getByRole("button", { name: "다른 이야기" }).click();
   await talk(page).getByRole("button", { name: "숲을 지키는 이야기" }).click();
-  await expect(talk(page)).toContainText("잠깐! 쓰레기는 주머니에 넣어! 남산은 내가 지킨다!");
-  await talk(page).getByRole("button", { name: "닫기" }).click();
+  await expect(talk(page)).toContainText("잠깐! 쓰레기는 주머니에 쏙. 남산 수호자로서 이건 못 넘어가!");
+  // 18h: 숲을 지키는 이야기의 세 마디(무단투기·흡연·밤주먹)를 차례로 화면에서 확인한다.
+  await talk(page).getByRole("button", { name: "다음" }).click();
+  await expect(talk(page)).toContainText("숲에서 담배는 안 돼! 나무도, 새도, 나도 콜록거린다고.");
+  await talk(page).getByRole("button", { name: "다음" }).click();
+  await expect(talk(page)).toContainText("내 밤주먹 맛 좀 볼래? …주먹은 작아도 남산 지키는 마음은 크다고!");
+  await talk(page).getByRole("button", { name: "고마워" }).click();
   await expect(talk(page)).toBeHidden();
   // 작별 인사는 머리 위의 말풍선(화면 읽기에도 전해진다).
-  await expect(page.locator("[data-squirrel-says]")).toContainText("또 와! 남산 지키는 건 내가 맡고 있을 테니까!");
+  await expect(page.locator("[data-squirrel-says]")).toContainText("또 와! 남산은 내가 지키고 있을게. 낮잠 시간만 빼고!");
 });
 
 test("의견 전달하기: 갈래와 이야기를 적는 창이 뜨고, 함께 전해지는 것과 보관 기간을 알려 준다(보내지는 않음)", async ({ page }) => {
@@ -72,7 +77,7 @@ test("의견 전달하기: 갈래와 이야기를 적는 창이 뜨고, 함께 �
   if ((await feedback.count()) === 0) return;
   await feedback.click();
   const form = page.getByRole("dialog", { name: "남산골 밤주먹에게 의견 전달하기" });
-  await expect(form).toContainText("뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!");
+  await expect(form).toContainText("뭐든 말해 봐! 운영자한테 한 글자도 안 빼고 전해 줄게.");
   await expect(form.getByRole("button", { name: /서비스 의견|불편사항·오류 제보|새로운 콘텐츠 아이디어|기존 기능 개선 제안/ })).toHaveCount(4);
   await expect(form).toContainText("보낸 시각이 함께 전해져요");
   // 17차 검토: 확인하면 그때부터 7일 뒤, 확인하지 않아도 보낸 날부터 90일 뒤 지워진다.

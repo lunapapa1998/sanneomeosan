@@ -78,7 +78,7 @@ export function SquirrelTalk({ spaceId }: { spaceId: SpaceId }) {
 
   if (view === "feedback") {
     return (
-      <section className="squirrel-talk" role="dialog" aria-label={`${SQUIRREL_NAME}에게 의견 전달하기`}>
+      <section className="squirrel-talk is-form" role="dialog" aria-label={`${SQUIRREL_NAME}에게 의견 전달하기`}>
         {head}
         <FeedbackForm spaceId={spaceId} />
       </section>

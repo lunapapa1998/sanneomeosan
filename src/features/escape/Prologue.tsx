@@ -1,114 +1,211 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { ambience } from "@/game/core/ambience";
+import { ORIGINALS } from "@/features/regions/content";
 import { BRAND } from "@/lib/brand";
 
 /**
- * 18차 서울로 프롤로그의 앞부분: 완전한 어둠 → 남산 사진 한 장 위의 작은 원형 시야 → 여행자의 독백 두 줄 → 다시 완전한 어둠.
- * (prompts/18_seoullo_entry_and_design.md 3-1~3-3, 3-6)
+ * 18차 후속 서울로 프롤로그(prompts/18h_followup_integration.md 4). 기획자가 직접 쓴 세 단계 원고를 그대로 보여 준다.
  *
- * - 이 장면은 누군가의 실제 시야를 재현한 것이 아니다. 평소 발견하지 못했던 길과 도시의 보행 장벽을 상징하는 연출이다(지시 3-7, CLAUDE.md 5).
- * - 사진은 기획자가 직접 찍어 건넨 남산 사진 한 장만 쓴다(색과 구도 그대로). 지역마다 다른 사진은 3차 프로젝트의 몫이다.
- * - 사진 위에 검은 막을 덮고 작은 원만 뚫어 보여 준다(가벼운 방식, 지시 3-2). 원의 자리는 매 프레임 CSS 변수로만 바꾼다(React 상태에 넣지 않는다).
- * - 빠른 깜빡임, 갑작스러운 확대, 흔들림, 여러 사진의 전환은 쓰지 않는다. 원은 작은 점에서 1.6초에 걸쳐 작은 창으로 열린다.
- * - 약 12초(지시 3-6의 8~15초). 언제든 건너뛸 수 있다. 움직임 감소 설정이면 원이 움직이지 않는다.
+ * ① 블랙아웃(0~2초): 완전한 검은 화면, 서울알림체 헤드라인 두 줄과 작은 설명.
+ * ② 시선 전환(2~6초): 어둠이 다 걷히지 않은 채 얇은 고딕 본문과 아카이브 사진이 부드럽게 떠오른다.
+ * ③ 참여 연결(6초 이후): 사진 아래쪽 길 위의 핀과 기록 카드가 은은하게 밝혀지고, 안내 카피와 행동 버튼이 살아난다.
+ *
+ * - 화면 어디를 누르거나 Enter·스페이스를 누르면 다음 단계로 바로 넘어간다(①→②, ②→③). ③에서는 버튼만 반응한다.
+ * - 메인 버튼은 기존 이야기(복지콜 서사, escapeScenes)로 잇고, 보조 링크는 창을 닫고 남산둘레길로 간다(EscapeFlow 가 정한다).
+ * - 이 어둠은 누군가의 시야를 재현한 것이 아니다. 익숙한 풍경 너머의 이야기를 만나기 위한 연출이다(CLAUDE.md 5).
+ * - 사진은 기획자가 직접 찍어 건넨 "골목 너머 남산" 한 장만 쓴다(18차 프롤로그와 같은 사진, 새 그림이나 생성 이미지는 없다).
+ *   색과 구도는 손대지 않고, 위에 검은 막을 덮어 어둠이 다 걷히지 않은 느낌만 낸다.
+ * - 핀과 기록 카드는 단순한 도형이다. 어떤 로고도 흉내 내지 않는다.
+ * - 소리: 소리 설정이 켜져 있을 때만 미세한 숲바람과 발자국(합성음, 현장 녹음이 아니다)을 남긴다(ambience.setHush).
+ * - 움직임 감소 설정이면 페이드 없이 바로 보인다(단계의 시간표는 같다).
  */
 
-/** 제한된 시야 장면의 남산 사진 한 장(기획자가 직접 찍은 "골목 너머 남산"). */
+/** 18차부터 쓰던 기획자의 사진(골목 너머 남산). */
 export const PROLOGUE_PHOTO = { src: "/photos/originals/alley-tower.webp", width: 922, height: 1536 };
 
-/** 화면 읽기 프로그램에 들려줄 장면 설명. 어둠이 무엇을 뜻하는지도 함께 알린다. */
-const VISION_DESCRIPTION =
-  "검은 화면에 작은 원 하나만큼 남산 풍경이 비칩니다. 원은 천천히 움직이며 풍경의 아주 작은 부분만 보여 줍니다. 이 어둠은 누군가의 시야를 재현한 것이 아닙니다. 걸음을 가로막는 도시의 장벽을 뜻합니다.";
+/** 사진의 설명은 매거진 화보에 이미 적힌 것을 그대로 쓴다(새 문장을 짓지 않는다). */
+const PHOTO_ALT = ORIGINALS.flatMap((essay) => essay.photos).find((photo) => photo.src === PROLOGUE_PHOTO.src)?.alt ?? "";
 
-/** 장면의 시간표(밀리초). */
-const AT = { vision: 900, line1: 2600, line2: 6400, out: 10400, done: 11900 } as const;
-
-type Phase = "dark" | "vision" | "line1" | "line2" | "out";
-
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
+/**
+ * 따옴표로 묶인 말(‘배려의 길’)은 줄이 바뀌어도 한 덩어리로 둔다. 글자는 원고 그대로이고, 줄을 나누는 자리만 정한다.
+ */
+function keepQuoted(line: string): ReactNode {
+  const parts = line.split(/(‘[^’]+’)/);
+  if (parts.length === 1) return line;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="prologue-keep">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
 }
 
-export function Prologue({ onDone }: { onDone: () => void }) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const skipRef = useRef<HTMLButtonElement>(null);
-  const doneRef = useRef(onDone);
-  const [phase, setPhase] = useState<Phase>("dark");
+type Step = 1 | 2 | 3;
 
-  useEffect(() => {
-    doneRef.current = onDone;
-  }, [onDone]);
+/** 단계마다 머무는 시간(밀리초). ①은 2초, ②는 4초(지시의 0~2초, 2~6초). ③은 머문다. */
+const HOLD: Record<1 | 2, number> = { 1: 2000, 2: 4000 };
 
+export function Prologue({ label, onStart, onBack }: { label: string; onStart: () => void; onBack: () => void }) {
+  const P = BRAND.seoulloPrologue;
+  const [step, setStep] = useState<Step>(1);
+  const mainRef = useRef<HTMLElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  // SVG의 url(#…) 안에 들어가므로 영문과 숫자만 남긴다.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const guideId = `prologue-guide-${uid}`;
+  const glowId = `prologue-glow-${uid}`;
+
+  const next = useCallback(() => setStep((s) => (s === 1 ? 2 : 3)), []);
+
+  // 단계의 시간표. 누르면 그 자리에서 다음 단계로 가고, 거기서부터 다시 센다(②는 언제 들어가도 4초 머문다).
   useEffect(() => {
-    const still = reducedMotion();
-    // 키보드와 화면 읽기 프로그램을 쓰는 여행자가 장면에 바로 닿도록, 건너뛰기에 먼저 초점을 둔다.
-    skipRef.current?.focus({ preventScroll: true });
-    const timers = [
-      window.setTimeout(() => setPhase("vision"), AT.vision),
-      window.setTimeout(() => setPhase("line1"), AT.line1),
-      window.setTimeout(() => setPhase("line2"), AT.line2),
-      window.setTimeout(() => setPhase("out"), AT.out),
-      window.setTimeout(() => doneRef.current(), AT.done),
-    ];
-    const el = stageRef.current;
-    let raf = 0;
-    // 세로 화면(휴대전화)에서는 사진이 세로 전체로 보이므로 타워가 화면의 조금 아래에 온다. 원이 지나는 높이를 그에 맞춘다.
-    const portrait = window.innerHeight > window.innerWidth;
-    const midY = portrait ? 46 : 38;
-    if (el && still) {
-      // 움직임 감소: 원은 한자리(타워 쪽)에 머물고, 처음부터 작은 창의 크기다.
-      el.style.setProperty("--vx", "50%");
-      el.style.setProperty("--vy", `${midY}%`);
-      el.style.setProperty("--vr", "1");
-    } else if (el) {
-      const start = performance.now();
-      const tick = (now: number) => {
-        const t = (now - start) / 1000;
-        // 느린 길: 오른쪽의 나뭇가지에서 열려, 첫 독백 무렵 타워를 지나, 왼쪽의 전봇대와 전깃줄 쪽으로 흘러간다.
-        // 화면 위쪽 2/3 안에서만 떠돌아 아래의 독백 글자와 겹치지 않는다.
-        const x = 50 + 26 * Math.sin(0.64 - t * 0.2) + 3 * Math.sin(t * 0.47 + 2);
-        const y = midY + 9 * Math.sin(t * 0.27 + 1.2) + 3 * Math.sin(t * 0.61);
-        // 작은 점에서 작은 창으로 천천히 열린다(부드러운 계단 함수).
-        const k = Math.min(1, Math.max(0, (now - start - AT.vision) / 1600));
-        const open = 0.14 + 0.86 * k * k * (3 - 2 * k);
-        el.style.setProperty("--vx", `${x.toFixed(2)}%`);
-        el.style.setProperty("--vy", `${y.toFixed(2)}%`);
-        el.style.setProperty("--vr", open.toFixed(3));
-        raf = window.requestAnimationFrame(tick);
-      };
-      raf = window.requestAnimationFrame(tick);
-    }
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-      window.cancelAnimationFrame(raf);
-    };
+    if (step === 3) return;
+    const id = window.setTimeout(next, HOLD[step]);
+    return () => window.clearTimeout(id);
+  }, [step, next]);
+
+  // 소리: 숲바람과 발자국만 남긴다(소리 설정이 꺼져 있으면 아무 소리도 내지 않는다). 프롤로그가 끝나면 공간의 소리로 돌아간다.
+  useEffect(() => {
+    ambience.setHush(true);
+    return () => ambience.setHush(false);
   }, []);
 
-  const showVision = phase !== "dark" && phase !== "out";
-  const showLine1 = phase === "line1" || phase === "line2";
-  const showLine2 = phase === "line2";
+  // 초점: 처음에는 프롤로그 전체(화면 읽기 프로그램이 이 창 안에서 시작하게), ③에서는 메인 버튼.
+  // "다음 장면 바로 보기"에 처음부터 초점을 두면 마우스 없이 연 화면에서 버튼 테두리가 암전 위에 떠 보여, Tab 으로 닿았을 때만 보이게 한다.
+  useEffect(() => {
+    if (step === 1) mainRef.current?.focus({ preventScroll: true });
+    if (step === 3) startRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  // 키보드: Enter·스페이스·오른쪽 화살표로 다음 단계. 버튼 위에서 누른 것은 버튼이 스스로 처리한다.
+  useEffect(() => {
+    if (step === 3) return;
+    const onKey = (e: KeyboardEvent) => {
+      const onButton = e.target instanceof HTMLElement && !!e.target.closest("button, a, input, textarea, select");
+      if (onButton) return;
+      if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space" || e.code === "ArrowRight") {
+        e.preventDefault();
+        next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step, next]);
+
+  const advance = (e: MouseEvent) => {
+    // 버튼의 누름이 화면 전체의 누름으로 한 번 더 번지지 않게 한다(두 단계를 한꺼번에 건너뛰지 않도록).
+    e.stopPropagation();
+    next();
+  };
 
   return (
-    <main className={`prologue is-${phase}`} aria-label={BRAND.escape}>
-      <div ref={stageRef} className={`prologue-vision${showVision ? " is-on" : ""}`} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PROLOGUE_PHOTO.src} alt="" width={PROLOGUE_PHOTO.width} height={PROLOGUE_PHOTO.height} decoding="async" />
-        <span className="prologue-mask" />
+    <main ref={mainRef} tabIndex={-1} className={`prologue is-step-${step}`} aria-label={label} onClick={step < 3 ? next : undefined}>
+      <div className="prologue-stage" aria-live="polite">
+        {/* ① 블랙아웃: ②로 넘어가면 천천히 사라지고, ③에서는 그리지 않는다. */}
+        {step < 3 && (
+          <section className={`prologue-dark${step > 1 ? " is-gone" : ""}`} aria-hidden={step > 1}>
+            <h1 className="prologue-headline">
+              {/* 두 줄은 따로 세우되, 화면 읽기 프로그램이 붙여 읽지 않도록 사이에 띄어쓰기를 둔다. */}
+              {P.headline.map((line, i) => (
+                <span key={line}>
+                  {i > 0 && " "}
+                  {line}
+                </span>
+              ))}
+            </h1>
+            <p className="prologue-note">{P.note}</p>
+          </section>
+        )}
+
+        {/* ②·③ 시선 전환과 참여 연결. ③의 자리는 처음부터 비워 두어, 나타날 때 글이 밀려 움직이지 않게 한다. */}
+        {step > 1 && (
+          <div className="prologue-editorial">
+            <div className="prologue-spread">
+              <figure className="prologue-archive">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={PROLOGUE_PHOTO.src} alt={PHOTO_ALT} width={PROLOGUE_PHOTO.width} height={PROLOGUE_PHOTO.height} decoding="async" />
+                <span className="prologue-veil" aria-hidden="true" />
+                <svg className="prologue-trail" viewBox="0 0 240 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+                  <defs>
+                    <filter id={glowId} x="-60%" y="-60%" width="220%" height="220%">
+                      <feGaussianBlur stdDeviation="3.2" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  {/* 길: 아래 왼쪽에서 위 오른쪽으로 이어지는 점선. */}
+                  <path className="trail-path" d="M-6 114 C 34 104 58 86 98 82 S 168 64 200 44 S 236 22 248 18" />
+                  {/* 기록 카드 두 장: 둥근 종이에 글줄 두 개. */}
+                  <g className="trail-card" style={{ ["--d" as string]: "0.55s" }} transform="translate(58 50)">
+                    <rect width="46" height="27" rx="4" />
+                    <line x1="7" y1="10" x2="34" y2="10" />
+                    <line x1="7" y1="18" x2="26" y2="18" />
+                  </g>
+                  <g className="trail-card" style={{ ["--d" as string]: "1.15s" }} transform="translate(150 70)">
+                    <rect width="46" height="27" rx="4" />
+                    <line x1="7" y1="10" x2="34" y2="10" />
+                    <line x1="7" y1="18" x2="26" y2="18" />
+                  </g>
+                  {/* 길 위의 핀 세 개. 차례로 은은하게 밝혀진다. */}
+                  {(
+                    [
+                      [44, 103, "0.2s"],
+                      [124, 77, "0.8s"],
+                      [204, 41, "1.4s"],
+                    ] as const
+                  ).map(([x, y, d]) => (
+                    <g key={x} className="trail-pin" style={{ ["--d" as string]: d }} transform={`translate(${x} ${y})`} filter={`url(#${glowId})`}>
+                      <ellipse className="trail-pin-glow" cx="0" cy="1" rx="8" ry="2.6" />
+                      <path d="M0 0 C -1.8 -3.6 -5.6 -6.2 -5.6 -10.2 A 5.6 5.6 0 1 1 5.6 -10.2 C 5.6 -6.2 1.8 -3.6 0 0 Z" />
+                      <circle className="trail-pin-dot" cx="0" cy="-10.2" r="2" />
+                    </g>
+                  ))}
+                </svg>
+              </figure>
+
+              <div className="prologue-copy">
+                <div className="prologue-body">
+                  {P.body.map((line, i) => (
+                    <p key={line} style={{ animationDelay: `${0.35 + i * 0.22}s` }}>
+                      {keepQuoted(line)}
+                    </p>
+                  ))}
+                </div>
+
+                <div className={`prologue-join${step === 3 ? " is-on" : ""}`} aria-hidden={step < 3}>
+                  <div className="prologue-guide" id={guideId}>
+                    {P.guide.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                  <div className="prologue-actions">
+                    <button ref={startRef} type="button" className="story-next" aria-describedby={guideId} tabIndex={step === 3 ? 0 : -1} onClick={onStart}>
+                      {P.start}
+                    </button>
+                    <button type="button" className="story-link" tabIndex={step === 3 ? 0 : -1} onClick={onBack}>
+                      {P.back}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-      <p className="visually-hidden">{VISION_DESCRIPTION}</p>
-      {/* 문장은 차례가 되었을 때만 그려, 화면 읽기 프로그램도 한 줄씩 읽게 한다. */}
-      <div className={`prologue-words${phase === "out" ? " is-leaving" : ""}`} aria-live="polite">
-        {(showLine1 || phase === "out") && <p className="prologue-line">{BRAND.prologueLines[0]}</p>}
-        {(showLine2 || phase === "out") && <p className="prologue-line">{BRAND.prologueLines[1]}</p>}
-      </div>
-      <button ref={skipRef} type="button" className="prologue-skip" onClick={() => doneRef.current()}>
-        건너뛰기
-      </button>
+
+      {/* 화면을 누르는 대신 키보드나 화면 읽기 프로그램으로 넘길 때 쓰는 버튼. 초점이 왔을 때만 화면 아래에 보인다. */}
+      {step < 3 && (
+        <button type="button" className="prologue-advance" onClick={advance}>
+          다음 장면 바로 보기
+        </button>
+      )}
     </main>
   );
 }

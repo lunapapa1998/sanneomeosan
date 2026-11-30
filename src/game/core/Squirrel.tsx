@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useJournal } from "@/lib/journal";
 import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { clamp, damp, lerp, wrapAngle } from "./math";
-import { BUBBLE_BOTTOM_PX, BUBBLE_REF_PX, bubbleScale, drawBubble } from "./npc/bubble";
+import { BUBBLE_BOTTOM_PX, BUBBLE_FONT_PX, BUBBLE_TEXT_PX, drawBubble } from "./npc/bubble";
 import { crumbGeometry, SQ, squirrelGeometries, squirrelMaterials } from "./npc/squirrelModel";
 import { BUBBLE_SECONDS, callSquirrel, closeSquirrelTalk, hasGreeted, openSquirrelTalk, SQUIRREL_LINES, useSquirrel } from "./squirrelState";
 import { live, useGame } from "./store";
@@ -34,6 +34,8 @@ const NOD_FOR = 1.4;
 
 /** 말풍선의 꼬리 끝 높이(날다람쥐 기준, 크기를 곱하기 전). 귀 끝(약 0.64) 바로 위. */
 const BUBBLE_TIP = 0.74;
+/** 말풍선 꼬리 끝의 화면 위치를 잴 때 쓰는 자리(매 프레임 새로 만들지 않는다). */
+const bubbleAt = new THREE.Vector3();
 /** 18차: 꼬리의 각도(쉬며 앉음 / 엎드려 잠 / 날기). 잘 때는 꼬리를 등에 덮고, 날 때는 뒤로 곧게 뻗어 방향을 잡는다. */
 const TAIL_SIT = -0.1;
 /**
@@ -139,13 +141,21 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   });
   const bubble = useRef<THREE.Sprite>(null);
   const cheerText = useSquirrel((state) => state.bubbleText);
-  const bubbleImage = useMemo(() => (cheerText ? drawBubble(cheerText) : null), [cheerText]);
-  // 말풍선의 높이(세계 단위). 16차: 휴대전화에서는 화면이 작아 글자가 더 크게 보이도록 키운다.
-  // 18차: 한 줄 말풍선의 글자 크기를 기준으로 그림의 높이만큼 키운다(두 줄이어도 글자가 작아지지 않는다).
   const touch = useGame((state) => state.touch);
-  const pxToWorld = ((touch ? 0.78 : 0.64) / BUBBLE_REF_PX) * bubbleScale(bubbleImage?.lines ?? 1);
-  const bubbleH = bubbleImage ? bubbleImage.heightPx * pxToWorld : 0;
-  const bubbleY = BUBBLE_TIP - BUBBLE_BOTTOM_PX * pxToWorld + bubbleH / 2;
+  const dpr = useThree((state) => state.viewport.dpr);
+  const textPx = touch ? BUBBLE_TEXT_PX.touch : BUBBLE_TEXT_PX.pc;
+  // 18h: 화면에 보일 크기(글자 textPx × 화소 배율) 그대로 그린다. 줄여 보이며 글자가 흐려지지 않게.
+  // 꼬리의 가로 자리(0.5 = 가운데). 날다람쥐가 화면 가장자리에 있으면 말풍선을 안쪽으로 밀고 꼬리만 날다람쥐 쪽에 둔다(아래 useFrame).
+  const [tailAt, setTailAt] = useState(0.5);
+  const tailRef = useRef(0.5);
+  const bubbleImage = useMemo(
+    () => (cheerText ? drawBubble(cheerText, (textPx * Math.min(dpr || 1, 3)) / BUBBLE_FONT_PX, tailAt) : null),
+    [cheerText, textPx, dpr, tailAt],
+  );
+  // 18h(지시 10): 말풍선은 화면에서 늘 같은 크기로 그린다(sizeAttenuation 끔). 글자가 PC 16px, 휴대전화 14px 로 보이게
+  // 그림 전체를 줄이고, 꼬리 끝(그림 아래 여백 바로 위)이 날다람쥐의 귀 위에 오게 기준점을 옮긴다.
+  // 예전에는 세계 크기(한 줄 0.64, 휴대전화 0.78)라 카메라가 가까운 돌탑 앞에서 말풍선이 화면의 주인공이 되었다.
+  const bubbleCenter = useMemo(() => new THREE.Vector2(bubbleImage?.tailAt ?? 0.5, bubbleImage ? BUBBLE_BOTTOM_PX / bubbleImage.heightPx : 0), [bubbleImage]);
   useEffect(() => () => bubbleImage?.map.dispose(), [bubbleImage]);
   // 움직임을 줄여 달라고 한 기기에서는 가만히 앉아만 있는다.
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
@@ -173,7 +183,7 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     };
   }, [home, spaceId]);
 
-  useFrame(({ clock }, rawDt) => {
+  useFrame(({ clock, camera, size }, rawDt) => {
     if (!home || !root.current) return;
     const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
@@ -571,6 +581,28 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       const fade = bubbleShown ? Math.min(1, me.bubbleFor / 0.25, (BUBBLE_FOR - me.bubbleFor) / 0.5) : 0;
       bubble.current.visible = fade > 0.01;
       (bubble.current.material as THREE.SpriteMaterial).opacity = Math.max(0, fade);
+      if (bubbleImage && fade > 0.01) {
+        // 화면에서의 높이(CSS 픽셀) → 크기를 잃지 않는 스프라이트의 크기: 화면 높이에서 차지하는 몫 × 2·tan(시야각/2).
+        // 날다람쥐 묶음의 크기(SIZE)가 곱해지므로 그만큼 나눈다.
+        const cam = camera as THREE.PerspectiveCamera;
+        const heightPx = bubbleImage.heightPx * (textPx / BUBBLE_FONT_PX);
+        const h = (heightPx / Math.max(1, size.height)) * 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov ?? 50) / 2) / SIZE;
+        bubble.current.scale.set(h * bubbleImage.aspect, h, 1);
+        // 화면 가장자리에서 잘리지 않게: 날다람쥐의 화면 위치에서 말풍선이 넘치는 만큼 꼬리의 자리를 옮긴다(가장자리 여백 8px).
+        // 꼬리 자리가 바뀔 때만 그림을 다시 그린다(0.05 단위, 조금 흔들려도 다시 그리지 않게 0.06 넘게 달라질 때).
+        bubble.current.getWorldPosition(bubbleAt).project(cam);
+        const sx = ((bubbleAt.x + 1) / 2) * size.width;
+        const w = heightPx * bubbleImage.aspect;
+        const centeredLeft = sx - w / 2;
+        let want = 0.5;
+        if (centeredLeft < 8) want = (sx - 8) / w;
+        else if (centeredLeft + w > size.width - 8) want = (sx - (size.width - 8 - w)) / w;
+        want = Math.round(clamp(want, 0.15, 0.85) * 20) / 20;
+        if (Math.abs(want - tailRef.current) > 0.06) {
+          tailRef.current = want;
+          setTailAt(want);
+        }
+      }
     }
   });
 
@@ -595,8 +627,8 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       >
         {/* 날다람쥐의 머리 위에 뜨는 작은 말풍선. 화면 가운데의 창이 아니라 날다람쥐에 붙어 있다. */}
         {bubbleImage && (
-          <sprite ref={bubble} position={[0, bubbleY, 0]} scale={[bubbleImage.aspect * bubbleH, bubbleH, 1]} visible={false} renderOrder={5}>
-            <spriteMaterial map={bubbleImage.map} transparent depthTest={false} opacity={0} />
+          <sprite ref={bubble} position={[0, BUBBLE_TIP, 0]} center={bubbleCenter} visible={false} renderOrder={5}>
+            <spriteMaterial map={bubbleImage.map} transparent depthTest={false} opacity={0} sizeAttenuation={false} />
           </sprite>
         )}
         {/* 모양과 재질은 모든 공간이 함께 쓰는 것이라 공간을 떠날 때 정리하지 않는다(dispose={null}). */}

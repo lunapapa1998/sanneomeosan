@@ -169,15 +169,20 @@ test("전망대: 아래의 앉기 메뉴가 없고, 의자 곁에 가면 그 의
   await expect(page.locator(".action-button", { hasText: "벤치에 앉기" })).toBeVisible({ timeout: 10_000 });
 });
 
-test("사진 우체통: 건네기 전에 사람·미성년자·개인정보·난간 전시의 확인을 모두 받는다", async ({ page }) => {
+/**
+ * 18차 후속(prompts/18h_followup_integration.md 20·22): 사진 우체통은 바깥의 실물 사진을 받지 않는다.
+ * 엽서는 나의 여행 사진첩의 사진으로, 게임 속 우체통 앞에서만 넣는다. 우체통이 아닌 곳(글로 둘러보기 등)에서 연 창에는
+ * 사진 고르기·확인 항목 대신 우체통으로 가라는 안내만 있다. 17차의 다섯 가지 확인 항목은 예전 방식과 함께 닫았다.
+ */
+test("사진 우체통: 우체통 앞이 아닌 곳에서는 엽서를 넣을 수 없고, 바깥 사진을 고르는 칸이 없다", async ({ page }) => {
   await page.goto("/?quality=low&view=text&open=shared:postcard");
   const compose = page.getByRole("button", { name: "나의 남산 건네기" });
   // 공동 콘텐츠가 꺼진 환경에서는 우체통이 없다.
   if ((await compose.count()) === 0) return;
   await compose.first().click();
-  const checks = page.getByRole("group", { name: "건네기 전에 확인해 주세요" }).getByRole("checkbox");
-  await expect(checks).toHaveCount(5);
-  await expect(page.getByText("‘추억이 걸리는 난간’과 객실 액자에 전시되는 데 동의합니다.", { exact: false })).toBeVisible();
+  await expect(page.getByText("엽서는 산 위 승강장(남산케이블카)의 사진 우체통 앞에서, 나의 여행 사진첩의 사진으로 넣을 수 있어요.")).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
 
 /**

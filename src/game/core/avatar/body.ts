@@ -8,9 +8,10 @@ import { bake, join, lathe, place, type Shade } from "./build";
  * 고친 것은 "개발 시제품" 같던 공과 캡슐의 덩어리를 옷과 몸의 모양으로 다듬은 것이다:
  * - 머리: 아래쪽 볼과 턱에 살짝 살을 붙여 찹쌀떡 같은 얼굴(눈은 그 면을 따라 붙는다).
  * - 티셔츠: 둥근 어깨, 목둘레의 골지 깃, 말아 올린 밑단, 밑단 근처의 아주 옅은 주름, 소매는 따로 열린 통.
- * - 반바지: 밑단 아래로 살짝 보이는 허리 밴드와 끈, 다리마다 접어 올린 밑단과 안쪽 그늘.
+ * - 반바지: 밑단 아래로 살짝 보이는 허리 밴드, 다리마다 접어 올린 밑단과 안쪽 그늘(18h: 고무줄 끈은 뺐다).
  * - 팔: 소매에서 나온 짧은 팔과 엄지가 있는 벙어리장갑 꼴의 손.
  * - 다리: 짧은 다리와 운동화(홈이 팬 밑창, 앞코 고무, 발목 둘레). 운동화는 발목을 축으로 따로 젖혀진다(발뒤꿈치부터 딛는 걸음).
+ *   18h: 운동화의 색은 반바지 색 계열이다(SHOE 위의 설명).
  * 크기(키, 엉덩이 높이, 머리의 자리와 크기)는 예전과 같다. 앉는 자리·눕는 자리·명상 자세가 그대로 맞는다.
  */
 
@@ -22,10 +23,28 @@ const HEAD_SCALE: readonly [number, number, number] = [1.04, 0.97, 1];
 export const BODY = "#F6F1E6";
 /** 반바지. 네 가지 티셔츠 색 어디에나 어울리는 차분한 청색 하나만 쓴다(고르는 옷이 아니다). */
 export const SHORTS = "#56677A";
-/** 반바지 끈과 운동화 밑창·앞코의 아이보리(확정 색). */
+/** 아이보리(확정 색). */
 export const IVORY = "#F4F0E7";
-/** 운동화의 몸통. 산넘어산의 초록(#345443)을 조금 밝힌 색. 고르는 것이 아니라 모든 여행자가 같다. */
-export const SHOE = "#4C6B59";
+
+/** sRGB 글자 색을 배율만큼 밝히거나 어둡게 하고, 다른 색과 섞는다(운동화 색을 반바지 색에서 끌어낸다). */
+function tone(base: string, k: number, mixWith?: string, t = 0): string {
+  const c = new THREE.Color(base);
+  if (mixWith) c.lerp(new THREE.Color(mixWith), t);
+  // THREE.Color 는 선형 값으로 들고 있어, 밝기 배율은 sRGB 의 명도에 곱한다(눈으로 보는 밝기 그대로).
+  const hsl = c.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+  c.setHSL(hsl.h, hsl.s, THREE.MathUtils.clamp(hsl.l * k, 0, 1), THREE.SRGBColorSpace);
+  return `#${c.getHexString()}`;
+}
+
+/**
+ * 18h(지시 7): 운동화는 반바지와 같은 색 계열로 맞춘다. 예전에는 산넘어산 초록의 운동화와 아이보리 앞코·밑창이라
+ * 반바지와 따로 놀았다. 이제 몸통은 반바지 색을 조금 어둡게, 앞코는 몸통과 같은 색을 조금 밝게,
+ * 밑창은 반바지 색에 아이보리를 섞은 옅은 색으로 둔다. 반바지 색(SHORTS)을 바꾸면 운동화도 함께 따라간다.
+ */
+export const SHOE = tone(SHORTS, 0.86);
+const SHOE_TOE = tone(SHORTS, 1.0);
+const SOLE = tone(SHORTS, 1, IVORY, 0.62);
+const TREAD = tone(SHORTS, 1, IVORY, 0.38);
 /** 몸의 제 빛(예전 Matte glow 0.16). */
 export const SKIN_GLOW = 0.16;
 
@@ -133,7 +152,8 @@ function buildShirt(): THREE.BufferGeometry {
 }
 
 function buildHips(): THREE.BufferGeometry {
-  // 반바지의 엉덩이: 티셔츠 밑단 아래로 허리 밴드가 살짝 보이고, 가운데에 끈 두 가닥이 늘어진다.
+  // 반바지의 엉덩이: 티셔츠 밑단 아래로 허리 밴드가 살짝 보인다.
+  // 18h(지시 7): 가운데에 늘어지던 고무줄 끈 두 가닥과 밴드의 잔주름(골)을 뺐다. 밴드는 한 톤 어두운 띠로만 남겨 단순하게.
   const hips = lathe(
     [
       [0.001, 0.205],
@@ -153,24 +173,17 @@ function buildHips(): THREE.BufferGeometry {
     28,
   );
   hips.scale(1.08, 1, 0.92);
-  const hipsBaked = bake(
+  return bake(
     hips,
     SHORTS,
     (q, n) => {
-      // 허리 밴드(0.36~0.39)는 조금 어둡게 골을 낸다. 가랑이 쪽 아랫면은 그늘.
-      let k = 0.95 - Math.max(0, -n.y) * 0.25;
-      if (q.y > 0.356 && q.y < 0.392) k = 0.84 + Math.sin(Math.atan2(q.z, q.x) * 60) * 0.02;
-      return k;
+      // 허리 밴드(0.36~0.39)는 한 톤 어둡게(골 무늬 없이). 가랑이 쪽 아랫면은 그늘.
+      if (q.y > 0.356 && q.y < 0.392) return 0.88;
+      return 0.95 - Math.max(0, -n.y) * 0.25;
     },
     0.05,
     true,
   );
-  const cords = [-1, 1].map((side) => {
-    const cord = place(new THREE.CapsuleGeometry(0.008, 0.032, 3, 6), [side * 0.028, 0.352, 0.338], [0.12, 0, side * -0.18]);
-    const tip = place(new THREE.CapsuleGeometry(0.011, 0.012, 3, 6), [side * 0.032, 0.326, 0.342], [0.12, 0, side * -0.18]);
-    return [bake(cord, IVORY, () => 0.95, 0.12), bake(tip, IVORY, () => 0.85, 0.12)];
-  });
-  return join([hipsBaked, ...cords.flat()]);
 }
 
 /** 소매: 어깨 쪽은 둥글게 닫히고 팔 쪽은 열린 통. 안쪽 벽은 그늘이 진다(위에서 아래로 적은 구간이 안쪽 면). */
@@ -255,8 +268,13 @@ function buildLeg(): THREE.BufferGeometry {
 /** 운동화의 앞뒤 가운데와 반 길이(발목 기준). 앞코는 z 0.2, 뒤꿈치는 z -0.11. */
 const SHOE_MID = 0.045;
 const SHOE_HALF = 0.155;
-/** 밑창: 아이보리보다 조금 따뜻하고 어두운 고무색(바닥에 앉아 발바닥이 보일 때 눈부시지 않게). */
-const SOLE = "#E6DECC";
+/** 운동화의 발바닥 윤곽 가운데에서 뒤꿈치·앞코 끝까지(베벨 포함). 걸음에서 발이 땅에 닿는 점을 잴 때 쓴다(Avatar.tsx). */
+export const SHOE_HEEL_Z = SHOE_MID - SHOE_HALF - 0.008;
+export const SHOE_TOE_Z = SHOE_MID + SHOE_HALF + 0.008;
+/** 운동화 밑창의 반폭(베벨 포함). */
+export const SHOE_HALF_WIDTH = 0.118;
+/** 발목(다리 끝)에서 밑창 바닥까지. */
+export const SHOE_DROP = 0.1;
 
 /** 운동화의 발바닥 윤곽(발끝이 넓고 뭉툭하며 뒤꿈치가 조금 좁은 둥근 꼴). x 는 폭, y 는 앞(+)뒤(-). */
 function soleShape(): THREE.Shape {
@@ -291,11 +309,12 @@ function buildShoe(): THREE.BufferGeometry {
   // 발목 둘레: 다리가 들어가는 입구를 도톰하게.
   const collar = place(new THREE.TorusGeometry(0.098, 0.018, 5, 20), [0, 0.012, -0.006], [Math.PI / 2 + 0.16, 0, 0]);
   // 밑창의 홈(발바닥 무늬): 서 있을 때는 땅에 가리고, 앉아 발바닥이 앞을 볼 때만 보인다.
-  const tread = [-0.06, 0.0, 0.06, 0.12].map((z) => bake(place(new THREE.BoxGeometry(0.14, 0.004, 0.016), [0, -0.1, z]), "#B5A990", () => 1, 0.05));
+  const tread = [-0.06, 0.0, 0.06, 0.12].map((z) => bake(place(new THREE.BoxGeometry(0.14, 0.004, 0.016), [0, -0.1, z]), TREAD, () => 1, 0.05));
+  // 18h: 밑창·몸통·앞코·발목 둘레 모두 반바지 색 계열(위의 SHOE, SHOE_TOE, SOLE, TREAD).
   return join([
     bake(sole, SOLE, (_q, n) => 0.9 + n.y * 0.08, 0.1),
     bake(upper, SHOE, (_q, n) => 0.84 + n.y * 0.16, 0.06),
-    bake(toe, IVORY, (_q, n) => 0.92 + n.y * 0.06, 0.1),
+    bake(toe, SHOE_TOE, (_q, n) => 0.92 + n.y * 0.06, 0.08),
     bake(collar, SHOE, (_q, n) => 0.7 + n.y * 0.1, 0.05),
     ...tread,
   ]);

@@ -16,7 +16,11 @@ import {
   type TravelPost,
 } from "@/lib/travel";
 import { cheerSquirrel, SQUIRREL_LINES, SQUIRREL_NAME } from "@/game/core/squirrelState";
-import { removePost, reportPost, sendPost, TravelFailure, useTravelPosts } from "./api";
+import { albumError, reportCard, unpostCard } from "@/features/album/api";
+import { PostcardCompose } from "@/features/album/PostcardCompose";
+import { playPostDrop, usePostbox } from "@/features/album/postbox";
+import { POSTCARD_SHOW_DAYS, SEASON_NAMES } from "@/lib/album";
+import { removePost, reportPost, sendPost, TravelFailure, useFeed, useTravelPosts } from "./api";
 import { preparePhoto, type PreparedPhoto } from "./media";
 import { SoundPlayer } from "./Sound";
 
@@ -118,6 +122,9 @@ const POSTCARD_CHECKS = [
 
 const REPORT_REASONS = ["다른 사람의 얼굴이나 개인정보가 보여요", "남산과 관계없거나 불편한 내용이에요", "다른 사람의 사진이나 글을 가져온 것 같아요", "야생동물이 사는 자리가 드러나요"];
 
+/** 새 엽서(산넘어산 안에서 찍은 사진과 짧은 메시지)의 신고 까닭. 예전 엽서의 까닭에서 이 엽서에 맞는 것만 고르고 하나를 더했다. */
+const ALBUM_REPORT_REASONS = ["남산과 관계없거나 불편한 내용이에요", "다른 사람의 이름이나 연락처 같은 개인정보가 적혀 있어요"];
+
 const STATUS_LABEL = { pending: "확인을 기다리는 중", approved: "공개 중", hidden: "공개가 멈췄어요" } as const;
 
 /** "\n" 에서 줄을 바꿔 그린다(확정 문구의 줄바꿈을 지키기 위함). */
@@ -160,24 +167,28 @@ function PostTools({ post, onRemoved }: { post: TravelPost; onRemoved: (id: stri
   const [mode, setMode] = useState<"idle" | "asking" | "busy" | "reported">("idle");
   const [message, setMessage] = useState("");
 
+  // 18차 후속: 새 엽서(사진첩의 사진)는 지우는 대신 공개를 취소한다(사진은 사진첩에 남는다). 신고도 사진첩의 경로로 간다.
+  const album = post.source === "album";
   const remove = async () => {
     setMode("busy");
     try {
-      await removePost(post.id);
+      if (album) await unpostCard(post.id);
+      else await removePost(post.id);
       onRemoved(post.id);
     } catch (error) {
-      setMessage(failureText(error));
+      setMessage(album ? albumError(error) : failureText(error));
       setMode("idle");
     }
   };
   const report = async (reason: string) => {
     setMode("busy");
     try {
-      await reportPost(post.id, reason);
+      if (album) await reportCard(post.id, reason);
+      else await reportPost(post.id, reason);
       setMode("reported");
       setMessage("신고를 받았어요. 관리자가 확인합니다.");
     } catch (error) {
-      setMessage(failureText(error));
+      setMessage(album ? albumError(error) : failureText(error));
       setMode("idle");
     }
   };
@@ -187,14 +198,14 @@ function PostTools({ post, onRemoved }: { post: TravelPost; onRemoved: (id: stri
       {post.mine && post.status && <span className={`shared-status is-${post.status}`}>{STATUS_LABEL[post.status]}</span>}
       {mode === "idle" && (
         <button type="button" className="link-button" onClick={() => setMode("asking")}>
-          {post.mine ? "지우기" : "신고하기"}
+          {post.mine ? (album ? "공개 취소" : "지우기") : "신고하기"}
         </button>
       )}
       {mode === "asking" && post.mine && (
-        <span className="shared-ask" role="group" aria-label="지울까요?">
-          <span>지우면 되돌릴 수 없어요.</span>
+        <span className="shared-ask" role="group" aria-label={album ? "공개를 취소할까요?" : "지울까요?"}>
+          <span>{album ? "전시에서 내려가요. 사진은 나의 여행 사진첩에 남아요." : "지우면 되돌릴 수 없어요."}</span>
           <button type="button" className="link-button" onClick={remove}>
-            지울게요
+            {album ? "공개 취소" : "지울게요"}
           </button>
           <button type="button" className="link-button" onClick={() => setMode("idle")}>
             그만두기
@@ -203,7 +214,7 @@ function PostTools({ post, onRemoved }: { post: TravelPost; onRemoved: (id: stri
       )}
       {mode === "asking" && !post.mine && (
         <span className="shared-ask is-report" role="group" aria-label="신고하는 까닭">
-          {REPORT_REASONS.map((reason) => (
+          {(album ? ALBUM_REPORT_REASONS : REPORT_REASONS).map((reason) => (
             <button key={reason} type="button" className="choice" onClick={() => report(reason)}>
               {reason}
             </button>
@@ -259,14 +270,28 @@ export function PostcardView({ post, onClose, onNext }: { post: TravelPost; onCl
             <p className="postcard-from">{post.nickname}</p>
           </div>
           <div className="postcard-stamp" aria-hidden="true">
-            <span>{day(post.kind === "forest" ? post.createdOn : post.visitedOn)}</span>
-            <span>남산</span>
+            <span>{day(post.kind === "forest" || post.source === "album" ? post.createdOn : post.visitedOn)}</span>
+            <span>{post.source === "album" && post.season ? SEASON_NAMES[post.season] : "남산"}</span>
           </div>
         </div>
+        {post.source === "album" && post.place && (
+          <p className="postcard-place">
+            {post.place}
+            {post.season ? `, ${SEASON_NAMES[post.season]}` : ""}
+          </p>
+        )}
         {post.audioUrl && <SoundPlayer src={post.audioUrl} seconds={post.audioSeconds} label={`${post.nickname}의 녹음`} />}
         <div className="row postcard-actions">
           {/* 숲의 발견은 찍은 날을 묻지 않으므로 건넨 날만 적는다. */}
-          <span className="note">{post.kind === "forest" ? `${day(post.createdOn)}에 건넨 발견` : post.visitedOn ? `${day(post.visitedOn)}에 만난 남산` : ""}</span>
+          <span className="note">
+            {post.kind === "forest"
+              ? `${day(post.createdOn)}에 건넨 발견`
+              : post.source === "album"
+                ? `${day(post.createdOn)}에 우체통에 넣은 엽서`
+                : post.visitedOn
+                  ? `${day(post.visitedOn)}에 만난 남산`
+                  : ""}
+          </span>
           {onNext && (
             <button type="button" className="button-quiet is-small" onClick={onNext}>
               다음 사진
@@ -348,7 +373,8 @@ function PostCard({ post, onOpen, onRemoved }: { post: TravelPost; onOpen: (post
       {post.body && <p className="shared-body">{post.body}</p>}
       {post.audioUrl && <SoundPlayer src={post.audioUrl} seconds={post.audioSeconds} label={`${post.nickname}의 녹음`} />}
       <p className="shared-meta">
-        {post.nickname}, {day(post.kind === "forest" ? post.createdOn : post.visitedOn)}
+        {post.nickname}, {post.source === "album" && post.place ? `${post.place}, ` : ""}
+        {day(post.kind === "forest" ? post.createdOn : post.visitedOn)}
         {until ? `, ${until}` : ""}
       </p>
       <PostTools post={post} onRemoved={onRemoved} />
@@ -630,13 +656,18 @@ export function isTravelKind(value: string | null): value is SharedKind {
   return !!value && value !== "feedback" && TRAVEL_KINDS.includes(value as TravelKind);
 }
 
-export function SharedScreen({ kind }: { kind: SharedKind }) {
+export function SharedScreen({ kind, atPostbox = false }: { kind: SharedKind; atPostbox?: boolean }) {
   const t = TEXT[kind];
   const closeOverlay = useGame((s) => s.closeOverlay);
   const { state, posts, setPosts, reload } = useTravelPosts(kind);
   const [view, setView] = useState<"browse" | "compose">("browse");
   const [opened, setOpened] = useState<TravelPost | null>(null);
-  const [notice, setNotice] = useState("");
+  // 18차 후속: 우체통에 엽서를 넣은 뒤 다시 열면 등록 안내를 한 번 보여 준다.
+  const [notice, setNotice] = useState(() => {
+    const first = kind === "postcard" ? usePostbox.getState().notice : "";
+    if (first) usePostbox.getState().setNotice("");
+    return first;
+  });
   const [praise, setPraise] = useState(false);
   // 17차: 숲의 발견은 분류 없이 전체를 한 목록으로 본다(16차의 분류 고르기를 뺐다).
   const shown = posts;
@@ -714,7 +745,9 @@ export function SharedScreen({ kind }: { kind: SharedKind }) {
               ))}
             </ul>
           )}
-          {hasMedia(kind) ? (
+          {kind === "postcard" ? (
+            <p className="note">엽서는 우체통에 넣은 때부터 {POSTCARD_SHOW_DAYS}일 동안 보입니다. 새 엽서의 사진은 여행자가 산넘어산 안에서 찍은 사진입니다.</p>
+          ) : hasMedia(kind) ? (
             <p className="note">사진은 건넨 때부터 {L.keepDays}일 동안 보입니다. 실제 남산에서 찍었다는 것은 건넨 여행자의 확인에 따릅니다.</p>
           ) : (
             <p className="note">
@@ -725,7 +758,27 @@ export function SharedScreen({ kind }: { kind: SharedKind }) {
         </section>
       )}
 
-      {view === "compose" && <Compose kind={kind} onSent={onSent} />}
+      {view === "compose" &&
+        (kind !== "postcard" ? (
+          <Compose kind={kind} onSent={onSent} />
+        ) : atPostbox ? (
+          // 18차 후속(지시 22): 엽서는 우체통 앞에서만, 나의 여행 사진첩의 사진으로 쓴다(실물 사진을 받지 않는다).
+          <PostcardCompose
+            onPosted={() =>
+              playPostDrop({
+                close: closeOverlay,
+                reopen: () => useGame.getState().openOverlay("postbox"),
+                hold: (on) => {
+                  live.holding = on ? "postcard" : null;
+                },
+                toast: (text) => useGame.getState().showToast(text),
+                refresh: () => useFeed.getState().load("postcard"),
+              })
+            }
+          />
+        ) : (
+          <p className="shared-empty">엽서는 산 위 승강장(남산케이블카)의 사진 우체통 앞에서, 나의 여행 사진첩의 사진으로 넣을 수 있어요.</p>
+        ))}
 
       {opened && <PostcardView post={opened} onClose={() => setOpened(null)} />}
     </Cover>

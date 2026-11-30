@@ -165,6 +165,14 @@ export interface TravelPost {
   mine: boolean;
   /** 내가 남긴 것에만 붙는다: 검수 대기, 공개 중, 공개 중단. */
   status?: TravelStatus;
+  /**
+   * 18차 후속: 사진 우체통의 새 엽서(나의 여행 사진첩의 사진을 우체통에 넣은 것)이면 "album".
+   * 예전 사진 우체통(실물 사진, 관리자 승인)과 같은 목록에 섞여 보이지만, 신고·공개 취소는 사진첩의 경로로 간다.
+   */
+  source?: "album";
+  /** 새 엽서의 찍은 곳과 계절(source 가 album 일 때). */
+  place?: string;
+  season?: "spring" | "summer" | "autumn" | "winter";
 }
 
 export const KIND_NAMES: Record<TravelKind, string> = {
@@ -200,6 +208,7 @@ export const TRAVEL_ERRORS: Record<string, string> = {
   too_many_feedback: "아직 확인하지 않은 의견이 많아요. 운영자가 확인한 뒤에 다시 보내 주세요.",
   expired: "보관 기간(보낸 날부터 90일)이 지나 확인할 수 없어요. 다음 정리 때 지워집니다.",
   duplicate: "같은 내용을 이미 건네셨어요.",
+  closed: "사진 우체통은 이제 나의 여행 사진첩의 사진으로, 우체통 앞에서 엽서로 넣어요.",
   not_found: "이미 지워졌거나 찾을 수 없어요.",
   forbidden: "내가 남긴 것만 지울 수 있어요.",
   server: "서버에서 처리하지 못했어요. 잠시 뒤에 다시 해 주세요.",

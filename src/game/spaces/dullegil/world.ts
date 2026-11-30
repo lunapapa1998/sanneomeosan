@@ -447,17 +447,23 @@ export function createDullegilWorld(): DullegilWorld {
   const rPos: number[] = [];
   const rCol: number[] = [];
   const RIBBON = 220;
+  /** 흙길 리본이 지형보다 올라앉은 높이: 가장자리와 가운데(길 가운데가 살짝 솟은 모양). */
+  const RIBBON_EDGE = 0.05;
+  const RIBBON_MID = 0.085;
+  /** 흙길의 바깥쪽(+)·안쪽(-) 반폭. 줄마다 조금씩 다르다. */
+  const ribbonHalfOut = (k: number) => PATH_HALF_WIDTH + (valueNoise2(k * 0.7, 3.1, 11) - 0.5) * 0.4;
+  const ribbonHalfIn = (k: number) => PATH_HALF_WIDTH + (valueNoise2(k * 0.7, 9.7, 12) - 0.5) * 0.4;
   const ribbonRow = (k: number) => {
     const f = k / RIBBON;
-    const half = PATH_HALF_WIDTH + (valueNoise2(k * 0.7, 3.1, 11) - 0.5) * 0.4;
-    const half2 = PATH_HALF_WIDTH + (valueNoise2(k * 0.7, 9.7, 12) - 0.5) * 0.4;
+    const half = ribbonHalfOut(k);
+    const half2 = ribbonHalfIn(k);
     const l = pose(f, half);
     const c = pose(f, 0);
     const r = pose(f, -half2);
     return [
-      new THREE.Vector3(l.x, l.y + 0.05, l.z),
-      new THREE.Vector3(c.x, c.y + 0.085, c.z),
-      new THREE.Vector3(r.x, r.y + 0.05, r.z),
+      new THREE.Vector3(l.x, l.y + RIBBON_EDGE, l.z),
+      new THREE.Vector3(c.x, c.y + RIBBON_MID, c.z),
+      new THREE.Vector3(r.x, r.y + RIBBON_EDGE, r.z),
     ];
   };
   const pushUp = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
@@ -485,6 +491,27 @@ export function createDullegilWorld(): DullegilWorld {
   pathRibbon.setAttribute("color", new THREE.Float32BufferAttribute(rCol, 3));
   pathRibbon.computeVertexNormals();
   pathRibbon.computeBoundingSphere();
+
+  /**
+   * 18h(지시 7: 신발이 흙에 잠김): 발이 닿는 높이. 흙길 리본은 지형과 겹쳐 깜빡이지 않도록 지형보다 가장자리 5cm,
+   * 가운데 8.5cm 높게 깔려 있다. 여행자·안내견·날다람쥐는 지형 높이(heightAt)에 서 있어서, 길 위에서는 운동화 밑창이
+   * 흙길 속에 거의 다 잠겼다. 길 위에서는 리본의 윗면(같은 줄의 반폭과 높이로 잰다)에, 길 밖에서는 지형에 선다.
+   * 시설·나무·돌의 자리와 높이는 예전처럼 heightAt 으로 정한다(바뀌지 않는다). 움직이는 것만 이 높이를 쓴다(runtime.heightAt).
+   */
+  const footHit: PathHit = { u: 0, s: 0, cx: 0, cz: 0, nx: 0, nz: 1 };
+  function surfaceAt(x: number, z: number): number {
+    const ground = heightAt(x, z);
+    nearest(x, z, footHit);
+    const k = (footHit.u / N) * RIBBON;
+    const k0 = Math.floor(k);
+    const t = k - k0;
+    const out = footHit.s >= 0;
+    const half = out ? lerp(ribbonHalfOut(k0 % RIBBON), ribbonHalfOut((k0 + 1) % RIBBON), t) : lerp(ribbonHalfIn(k0 % RIBBON), ribbonHalfIn((k0 + 1) % RIBBON), t);
+    const a = Math.abs(footHit.s);
+    if (a <= half) return ground + lerp(RIBBON_MID, RIBBON_EDGE, a / half);
+    // 가장자리 바로 밖은 짧게 이어 내려 발이 툭 떨어지지 않게 한다.
+    return ground + RIBBON_EDGE * (1 - smoothstep(half, half + 0.15, a));
+  }
 
   // ---------- 시설 배치 ----------
   const benchSun = pose(F_SUN, outerWidth(F_SUN) - 1.7);
@@ -1058,7 +1085,8 @@ export function createDullegilWorld(): DullegilWorld {
 
   const runtime: SpaceRuntime = {
     squirrel: squirrelSpot,
-    heightAt,
+    // 18h: 움직이는 것(여행자·안내견·날다람쥐)은 흙길 위에서는 흙길의 윗면을 딛는다(surfaceAt).
+    heightAt: surfaceAt,
     constrain,
     colliders,
     interactables,

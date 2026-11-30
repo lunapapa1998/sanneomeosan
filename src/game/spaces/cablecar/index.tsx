@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 import { defineSpace } from "@/game/core/space";
-import { useGame } from "@/game/core/store";
+import { live, useGame } from "@/game/core/store";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { openShared } from "@/features/shared/Entry";
 import { Postbox } from "@/features/shared/props3d";
@@ -36,8 +36,11 @@ function CablecarScene({ world }: { world: CablecarWorld }) {
   useFrame(() => {
     // 고른 계절의 하늘과 빛이 걸려 있는지 확인한다(처음 들어왔을 때와, 개발 모드에서 정리 함수가 한 번 더 불린 뒤).
     const game = useGame.getState();
-    const preset = SEASON_ENV[useCablecar.getState().season];
+    const season = useCablecar.getState().season;
+    const preset = SEASON_ENV[season];
     if (game.spaceId === "cablecar" && game.environment !== preset) game.setEnvironment(preset);
+    // 18차 후속: 순간 담기로 사진첩에 넣는 사진의 계절은 여기서 고른 계절이다(엽서에 "남산케이블카, 겨울"처럼 적힌다).
+    live.sceneSeason = season;
   });
 
   return (
@@ -60,11 +63,19 @@ export const cablecar = defineSpace<CablecarWorld>({
   environment: SEASON_ENV[DEFAULT_SEASON],
   ambience: "dusk",
   Overlay: CablecarOverlay,
-  actions: { "shared-postcard": () => openShared("postcard") },
+  actions: {
+    // 18차 후속(지시 22): 우체통 앞에서 열면 엽서를 넣을 수 있는 화면(postbox), 난간에서 열면 걸린 엽서만 둘러보는 화면이다.
+    // 엽서를 넣는 일은 게임 속 우체통 앞에서만 할 수 있다.
+    "shared-postcard": () => {
+      if (useGame.getState().nearbyId === "photo-postbox") useGame.getState().openOverlay("postbox");
+      else openShared("postcard");
+    },
+  },
   Tour: CablecarTour,
   onLeave: () => {
     // 타던 중에 떠나도 다음에는 승강장에서 다시 시작한다. 덮어쓴 하늘과 빛도 돌려놓는다.
     useCablecar.getState().reset();
     useGame.getState().setEnvironment(null);
+    live.sceneSeason = null;
   },
 });

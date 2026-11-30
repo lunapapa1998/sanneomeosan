@@ -6,14 +6,16 @@ import { getRegion } from "@/features/regions/content";
 import { BRAND, walkInfo } from "@/lib/brand";
 import { useJournal, type Companion } from "@/lib/journal";
 import { openMission } from "@/features/seoullo/mission";
+import { STORY_LABEL } from "./labels";
 import { Prologue } from "./Prologue";
 import { TUTORIAL_NOTICE, TUTORIAL_SPOTS } from "./tutorial";
 
 /**
- * vision: 암전과 제한된 시야(18차). story: 검은 바탕의 이야기. invite: 새로운 여정으로의 초대.
+ * prologue: 18차 후속의 세 단계 프롤로그(블랙아웃 → 시선 전환 → 참여 연결, 기획자 확정 원고).
+ * story: 검은 바탕의 이야기(복지콜 서사, 아홉 장면, 줄이거나 덮어쓰지 않는다). invite: 새로운 여정으로의 초대.
  * 그 뒤는 예전 그대로: 동반자 고르기 → 남산 너머의 길(튜토리얼) → 고른 동네의 미션.
  */
-type Stage = "vision" | "story" | "invite" | "story-text" | "companion" | "ready" | "text";
+type Stage = "prologue" | "story" | "invite" | "story-text" | "companion" | "ready" | "text";
 
 const COLORS = [
   { name: "먹빛", hex: "#24382E" },
@@ -33,7 +35,10 @@ interface Screen {
   lines: readonly string[];
   /** 문장 하나를 화면 가운데에 크게 세운다(첫 문장, 반전, 핵심 메시지). */
   solo?: boolean;
-  /** "누군가에게는 남산 밖의 모든 길이 산입니다" 장면: 전환 문장과 이름, 어둠의 뜻을 함께 둔다. */
+  /**
+   * "누군가에게는 남산 밖의 모든 길이 산입니다" 장면: 어둠의 뜻을 함께 둔다.
+   * 18차 후속(18h 5): 이 장면 아래의 반전 문장과 예전 이름(남산탈출기)은 기획자 지시로 지웠다. 처음부터 있던 네 줄은 그대로다.
+   */
   mountain?: boolean;
 }
 
@@ -84,15 +89,17 @@ function ColorPick({ label, name, value, onChange }: { label: string; name: stri
 }
 
 function firstStage(arg: string | null): Stage {
-  // 점검용: ?open=escape:story 는 암전 장면을 건너뛰고 이야기부터, ?open=escape:companion 은 동반자 고르기부터 연다.
+  // 점검용: ?open=escape:story 는 프롤로그를 건너뛰고 이야기부터, ?open=escape:companion 은 동반자 고르기부터 연다.
+  // ?open=escape 와 서울로가 여는 escape:prologue 는 새 프롤로그부터.
   if (arg === "story" || arg === "companion" || arg === "ready" || arg === "invite") return arg;
-  return "vision";
+  return "prologue";
 }
 
 /**
- * 남산탈출기: 남산 너머의 동네를 만나려는 순간 시작되는 이야기.
+ * 남산 이야기(예전 이름 "남산탈출기", 18차 후속에 이용자 화면에서 이름을 없앴다): 남산 너머의 동네를 만나려는 순간 시작되는 이야기.
  * 18차: 서울로에서 잠긴 동네를 처음 열어 보려 할 때 자연스럽게 어두워지며 시작된다(지역을 먼저 고른다).
- * 어둠 속 작은 시야 → 독백 → 검은 바탕의 이야기 → 초대 → 동반자 → 길찾기 튜토리얼 → 고른 동네의 미션.
+ * 18차 후속(18h 4·5): 세 단계 프롤로그 → (메인 버튼) 검은 바탕의 이야기 아홉 장면 → 초대 → 동반자 → 길찾기 튜토리얼 → 고른 동네의 미션.
+ * 프롤로그의 보조 링크는 창을 닫고 남산둘레길로 간다. 기존 이야기의 장면과 문장은 하나도 줄이지 않았다.
  *
  * - 이야기는 읽는 사람이 넘긴다(저절로 넘어가지 않는다). 앞 장면으로 돌아가거나, 건너뛰거나, 글로 한 번에 읽을 수 있다.
  * - 누구도 동정의 대상으로 그리지 않는다. 남산이 유일하게 걸을 수 있는 곳이라고 단정하지 않는다.
@@ -177,15 +184,26 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     fadeTo(() => setStage("invite"));
   };
 
-  if (stage === "vision") {
-    return <Prologue onDone={() => setStage("story")} />;
+  if (stage === "prologue") {
+    return (
+      <Prologue
+        label={STORY_LABEL}
+        // 메인 버튼: 기존 이야기의 첫 장면부터(건너뛰기·이전·글로 확인하기가 그대로 있다).
+        onStart={() => {
+          setIndex(0);
+          setStage("story");
+        }}
+        // 보조 링크: 창을 닫고 남산둘레길로. 이야기를 본 것으로 치지 않으므로, 다음에 잠긴 동네를 열면 프롤로그가 다시 열린다.
+        onBack={() => enterSpace("dullegil")}
+      />
+    );
   }
 
   if (stage === "story") {
     const screen = SCREENS[index];
     const delay = (i: number) => ({ animationDelay: `${0.3 + i * 0.75}s` }) as CSSProperties;
     return (
-      <main className={`story is-night${screen.solo ? " is-solo" : ""}${leaving ? " is-leaving" : ""}`} aria-label={BRAND.escape}>
+      <main className={`story is-night${screen.solo ? " is-solo" : ""}${leaving ? " is-leaving" : ""}`} aria-label={STORY_LABEL}>
         <div className="story-progress" aria-hidden="true">
           <span style={{ width: `${((index + 1) / SCREENS.length) * 100}%` }} />
         </div>
@@ -206,19 +224,9 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
                   {line}
                 </p>
               ))}
-              {screen.mountain && (
-                <>
-                  <p className="story-turn" style={delay(screen.lines.length + 0.6)}>
-                    {BRAND.escapeTurn}
-                  </p>
-                  <p className="story-name" style={delay(screen.lines.length + 1.8)}>
-                    {BRAND.escape}
-                  </p>
-                </>
-              )}
             </div>
             {screen.mountain && (
-              <p className="story-note" style={delay(screen.lines.length + 2.6)}>
+              <p className="story-note" style={delay(screen.lines.length + 0.6)}>
                 {DARKNESS_NOTE}
               </p>
             )}
@@ -252,7 +260,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
 
   if (stage === "invite") {
     return (
-      <main className={`story is-night is-solo is-invite${leaving ? " is-leaving" : ""}`} aria-label={BRAND.escape}>
+      <main className={`story is-night is-solo is-invite${leaving ? " is-leaving" : ""}`} aria-label={STORY_LABEL}>
         <div className="story-inner">
           <div className="story-scene" aria-live="polite">
             <div className="story-lines">
@@ -304,12 +312,16 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     return (
       <main className="page is-cover">
         <div className="page-inner">
-          <p className="page-brand">{BRAND.escape}</p>
-          <h1>{BRAND.escape}, 글로 읽기</h1>
-          {/* 제한된 시야 장면의 글 대안: 무엇이 보이는지와 독백 두 줄. */}
+          <p className="page-brand">{BRAND.beyondCard}</p>
+          <h1>{STORY_LABEL}, 글로 읽기</h1>
+          {/* 18차 후속: 프롤로그의 글 대안. 기획자 원고를 화면과 같은 순서로 싣는다(헤드라인, 작은 설명, 본문, 안내 카피). */}
           <section className="story-text">
-            <p className="note">검은 화면에 작은 원 하나만큼 남산 풍경이 비칩니다. {DARKNESS_NOTE}</p>
-            {BRAND.prologueLines.map((line) => (
+            <h2>{BRAND.seoulloPrologue.headline.join(" ")}</h2>
+            <p className="note">{BRAND.seoulloPrologue.note}</p>
+            {BRAND.seoulloPrologue.body.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            {BRAND.seoulloPrologue.guide.map((line) => (
               <p key={line} className="story-text-old">
                 {line}
               </p>
@@ -324,7 +336,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
               {s.id === "question" && (
                 <>
                   <p className="story-text-old">{BRAND.escapeLines.join(" ")}</p>
-                  <p className="story-text-old">{BRAND.escapeTurn}</p>
+                  <p className="note">{DARKNESS_NOTE}</p>
                 </>
               )}
             </section>
@@ -359,7 +371,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     return (
       <main className="page is-cover">
         <div className="page-inner">
-          <p className="page-brand">{BRAND.escape}</p>
+          <p className="page-brand">{BRAND.beyondCard}</p>
           <h1>누구와 함께 걸을까요?</h1>
           <p className="page-lead">남산 너머의 길을 함께 걸을 동반자를 고릅니다. 언제든 바꿀 수 있습니다.</p>
 
@@ -423,7 +435,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     return (
       <main className="page is-cover">
         <div className="page-inner">
-          <p className="page-brand">{BRAND.escape}</p>
+          <p className="page-brand">{BRAND.beyondCard}</p>
           <h1>남산 너머의 길, 글로 살펴보기</h1>
           <p className="notice">{TUTORIAL_NOTICE}</p>
           <ol className="page-list">
@@ -457,7 +469,7 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
   return (
     <main className="page is-cover">
       <div className="page-inner">
-        <p className="page-brand">{BRAND.escape}</p>
+        <p className="page-brand">{BRAND.beyondCard}</p>
         <h1>남산 너머의 길</h1>
         {region && (
           <p className="escape-destination">

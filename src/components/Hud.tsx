@@ -170,7 +170,7 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const hint = touch ? "왼쪽 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다." : "W A S D 또는 방향키로 걷고, 화면을 끌어 둘러봅니다.";
   // 공동 콘텐츠가 닫혀 있으면 그쪽으로 가는 버튼은 보이지 않는다.
   const quick = (QUICK_ACTIONS[space.id] ?? []).filter((q) => sharedContentOn() || !(q.shared || q.needsShared));
-  const open = (overlay: "traveler" | "journey" | "seoullo") => {
+  const open = (overlay: "traveler" | "journey" | "seoullo" | "album") => {
     setMenuOpen(false);
     openOverlay(overlay);
   };
@@ -316,9 +316,17 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
                 <span className="more-name">{BRAND.journey}</span>
                 <span className="more-note">모은 스탬프와 남긴 기록</span>
               </button>
+              {/* 18차 후속(18h 20): 순간 담기로 보관한 사진. 공동 콘텐츠가 열린 환경에서만 보인다(서버에 두는 사진첩이라). */}
+              {sharedContentOn() && (
+                <button type="button" className="more-item" onClick={() => open("album")}>
+                  <span className="more-name">나의 여행 사진첩</span>
+                  <span className="more-note">순간 담기로 보관한 사진, 10장까지</span>
+                </button>
+              )}
+              {/* 18차 후속(18h 1): 메뉴 이름은 직관적인 "남산 너머"로. 누르면 예전처럼 서울로의 지역 고르기가 열리고, 그 안의 브랜드명은 그대로다. */}
               <button type="button" className="more-item" onClick={() => open("seoullo")}>
-                <span className="more-name">{BRAND.seoullo}</span>
-                <span className="more-note">{BRAND.seoulloSub}</span>
+                <span className="more-name">{BRAND.seoulloMenu}</span>
+                <span className="more-note">{BRAND.seoulloMenuSub}</span>
               </button>
             </div>
 

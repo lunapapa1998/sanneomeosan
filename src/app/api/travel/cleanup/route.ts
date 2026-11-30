@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { fail, ok, serverReady, UUID } from "@/server/supabase";
+import { cleanupAlbum } from "@/server/album";
 import { cleanup, TravelError } from "@/server/travel";
 
 /**
@@ -23,7 +24,9 @@ export async function GET(request: Request) {
       if (!UUID.test(only) || Number.isNaN(when.getTime())) return fail("invalid", 400);
       return ok(await cleanup({ only, asOf: when }));
     }
-    return ok(await cleanup());
+    // 18차 후속: 사진첩은 올리다 멈춘 줄만 지운다(사진은 시간이 지나도 지우지 않는다).
+    const [posts, album] = await Promise.all([cleanup(), cleanupAlbum()]);
+    return ok({ ...posts, album });
   } catch (error) {
     return error instanceof TravelError ? fail(error.code, error.status) : fail("server", 500);
   }

@@ -7,6 +7,7 @@ import { getSpaceInfo, getSpaceModule, isSpaceId } from "@/game/spaces/registry"
 import { EscapeFlow } from "@/features/escape/EscapeFlow";
 import { Journey } from "@/features/journey/Journey";
 import { TravelerPanel } from "@/features/traveler/TravelerPanel";
+import { AlbumScreen } from "@/features/album/AlbumScreen";
 import { isTravelKind, SharedScreen } from "@/features/shared/SharedScreen";
 import { sharedContentOn } from "@/lib/travel";
 import { resumeTarget, SeoulloFlow } from "@/features/seoullo/SeoulloFlow";
@@ -118,6 +119,10 @@ export default function AppShell() {
       <TravelerPanel />
     ) : overlay === "shared" && isTravelKind(overlayArg) && sharedContentOn() ? (
       <SharedScreen key={overlayArg} kind={overlayArg} />
+    ) : overlay === "postbox" && sharedContentOn() ? (
+      <SharedScreen key="postbox" kind="postcard" atPostbox />
+    ) : overlay === "album" ? (
+      <AlbumScreen />
     ) : null;
 
   if (textView || !can3D) {

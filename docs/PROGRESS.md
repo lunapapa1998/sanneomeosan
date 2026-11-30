@@ -6,6 +6,26 @@
 
 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 저장소에는 같은 방향의 `prompts/18_seoullo_region_expansion.md`("18차 수정 확정본", 다른 계정이 20:36·20:51에 올림)도 있다. 그 문서가 "검수 후 확정"으로 남긴 것(지역 카드의 세부 문구와 준비 중 표시, 이야기를 본 여행자의 재진입, 구체적 배치·모델 변경)은 AI가 정한 B 항목으로 두고 기획자의 확인을 기다린다(C81~C87). 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
 
+## 18차 후속: 기획자가 실제 화면을 보며 확정한 수정과 사진첩·우체통 개편 (2026-12-01)
+
+지시: `prompts/18h_followup_integration.md`. 결과: 결정 `docs/DECISIONS.md` A95·B233~, 화면 `docs/DESIGN_REVIEW.md` 18절과 `docs/screenshots/18h/`, 검수 `docs/QA.md` 27절.
+
+| 할 일 | 한 일 | 주요 파일 |
+|---|---|---|
+| 더보기와 지역 고르기(1~3) | 더보기의 "서울로" → "남산 너머"(설명 "더 넓은 서울 이야기"), 안의 브랜드 이름 "남산 너머의 서울로"는 그대로. 입장권 카드를 작게(약 44% 줄임), 가로 캐러셀(PC 이전·다음 단추와 화살표 키, 휴대전화 밀기와 한 장씩 멈춤, 다음 카드가 조금 보임). "서울로 매거진" 독립 항목 뺌(데이터는 그대로) | `lib/brand.ts`, `components/Hud.tsx`, `features/seoullo/SeoulloFlow.tsx`, `app/seoullo.css` |
+| 프롤로그(4·5) | 기획자 원고 3단계를 글자 그대로. 메인 버튼 → 기존 이야기 9장면(문장 모두 그대로) → 초대 → 동반자 → 튜토리얼 → 미션. 보조 링크는 둘레길로. '남산탈출기' 이름과 "우리가 넘어야 할 산은 남산이 아니었습니다."를 화면에서 뺌(다시 보기는 "남산 이야기") | `features/escape/Prologue.tsx`, `EscapeFlow.tsx`, `labels.ts`, `game/core/ambience.ts` |
+| 여행자(6·7) | 신발이 흙에 잠기던 원인(흙길 띠가 지형보다 5~8.5cm 위)을 찾아 발이 실제 표면에 서게. 반바지 끈 제거, 신발을 반바지 색 계열로. 얼굴·비율은 그대로 | `game/core/avatar/body.ts`, `Avatar.tsx`, `Player.tsx`, `dullegil/world.ts` |
+| 명상 가시성(8) | 나무를 지우지 않고, 몸이 가려지지 않는 카메라 자리를 고르고 카메라와 여행자 사이의 잎만 비치게 | `game/core/FollowCamera.tsx`, `instancing.ts` |
+| 밤주먹(10~12) | 말풍선을 화면 크기 고정으로 작게(PC 글자 약 24 → 16px), 대화 창도 작게. 대사를 "하찮고 정의로운" 말투로(조건·이어지는 일은 그대로, 전후 표 QA 27절). NPC 이름과 운영자 이름은 섞지 않음 | `game/core/npc/bubble.ts`, `squirrelState.ts`, `components/SquirrelTalk.tsx`, `app/play.css` |
+| 숲의 발견(13) | 아래 메뉴를 눌러도 여행자가 움직이지 않고 지금 자리에서 화면이 열림 | `game/spaces/quick.ts` |
+| 케이블카 안내판·단추(14·15) | "계절을 건너는 길" 판을 예전 "타는 곳" 자리로, "타는 곳"은 타는 문 오른쪽. 조금 빨리·이동 건너뛰기·안에서 보기를 한 줄로 | `cablecar/world.ts`, `Overlay.tsx`, `styles.css` |
+| 케이블카 순간 담기(16) | 안에서 보기의 1인칭이 여행자를 숨겨 빈 객차가 찍히던 것과, 도착 7초 뒤 자동 하차가 촬영 중에도 일어나던 것을 고침. 촬영 모드에서는 객차 안 모서리 구도 | `cablecar/ride.ts`, `Cabins.tsx`, `core/store.ts`, `components/Snapshot.tsx` |
+| 순간 담기 결과(19) | 나의 여행 사진첩에 보관하기 · 공유하기 · 사진 저장(누를 때만) · 다시 담기. 가득 차면 기획자 문구와 그 자리의 삭제 | `components/Snapshot.tsx` |
+| 사진첩(20·21) | 서버의 본인 사진첩, 1인당 10장(데이터베이스가 셈, 동시 요청 포함), 자동 삭제 없음, 사진 삭제, 엽서 공개 취소 | `lib/album.ts`, `server/album.ts`, `app/api/travel/album/`, `features/album/AlbumScreen.tsx`, SQL `supabase/migrations/20261201090000_sanneomeosan_travel_album.sql`(운영 미실행) |
+| 우체통(22·23) | 우체통 앞에서만 사진 고르기 → 메시지·닉네임 → 미리보기 → 넣기(여행자가 엽서를 넣는 장면) → 공개 전시. 사전 승인 없음, 신고·운영자의 내림·작성자 공개 취소. 예전 실물 사진 올리기는 닫음(예전 게시물은 그대로) | `features/album/PostcardCompose.tsx`, `postbox.ts`, `features/shared/SharedScreen.tsx`, `props3d.tsx`, `cablecar/index.tsx`, `features/admin/AdminScreen.tsx`, `server/travel.ts` |
+| 망원경(25) | 공식 누리집을 다시 살핌: 파노라마 사진·360도 보기 없음. 공식 전망대 페이지(360° 파노라마 절) 연결 유지 | `summit/Panorama.tsx`(주석) |
+| 서버 검증 | 사진첩 69건(새 `scripts/verify-album.mjs`), 기존 88건, 모두 이 컴퓨터 안의 시험용 Supabase | `scripts/verify-album.mjs`, `scripts/verify-server.mjs`, `tests/server-helpers.ts` |
+
 ## 18차 최종: 디자인 고도화 마무리, 최종 통합 검수, 제출자료 (2026-12-01)
 
 지시: `prompts/18f_bed_fix_and_design_priority.md`(침대 겹침 수정 승인, 디자인 우선순위), `prompts/18g_final_wrapup_and_submission.md`(마무리). 결과: 디자인 `docs/DESIGN_REVIEW.md` 17절, 검수 `docs/QA.md` 25·26절, 제출자료 `docs/SUBMISSION.md`.

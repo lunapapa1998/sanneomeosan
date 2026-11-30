@@ -202,25 +202,31 @@ const SHOTS = [
   ["42-summit-locks-panel-phone", PHONE, "space=summit&spawn=locks&quality=high", "E,wait:2600"],
   ["43-shared-lock-phone", PHONE, "space=summit&quality=high&server=mock", "click:우리가 남긴 마음,wait:1800", { offline: true }],
 
-  // 남산탈출기: 여덟 화면의 이야기. 문장은 기획자의 원문, 사진은 기획자가 직접 찍은 것.
-  ["50-escape-1-familiar-phone", PHONE, "open=escape", "wait:3200"],
-  ["50-escape-1-familiar-pc", PC, "open=escape", "wait:3200"],
-  ["50-escape-2-another-phone", PHONE, "open=escape", `${NEXT},wait:2400`],
-  ["50-escape-3-turn-phone", PHONE, "open=escape", `${NEXT},${NEXT},wait:1600`],
-  ["50-escape-4-turn-story-phone", PHONE, "open=escape", `${NEXT},${NEXT},${NEXT},wait:5200`],
-  ["50-escape-5-question-phone", PHONE, "open=escape", `${NEXT},${NEXT},${NEXT},${NEXT},wait:2400`],
-  ["50-escape-6-blackout-phone", PHONE, "open=escape", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:6200`],
-  ["50-escape-7-message-phone", PHONE, "open=escape", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:2400`],
-  ["50-escape-8-beyond-phone", PHONE, "open=escape", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:3200`],
-  ["50-escape-text-phone", PHONE_TALL, "open=escape", "click:글로 확인하기,wait:400"],
-  ["51-companion-phone", PHONE, "open=escape", "click:건너뛰기,wait:400"],
+  // 18차 후속(18h 4): 세 단계 프롤로그(블랙아웃 → 시선 전환 → 참여 연결). 기획자 원고 그대로, 사진은 기획자가 직접 찍은 것 한 장.
+  ["49-prologue-1-blackout-pc", PC, "open=escape", "wait:600"],
+  ["49-prologue-1-blackout-phone", PHONE, "open=escape", "wait:600"],
+  ["49-prologue-3-join-pc", PC, "open=escape", "wait:7000"],
+  ["49-prologue-3-join-phone", PHONE, "open=escape", "wait:7000"],
+  // 남산 이야기(예전 이름 남산탈출기): 프롤로그의 메인 버튼 뒤에 이어지는 아홉 화면의 이야기. 문장은 기획자의 원문.
+  // 18차 후속: ?open=escape 는 프롤로그부터 열리므로 이야기는 escape:story 로 바로 연다.
+  ["50-escape-1-familiar-phone", PHONE, "open=escape:story", "wait:3200"],
+  ["50-escape-1-familiar-pc", PC, "open=escape:story", "wait:3200"],
+  ["50-escape-2-another-phone", PHONE, "open=escape:story", `${NEXT},wait:2400`],
+  ["50-escape-3-turn-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},wait:1600`],
+  ["50-escape-4-turn-story-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},${NEXT},wait:5200`],
+  ["50-escape-5-question-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},${NEXT},${NEXT},wait:2400`],
+  ["50-escape-6-blackout-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:6200`],
+  ["50-escape-7-message-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:2400`],
+  ["50-escape-8-beyond-phone", PHONE, "open=escape:story", `${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},${NEXT},wait:3200`],
+  ["50-escape-text-phone", PHONE_TALL, "open=escape:story", "click:글로 확인하기,wait:400"],
+  ["51-companion-phone", PHONE, "open=escape:companion", "wait:400"],
   ["52-beyond-cane-pc", PC, "space=beyond&spawn=blocked&quality=high", "W:600,click:이 길 살펴보기,wait:600", { seed: CANE }],
   ["52-beyond-dog-phone", PHONE, "space=beyond&spawn=narrow&quality=high", "W:500", { seed: DOG }],
   ["53-beyond-good-path-pc", PC, "space=beyond&spawn=together&quality=high", "W:500", { seed: CANE }],
 
   ["60-seoullo-home-pc", PC, "open=seoullo", ""],
   ["60-seoullo-home-phone", PHONE, "open=seoullo", ""],
-  // 15차: 서울로 처음 화면 전체(이용 방법 네 걸음, 두 지역, 매거진 둘)와 나의 여정 전체.
+  // 15차: 서울로 처음 화면 전체와 나의 여정 전체. 18차 후속(18h 2·3): 지역은 가로 캐러셀, 독립 매거진 항목은 내렸다.
   ["60-seoullo-home-full-phone", PHONE_TALL, "open=seoullo", ""],
   ["60-seoullo-home-full-pc", PC_TALL, "open=seoullo", ""],
   ["64-journey-empty-full-phone", PHONE_TALL, "open=journey", ""],
@@ -239,9 +245,10 @@ const SHOTS = [
   ["66-magazine-place-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:바위위,wait:500", { seed: BOTH_STAMPED }],
   ["66-magazine-place-pc", PC_TALL, "open=seoullo", "click:VOL. 02,click:화이트스톤 갤러리,wait:500", { seed: BOTH_STAMPED }],
   ["66-magazine-place-locked-phone", PHONE_TALL, "open=seoullo", "click:VOL. 01,click:꿈앤펀,wait:500"],
-  ["67-journey-phone", PHONE_TALL, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: BOTH_STAMPED }],
-  ["67-journey-pc", PC_TALL, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: BOTH_STAMPED }],
-  ["67-journey-locked-phone", PHONE, "open=seoullo", "click:남산 아래의 낭만,wait:500", { seed: HUAM_ONLY }],
+  // 18차 후속(18h 3): 기획전 카드는 서울로 처음 화면에서 내렸으므로 주소로 바로 연다(이용자는 스탬프를 받은 뒤 나의 여정에서 들어간다).
+  ["67-journey-phone", PHONE_TALL, "open=seoullo:exhibition:romance-under-namsan", "wait:500", { seed: BOTH_STAMPED }],
+  ["67-journey-pc", PC_TALL, "open=seoullo:exhibition:romance-under-namsan", "wait:500", { seed: BOTH_STAMPED }],
+  ["67-journey-locked-phone", PHONE, "open=seoullo:exhibition:romance-under-namsan", "wait:500", { seed: HUAM_ONLY }],
   // 15차: 준비 중인 지역은 서울로 화면에 예고하지 않는다. 주소로 직접 열 때의 모습만 남긴다.
   ["68-coming-soon-phone", PHONE, "open=seoullo:region:seoul-station", "wait:400"],
   ["69-seoullo-home-magazine-phone", PHONE_TALL, "open=seoullo", "", { seed: BOTH_STAMPED }],

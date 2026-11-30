@@ -81,9 +81,13 @@ function RideBar() {
       </div>
       {phase === "arrived" && <p className="note">{touch ? T.ride.arrivedHintTouch : T.ride.arrivedHint}</p>}
       {starting && <p className="note">{touch ? T.ride.lookHintTouch : T.ride.lookHint}</p>}
-      <div className="cablecar-ride-tools">
+      {/*
+        18차 후속(지시 15): 조작(조금 빨리·이동 건너뛰기·안에서 보기)은 언제나 한 줄에 같은 너비로 놓는다.
+        예전에는 액자 사진·화면 UI 숨기기와 한 줄에 섞여 좁은 판에서 세로로 줄바꿈되었다. 도착하면 내리기가 같은 줄의 맨 앞에 온다.
+      */}
+      <div className="cablecar-ride-controls">
         {phase === "arrived" && (
-          <button type="button" className="button-primary is-small" onClick={requestExit}>
+          <button type="button" className="button-primary" onClick={requestExit}>
             {T.ride.exit}
           </button>
         )}
@@ -100,6 +104,8 @@ function RideBar() {
         <button type="button" className="choice" onClick={() => setView(view === "inside" ? "outside" : "inside")}>
           {view === "inside" ? T.ride.viewOutside : T.ride.viewInside}
         </button>
+      </div>
+      <div className="cablecar-ride-tools">
         <FramePhotos />
         <HideUiButton />
       </div>
