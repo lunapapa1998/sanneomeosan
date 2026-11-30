@@ -6,7 +6,9 @@ import * as THREE from "three";
 import { useJournal } from "@/lib/journal";
 import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
 import { prefersReducedMotion } from "@/lib/webgl";
-import { damp, lerp, wrapAngle } from "./math";
+import { clamp, damp, lerp, wrapAngle } from "./math";
+import { BUBBLE_BOTTOM_PX, BUBBLE_REF_PX, bubbleScale, drawBubble } from "./npc/bubble";
+import { crumbGeometry, SQ, squirrelGeometries, squirrelMaterials } from "./npc/squirrelModel";
 import { BUBBLE_SECONDS, callSquirrel, closeSquirrelTalk, hasGreeted, openSquirrelTalk, SQUIRREL_LINES, useSquirrel } from "./squirrelState";
 import { live, useGame } from "./store";
 import type { SpaceId, SpaceRuntime } from "./types";
@@ -23,12 +25,6 @@ const SPEED = 3.4;
 /** 작은 여행자 곁에서 잘 보이도록 키운 크기. */
 const SIZE = 1.3;
 
-const FUR = "#8E6F52";
-const FUR_DARK = "#6F5540";
-const BELLY = "#F1E6D0";
-const EYE = "#2B2622";
-const CRUMB = "#DDB872";
-
 /** cheerGo: 한마디 건네러 날아가는 중, cheer: 곁에서 지켜보는 중. */
 type Mode = "home" | "approach" | "talk" | "return" | "cheerGo" | "cheer";
 /** 말풍선이 떠 있는 시간(초). */
@@ -36,69 +32,34 @@ const BUBBLE_FOR = BUBBLE_SECONDS;
 /** 돌을 올렸을 때 고개를 끄덕이는 시간(초). */
 const NOD_FOR = 1.4;
 
-/** 열네 글자가 넘는 한마디는 가운데에 가장 가까운 띄어쓰기에서 두 줄로 나눈다. */
-function splitLine(text: string): string[] {
-  if (text.length <= 14) return [text];
-  const mid = text.length / 2;
-  let best = -1;
-  for (let i = 0; i < text.length; i += 1) if (text[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-  return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)];
-}
+/** 말풍선의 꼬리 끝 높이(날다람쥐 기준, 크기를 곱하기 전). 귀 끝(약 0.64) 바로 위. */
+const BUBBLE_TIP = 0.74;
+/** 18차: 꼬리의 각도(쉬며 앉음 / 엎드려 잠 / 날기). 잘 때는 꼬리를 등에 덮고, 날 때는 뒤로 곧게 뻗어 방향을 잡는다. */
+const TAIL_SIT = -0.1;
+/**
+ * 잘 때는 꼬리를 엉덩이 너머로 내려 몸 옆에 둥글게 감는다(고양이가 꼬리를 감고 자듯).
+ * 엎드린 몸(앞으로 1.32 눕힘) 기준으로 꼬리가 옆·아래·앞을 향하도록 잰 각도다(x: 앞뒤로 젖힘, z: 옆으로 돌림).
+ */
+const TAIL_SLEEP = 1.13;
+const TAIL_CURL = -0.66;
+const TAIL_TIP_SLEEP = 0.25;
+const TAIL_TIP_CURL = -0.7;
+const TAIL_GLIDE = -2.85;
+/** 앉아 있을 때 꼬리를 한쪽으로 살짝 기울인다. 앞에서 보아도 몸 뒤로 보송한 꼬리가 비어져 나온다. */
+const TAIL_LEAN = 0.24;
+/** 기분 좋은 한마디(웃는 눈). 숲을 지키는 이야기(무단투기·흡연·밤주먹)는 단호한 얼굴이라 여기에 넣지 않는다. */
+const GUARDIAN_LINES: readonly string[] = [SQUIRREL_LINES.litter, SQUIRREL_LINES.smoking, SQUIRREL_LINES.fist];
 
-/** 말풍선 그림 한 장. 날다람쥐의 머리 위에 작게 뜬다(화면 가운데의 창이 아니다). */
-function drawBubble(text: string): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  const probe = canvas.getContext("2d");
-  if (!probe) return null;
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-sans-kr").trim() || "sans-serif";
-  const font = `500 52px ${family}`;
-  probe.font = font;
-  // 16차: 긴 한마디는 가운데의 띄어쓰기에서 두 줄로 나눈다. 말풍선이 좁아져 휴대전화의 세로 화면에서도 잘리지 않고 글자가 커진다.
-  const lines = splitLine(text);
-  const padX = 38;
-  const lineH = 66;
-  const body = 30 + lines.length * lineH;
-  canvas.width = Math.ceil(Math.max(...lines.map((l) => probe.measureText(l).width)) + padX * 2);
-  canvas.height = body + 32;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const w = canvas.width;
-  const r = 44;
-  // 둥근 말풍선과 아래의 작은 꼬리.
-  ctx.fillStyle = "rgba(244, 240, 231, 0.97)";
-  ctx.beginPath();
-  ctx.moveTo(r, 4);
-  ctx.arcTo(w - 4, 4, w - 4, body, r);
-  ctx.arcTo(w - 4, body, 4, body, r);
-  ctx.lineTo(w / 2 + 18, body);
-  ctx.lineTo(w / 2, body + 28);
-  ctx.lineTo(w / 2 - 18, body);
-  ctx.arcTo(4, body, 4, 4, r);
-  ctx.arcTo(4, 4, w - 4, 4, r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.font = font;
-  ctx.fillStyle = "#22382D";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "center";
-  lines.forEach((line, i) => ctx.fillText(line, w / 2, 21 + lineH * (i + 0.5)));
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return map;
-}
 /** 제자리에서 쉬는 동안의 작은 움직임: 앉아 있기, 둘러보기, 부스러기로 가기, 주워 먹기, 돌아오기. */
 type Idle = "rest" | "look" | "go" | "eat" | "back";
 /** 부스러기를 찾으러 종종걸음으로 가는 빠르기. */
 const HOP_SPEED = 0.85;
 
-function Fur({ color }: { color: string }) {
-  return <meshLambertMaterial color={color} />;
-}
-
 /**
- * 날다람쥐 한 마리. 기본 도형으로만 만든다.
+ * 날다람쥐 한 마리(남산골 밤주먹). 기본 도형으로만 만든다(모양은 npc/squirrelModel.ts).
  * 쉴 때는 제자리에 엎드려 자거나 앉아 있고, 움직일 때는 앞뒤 다리 사이의 날개막을 펴고 미끄러지듯 난다.
+ * 18차 디자인 보완: 표정(자는 눈, 깜빡임, 웃는 눈, 말할 때 벌어지는 입, 숲을 지키는 이야기의 단호한 눈썹)과
+ * 귀 털기, 두 마디로 흔들리는 꼬리, 가끔 제자리 콩 뛰기, 가까이 온 여행자를 바라보는 고개, 말할 때의 끄덕임을 더했다.
  * 모든 움직임은 이 기기 안에서 계산한다. 서버로 보내는 것이 없으므로 다른 여행자에게는 보이지 않는다.
  */
 export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId: SpaceId }) {
@@ -108,11 +69,43 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   const wings = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
+  /** 18차 디자인 보완: 머리·귀·감은 눈·눈썹·입·꼬리 끝. 표정과 몸짓을 따로 움직인다. */
+  const head = useRef<THREE.Group>(null);
+  const earL = useRef<THREE.Group>(null);
+  const earR = useRef<THREE.Group>(null);
+  const eyesShut = useRef<THREE.Mesh>(null);
+  const eyesHappy = useRef<THREE.Mesh>(null);
+  const browL = useRef<THREE.Group>(null);
+  const browR = useRef<THREE.Group>(null);
+  const mouth = useRef<THREE.Group>(null);
+  const tailTip = useRef<THREE.Group>(null);
   /** 18차: 앞발(밤주먹). 숲을 지키는 이야기를 할 때 두 주먹을 들어 올려 콩콩 내지른다. */
   const pawL = useRef<THREE.Group>(null);
   const pawR = useRef<THREE.Group>(null);
   /** 주먹을 든 정도(0~1)와 꼬리를 탁 튕길 때를 재는 값. 매 프레임 바뀌므로 React 상태에 넣지 않는다. */
   const fist = useRef({ amount: 0, flickAt: 4 });
+  /**
+   * 표정과 작은 몸짓의 박자(매 프레임 바뀌므로 React 상태가 아니다).
+   * blinkAt: 다음 깜빡임, earAt: 다음 귀 털기, hopAt: 다음 제자리 콩 뛰기, lineAt: 지금 한마디를 시작한 때.
+   */
+  const face = useRef({
+    blinkAt: 2.2,
+    blinkStart: -10,
+    earAt: 3.5,
+    earStart: -10,
+    earSide: 1,
+    hopAt: 9,
+    hopStart: -10,
+    lineKey: "",
+    lineAt: -10,
+    headYaw: 0,
+    headTilt: 0,
+    squint: 0,
+    brow: 0,
+    mouth: 0.18,
+  });
+  const geo = useMemo(() => squirrelGeometries(), []);
+  const mat = useMemo(() => squirrelMaterials(), []);
   const s = useRef({
     mode: "home" as Mode,
     x: home?.x ?? 0,
@@ -146,11 +139,14 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   });
   const bubble = useRef<THREE.Sprite>(null);
   const cheerText = useSquirrel((state) => state.bubbleText);
-  const bubbleMap = useMemo(() => (cheerText ? drawBubble(cheerText) : null), [cheerText]);
+  const bubbleImage = useMemo(() => (cheerText ? drawBubble(cheerText) : null), [cheerText]);
   // 말풍선의 높이(세계 단위). 16차: 휴대전화에서는 화면이 작아 글자가 더 크게 보이도록 키운다.
+  // 18차: 한 줄 말풍선의 글자 크기를 기준으로 그림의 높이만큼 키운다(두 줄이어도 글자가 작아지지 않는다).
   const touch = useGame((state) => state.touch);
-  const bubbleH = touch ? 0.78 : 0.64;
-  useEffect(() => () => bubbleMap?.dispose(), [bubbleMap]);
+  const pxToWorld = ((touch ? 0.78 : 0.64) / BUBBLE_REF_PX) * bubbleScale(bubbleImage?.lines ?? 1);
+  const bubbleH = bubbleImage ? bubbleImage.heightPx * pxToWorld : 0;
+  const bubbleY = BUBBLE_TIP - BUBBLE_BOTTOM_PX * pxToWorld + bubbleH / 2;
+  useEffect(() => () => bubbleImage?.map.dispose(), [bubbleImage]);
   // 움직임을 줄여 달라고 한 기기에서는 가만히 앉아만 있는다.
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
   const crumbs = useMemo(
@@ -165,6 +161,9 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
       ),
     [home, runtime],
   );
+  // 18차: 부스러기를 한 덩어리로 그린다(알갱이마다 그리기 호출을 쓰지 않는다).
+  const crumbGeo = useMemo(() => crumbGeometry(crumbs), [crumbs]);
+  useEffect(() => () => crumbGeo?.dispose(), [crumbGeo]);
 
   useEffect(() => {
     if (!home) return;
@@ -417,49 +416,159 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
 
     root.current.position.set(me.x, me.y, me.z);
     root.current.rotation.y = me.heading;
-    if (body.current) {
-      // 잘 때는 앞으로 엎드리고, 날 때는 몸을 눕혀 앞으로 뻗는다.
-      const lying = Math.max(1 - me.awake, me.glide);
-      // 주워 먹을 때는 몸을 앞으로 숙이고 고개를 잘게 까딱인다.
-      // 한마디 건넬 때는 처음 1.4초 동안 고개를 두어 번 끄덕인다.
-      const nod = !flying && me.nodFor < NOD_FOR ? Math.max(0, Math.sin(me.nodFor * 9)) * 0.28 : 0;
-      const bow = Math.max(me.nibble * (0.78 + Math.sin(t * 13) * 0.07), nod);
-      body.current.rotation.x = Math.max(lying * 1.32, bow);
-      body.current.position.y = lerp(0, 0.1, lying);
-      const breath = 1 + Math.sin(t * (me.awake < 0.5 ? 1.4 : 2.4)) * (me.awake < 0.5 ? 0.035 : 0.015);
-      body.current.scale.set(1, breath, 1);
-    }
-    if (wings.current) wings.current.scale.x = Math.max(0.001, me.glide);
-    if (eyes.current) eyes.current.scale.y = lerp(0.12, 1, me.awake);
+
     // 18차(디자인 고도화): 숲을 지키는 이야기(무단투기·흡연·밤주먹)가 대화 창에 떠 있는 동안 두 주먹을 들어 콩콩 내지른다.
     // 귀여운 겉모습과 정의감 사이의 반전(18차 정정 3). 여행자를 향한 몸짓이 아니라, 남산을 해치는 일에 대한 다짐이다.
     const f = fist.current;
     const line = talk.open && talk.view === "talk" ? talk.lines[talk.index] : null;
     const guarding = line === SQUIRREL_LINES.litter || line === SQUIRREL_LINES.smoking || line === SQUIRREL_LINES.fist;
     f.amount = lerp(f.amount, guarding && !flying ? 1 : 0, damp(8, dt));
+
+    // ---- 표정: 지금의 상태(깨어남, 대화 창, 지금의 한마디, 응원)에서 정한다. ----
+    const fc = face.current;
+    const lineKey = talk.open ? `${talk.view}:${talk.index}:${talk.lines[talk.index] ?? ""}` : "";
+    if (lineKey !== fc.lineKey) {
+      fc.lineKey = lineKey;
+      if (lineKey) fc.lineAt = t;
+    }
+    const bubbleShown = !flying && me.bubbleFor < BUBBLE_FOR;
+    const fromBubble = bubbleShown && me.bubbleFor < 1.4;
+    /** 지금 말하고 있는 한마디를 시작한 뒤 흐른 시간(대화 창의 새 줄, 또는 머리 위 말풍선). */
+    const speakT = fromBubble ? me.bubbleFor : t - fc.lineAt;
+    const speaking = fromBubble || (lineKey !== "" && speakT < 1.5);
+    const guardianLine = line !== null && GUARDIAN_LINES.includes(line);
+    // 웃는 눈(∩): 새 한마디를 건네는 첫 순간과, 돌탑에 돌을 올려 끄덕이는 동안. 숲을 지키는 이야기에서는 웃지 않는다.
+    const happy = !guardianLine && f.amount < 0.3 && ((lineKey !== "" && speakT < 1.1) || (bubbleShown && me.bubbleFor < 1.2) || (!flying && me.nodFor < NOD_FOR));
+    if (!reducedMotion && t > fc.blinkAt) {
+      fc.blinkStart = t;
+      fc.blinkAt = t + 2.4 + Math.random() * 3.6;
+    }
+    const sinceBlink = t - fc.blinkStart;
+    const blink = sinceBlink >= 0 && sinceBlink < 0.16 ? Math.sin((sinceBlink / 0.16) * Math.PI) : 0;
+    fc.squint = lerp(fc.squint, happy ? 1 : 0, damp(happy ? 16 : 7, dt));
+    fc.brow = lerp(fc.brow, guardianLine && !flying ? 1 : 0, damp(9, dt));
+    // 눈을 뜬 정도: 잠에서 깨어난 만큼, 깜빡임과 웃는 눈만큼 감고, 단호할 때는 조금 가늘게.
+    const wake = clamp((me.awake - 0.25) / 0.6, 0, 1);
+    const open = wake * (1 - blink) * (1 - fc.squint) * (1 - 0.22 * fc.brow);
+    if (eyes.current) {
+      eyes.current.scale.y = Math.max(0.06, open);
+      eyes.current.visible = open > 0.2;
+    }
+    if (eyesShut.current) eyesShut.current.visible = open <= 0.2 && fc.squint < 0.5;
+    if (eyesHappy.current) eyesHappy.current.visible = open <= 0.2 && fc.squint >= 0.5;
+    for (const [brow, side] of [
+      [browL.current, -1],
+      [browR.current, 1],
+    ] as const) {
+      if (!brow) continue;
+      // 안쪽 끝을 내린 짧은 눈썹. 평소에는 접혀 있어 보이지 않는다.
+      brow.visible = fc.brow > 0.01;
+      brow.scale.setScalar(Math.max(0.001, fc.brow));
+      brow.rotation.z = side * 0.48 * fc.brow;
+      brow.position.y = SQ.brow[1] - 0.008 * fc.brow;
+    }
+    // 입: 말할 때는 오물오물 벌어지고, 주먹을 내지를 때는 "얍" 하고 벌린다. 잘 때와 평소에는 작게 다문다.
+    let mouthOpen = 0.18;
+    if (speaking) mouthOpen = reducedMotion ? 0.6 : 0.28 + 0.72 * Math.abs(Math.sin(speakT * 12.5));
+    if (f.amount > 0.05) mouthOpen = Math.max(mouthOpen, lerp(0.18, reducedMotion ? 0.7 : 0.45 + 0.55 * Math.max(0, Math.sin(t * 9 + 0.6)), f.amount));
+    if (me.awake < 0.5) mouthOpen = 0.12;
+    fc.mouth = lerp(fc.mouth, mouthOpen, damp(20, dt));
+    if (mouth.current) mouth.current.scale.y = fc.mouth;
+
+    // ---- 몸짓 ----
+    // 가까이 온 여행자를 고개로 바라본다(쉴 때, 돌탑 곁에서, 이야기할 때). 부스러기를 먹거나 날 때, 잘 때는 하지 않는다.
+    const lookable = !reducedMotion && !flying && me.awake > 0.6 && me.nibble < 0.3 && toMe < 4.5 && (me.mode === "home" || me.mode === "cheer" || me.mode === "talk");
+    const lookYaw = lookable ? clamp(wrapAngle(Math.atan2(px - me.x, pz - me.z) - me.heading), -0.85, 0.85) : 0;
+    fc.headYaw = lerp(fc.headYaw, lookYaw, damp(5, dt));
+    // 둘러볼 때와, 메뉴를 열고 여행자의 대답을 기다릴 때는 고개를 갸웃한다.
+    const curious = !reducedMotion && ((me.mode === "home" && me.idle === "look") || (talk.open && talk.view === "menu" && speakT > 1.5));
+    fc.headTilt = lerp(fc.headTilt, curious ? Math.sin(t * 1.6) * 0.16 + 0.08 : 0, damp(4, dt));
+    // 끄덕임: 돌탑에 돌을 올릴 때(1.4초)와 새 한마디를 말할 때.
+    const nod = !flying && me.nodFor < NOD_FOR ? Math.max(0, Math.sin(me.nodFor * 9)) * 0.28 : 0;
+    const talkNod = speaking && !reducedMotion ? Math.sin(speakT * 8) * 0.08 * (1 - Math.min(1, speakT / 1.5)) : 0;
+    const lying = Math.max(1 - me.awake, me.glide);
+    if (head.current) {
+      // 잘 때와 날 때는 몸이 앞으로 눕는다. 얼굴은 앞을 보도록 고개를 든다(잘 때는 책상에 턱을 괸 정도로).
+      head.current.rotation.x = -0.1 * (lookable ? 1 : 0) + nod * 0.9 + talkNod + fc.brow * 0.12 - me.glide * 0.85 - (1 - me.awake) * (1 - me.glide) * 0.85;
+      head.current.rotation.y = fc.headYaw;
+      head.current.rotation.z = fc.headTilt;
+    }
+    // 귀: 몇 초에 한 번 한쪽 귀를 털고, 잘 때·날 때·단호할 때는 뒤로 눕힌다.
+    if (!reducedMotion && me.awake > 0.8 && t > fc.earAt) {
+      fc.earStart = t;
+      fc.earSide = Math.random() < 0.5 ? -1 : 1;
+      fc.earAt = t + 2 + Math.random() * 5;
+    }
+    const sinceEar = t - fc.earStart;
+    const twitch = sinceEar >= 0 && sinceEar < 0.26 ? Math.sin((sinceEar / 0.26) * Math.PI * 2) : 0;
+    for (const [ear, side] of [
+      [earL.current, -1],
+      [earR.current, 1],
+    ] as const) {
+      if (!ear) continue;
+      ear.rotation.z = -side * 0.32 - (side === fc.earSide ? side * 0.4 * twitch : 0);
+      ear.rotation.x = -0.12 - 0.5 * (1 - me.awake) - 0.55 * me.glide - 0.3 * fc.brow + (side === fc.earSide ? 0.15 * Math.abs(twitch) : 0);
+    }
+
+    if (body.current) {
+      // 잘 때는 앞으로 엎드리고, 날 때는 몸을 눕혀 앞으로 뻗는다.
+      // 주워 먹을 때는 몸을 앞으로 숙이고 고개를 잘게 까딱인다. 끄덕임은 고개가 맡고 몸은 조금만 숙인다.
+      const bow = Math.max(me.nibble * (0.78 + Math.sin(t * 13) * 0.07), nod * 0.35);
+      // 숲을 지키는 이야기: 앞으로 살짝 기울인 다부진 자세로 좌우로 리듬을 탄다.
+      body.current.rotation.x = Math.max(lying * 1.32, bow) + f.amount * 0.09 * (1 - lying);
+      body.current.rotation.z = reducedMotion ? 0 : Math.sin(t * 4.5) * 0.05 * f.amount;
+      // 가끔 제자리에서 콩콩 두 번 뛴다(쉬는 중, 깨어 있을 때만).
+      if (!reducedMotion && me.mode === "home" && (me.idle === "rest" || me.idle === "look") && me.awake > 0.9 && t > fc.hopAt) {
+        fc.hopStart = t;
+        fc.hopAt = t + 7 + Math.random() * 6;
+      }
+      const sinceHop = t - fc.hopStart;
+      const hop = me.mode === "home" && sinceHop >= 0 && sinceHop < 0.6 ? Math.abs(Math.sin((sinceHop / 0.6) * Math.PI * 2)) * 0.035 : 0;
+      // 돌탑에 돌을 올리면 기뻐서 통통 튄다.
+      const bounce = !reducedMotion && !flying && me.nodFor < NOD_FOR ? Math.abs(Math.sin((me.nodFor / NOD_FOR) * Math.PI * 3)) * 0.045 * (1 - me.nodFor / NOD_FOR) : 0;
+      const punch = !reducedMotion ? Math.abs(Math.sin(t * 9)) * 0.03 * f.amount : 0;
+      body.current.position.y = lerp(0, 0.1, lying) + hop + bounce + punch;
+      const breath = 1 + Math.sin(t * (me.awake < 0.5 ? 1.4 : 2.4)) * (me.awake < 0.5 ? 0.035 : 0.015);
+      // 뛰는 동안 몸을 조금 늘이고(공중), 아닐 때는 숨쉬기만.
+      body.current.scale.set(1 - (hop + bounce) * 0.6, breath * (1 + (hop + bounce) * 1.4), 1 - (hop + bounce) * 0.6);
+    }
+    if (wings.current) {
+      // 날개막: 날 때만 양옆으로 펴진다. 접혀 있을 때는 그리지 않는다.
+      wings.current.scale.x = Math.max(0.001, me.glide);
+      wings.current.visible = me.glide > 0.02;
+    }
     const pump = reducedMotion ? 0 : Math.max(0, Math.sin(t * 9)) * 0.55 * f.amount;
     for (const [paw, side] of [
       [pawL.current, -1],
       [pawR.current, 1],
     ] as const) {
       if (!paw) continue;
-      // 평소에는 가슴 앞에 모은 앞발. 주먹을 들면 앞으로 치켜들고, 양쪽이 번갈아 내지른다.
+      // 평소에는 가슴 앞에 모은 작은 주먹. 주먹을 들면 앞으로 치켜들고, 양쪽이 번갈아 내지른다.
+      // 날 때는 두 팔을 양옆으로 벌려 날개막을 편다.
       const alt = side < 0 ? pump : reducedMotion ? 0 : Math.max(0, Math.sin(t * 9 + Math.PI)) * 0.55 * f.amount;
-      paw.rotation.x = lerp(0, -1.25, f.amount) - alt;
-      paw.position.z = alt * 0.05;
+      // 주먹을 들 때는 양 주먹을 얼굴 양옆으로 벌려(권투의 가드처럼) 단호한 얼굴이 가려지지 않게 한다.
+      paw.rotation.x = lerp(lerp(0, -1.25, f.amount) - alt, -1.0, me.glide);
+      paw.rotation.z = side * (2.1 * me.glide + 0.45 * f.amount * (1 - me.glide));
+      paw.position.z = SQ.shoulder[2] + alt * 0.05;
     }
-    if (body.current && f.amount > 0.01 && !reducedMotion) body.current.position.y += Math.abs(Math.sin(t * 9)) * 0.03 * f.amount;
     if (tail.current) {
-      // 꼬리는 평소에도 살랑살랑 흔들리고, 몇 초에 한 번 탁 튕긴다(깨어 있을 때만).
+      // 꼬리는 평소에도 살랑살랑 흔들리고(뿌리와 끝이 박자를 달리해 겹겹이), 몇 초에 한 번 탁 튕긴다(깨어 있을 때만).
+      // 잘 때는 등에 덮고, 날 때는 뒤로 곧게 뻗는다. 숲을 지키는 이야기를 할 때는 꼬리털을 부풀린다.
       if (t > f.flickAt + 0.5) f.flickAt = t + 3.5 + Math.random() * 4;
       const flick = reducedMotion || t < f.flickAt ? 0 : Math.sin(((t - f.flickAt) / 0.5) * Math.PI) * 0.35 * me.awake;
-      tail.current.rotation.x = lerp(-0.9, 0.5, me.glide) + Math.sin(t * 2) * 0.05 - flick + f.amount * 0.25;
-      tail.current.rotation.z = reducedMotion ? 0 : Math.sin(t * 1.3) * 0.12 * me.awake * (1 - me.glide);
+      const sway = reducedMotion ? 0 : 1;
+      tail.current.rotation.x = lerp(lerp(TAIL_SLEEP, TAIL_SIT, me.awake), TAIL_GLIDE, me.glide) + Math.sin(t * 2) * 0.05 * sway - flick + f.amount * 0.25;
+      tail.current.rotation.z = lerp(TAIL_CURL, TAIL_LEAN + Math.sin(t * 1.3) * 0.12 * sway, me.awake) * (1 - me.glide);
+      const puff = 1 + 0.14 * f.amount;
+      tail.current.scale.set(puff, 1, puff);
+      if (tailTip.current) {
+        tailTip.current.rotation.x = lerp(lerp(TAIL_TIP_SLEEP, -0.45, me.awake), 0.08, me.glide) + Math.sin(t * 2 - 0.9) * 0.09 * sway * me.awake - flick * 0.8;
+        tailTip.current.rotation.z = lerp(TAIL_TIP_CURL, Math.sin(t * 1.3 - 0.9) * 0.22 * sway, me.awake) * (1 - me.glide);
+      }
     }
     if (bubble.current) {
       // 말풍선은 자리 잡은 뒤에 뜨고(나는 동안에는 뜨지 않는다), 잠시 뒤 스르르 사라진다.
-      const shown = !flying && me.bubbleFor < BUBBLE_FOR;
-      const fade = shown ? Math.min(1, me.bubbleFor / 0.25, (BUBBLE_FOR - me.bubbleFor) / 0.5) : 0;
+      const fade = bubbleShown ? Math.min(1, me.bubbleFor / 0.25, (BUBBLE_FOR - me.bubbleFor) / 0.5) : 0;
       bubble.current.visible = fade > 0.01;
       (bubble.current.material as THREE.SpriteMaterial).opacity = Math.max(0, fade);
     }
@@ -470,106 +579,74 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   return (
     <>
       {/* 벤치 곁에 떨어진 간식 부스러기. 보이기만 한다(줍거나 모으는 것이 아니다). */}
-      {crumbs.map((c, i) => (
-        <mesh key={i} position={[c.x, c.y, c.z]} scale={[1, 0.6, 1]}>
-          <sphereGeometry args={[c.size, 6, 5]} />
-          <meshLambertMaterial color={CRUMB} flatShading />
+      {crumbGeo && (
+        <mesh geometry={crumbGeo}>
+          <meshLambertMaterial vertexColors flatShading />
         </mesh>
-      ))}
-      <group
-      ref={root}
-      onClick={(event) => {
-        // 날다람쥐를 직접 눌러도 부를 수 있다(부를 수 있는 거리에 있을 때만).
-        event.stopPropagation();
-        if (s.current.near) callSquirrel();
-      }}
-      scale={SIZE}
-    >
-      {/* 날다람쥐의 머리 위에 뜨는 작은 말풍선. 화면 가운데의 창이 아니라 날다람쥐에 붙어 있다. */}
-      {bubbleMap && (
-        <sprite
-          ref={bubble}
-          position={[0, 0.8 + bubbleH / 2, 0]}
-          scale={[(bubbleMap.image.width / bubbleMap.image.height) * bubbleH, bubbleH, 1]}
-          visible={false}
-          renderOrder={5}
-        >
-          <spriteMaterial map={bubbleMap} transparent depthTest={false} opacity={0} />
-        </sprite>
       )}
-      <group ref={body}>
-        {/* 몸과 배 */}
-        <mesh position={[0, 0.2, 0]} castShadow>
-          <capsuleGeometry args={[0.115, 0.13, 6, 14]} />
-          <Fur color={FUR} />
-        </mesh>
-        <mesh position={[0, 0.19, 0.06]} scale={[0.82, 1, 0.6]}>
-          <capsuleGeometry args={[0.1, 0.1, 6, 12]} />
-          <Fur color={BELLY} />
-        </mesh>
-        {/* 머리: 크고 둥글게 */}
-        <group position={[0, 0.43, 0.035]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.135, 20, 16]} />
-            <Fur color={FUR} />
-          </mesh>
-          <mesh position={[0, -0.035, 0.075]} scale={[1, 0.72, 0.7]}>
-            <sphereGeometry args={[0.085, 14, 10]} />
-            <Fur color={BELLY} />
-          </mesh>
-          {[-1, 1].map((side) => (
-            <mesh key={side} position={[0.085 * side, 0.115, -0.01]} scale={[1, 1.1, 0.5]}>
-              <sphereGeometry args={[0.04, 10, 8]} />
-              <Fur color={FUR_DARK} />
-            </mesh>
-          ))}
-          {/* 눈: 날다람쥐답게 크고 까맣다. 잘 때는 가늘게 감긴다. */}
-          <group ref={eyes} position={[0, 0.02, 0.105]}>
-            {[-1, 1].map((side) => (
-              <mesh key={side} position={[0.058 * side, 0, 0]} scale={[1, 1, 0.5]}>
-                <sphereGeometry args={[0.033, 12, 10]} />
-                <meshBasicMaterial color={EYE} />
-              </mesh>
+      <group
+        ref={root}
+        onClick={(event) => {
+          // 날다람쥐를 직접 눌러도 부를 수 있다(부를 수 있는 거리에 있을 때만).
+          event.stopPropagation();
+          if (s.current.near) callSquirrel();
+        }}
+        scale={SIZE}
+      >
+        {/* 날다람쥐의 머리 위에 뜨는 작은 말풍선. 화면 가운데의 창이 아니라 날다람쥐에 붙어 있다. */}
+        {bubbleImage && (
+          <sprite ref={bubble} position={[0, bubbleY, 0]} scale={[bubbleImage.aspect * bubbleH, bubbleH, 1]} visible={false} renderOrder={5}>
+            <spriteMaterial map={bubbleImage.map} transparent depthTest={false} opacity={0} />
+          </sprite>
+        )}
+        {/* 모양과 재질은 모든 공간이 함께 쓰는 것이라 공간을 떠날 때 정리하지 않는다(dispose={null}). */}
+        <group ref={body} dispose={null}>
+          {/* 몸통·뒷발·목수건·밤 배지 */}
+          <mesh geometry={geo.torso} material={mat.fur} castShadow />
+          <group ref={head} position={SQ.head}>
+            <mesh geometry={geo.head} material={mat.fur} castShadow />
+            <lineSegments geometry={geo.whiskers} material={mat.whisker} />
+            {([-1, 1] as const).map((side) => (
+              <group key={side} ref={side < 0 ? earL : earR} position={[side * SQ.ear[0], SQ.ear[1], SQ.ear[2]]} rotation={[-0.12, 0, -side * 0.32]}>
+                <mesh geometry={geo.ear} material={mat.fur} />
+              </group>
             ))}
-          </group>
-          <mesh position={[0, -0.03, 0.134]}>
-            <sphereGeometry args={[0.014, 8, 6]} />
-            <meshBasicMaterial color="#B8776B" />
-          </mesh>
-        </group>
-        {/* 앞발과 뒷발. 18차: 앞발은 어깨를 축으로 돌 수 있게 묶었다(밤주먹을 들어 올릴 때). */}
-        {[-1, 1].map((side) => (
-          <group key={side}>
-            <group ref={side < 0 ? pawL : pawR} position={[0.1 * side, 0.3, 0.05]}>
-              <mesh position={[0, -0.03, 0.02]} rotation={[0.6, 0, -0.5 * side]}>
-                <capsuleGeometry args={[0.028, 0.07, 4, 8]} />
-                <Fur color={FUR_DARK} />
-              </mesh>
+            {/* 눈: 뜬 눈(반짝임 포함), 감은 눈(잘 때·깜빡일 때), 웃는 눈. 하나만 보인다. */}
+            <group position={[0, SQ.eyeY, 0]}>
+              <group ref={eyes}>
+                <mesh geometry={geo.eyes} material={mat.eye} />
+              </group>
+              <mesh ref={eyesShut} geometry={geo.eyesShut} material={mat.eye} visible={false} />
+              <mesh ref={eyesHappy} geometry={geo.eyesHappy} material={mat.eye} visible={false} />
             </group>
-            <mesh position={[0.085 * side, 0.045, 0.06]} scale={[1, 0.6, 1.5]}>
-              <sphereGeometry args={[0.042, 10, 8]} />
-              <Fur color={FUR_DARK} />
-            </mesh>
+            {([-1, 1] as const).map((side) => (
+              <group key={side} ref={side < 0 ? browL : browR} position={[side * SQ.brow[0], SQ.brow[1], SQ.brow[2]]} rotation={[0, side * 0.42, 0]} scale={0.001} visible={false}>
+                <mesh geometry={geo.brow} material={mat.fur} />
+              </group>
+            ))}
+            <group ref={mouth} position={SQ.mouth} scale={[1, 0.18, 1]}>
+              <mesh geometry={geo.mouth} material={mat.fur} />
+            </group>
           </group>
-        ))}
-        {/* 날개막: 날 때만 양옆으로 펴진다. */}
-        <group ref={wings} scale={[0.001, 1, 1]}>
-          {[-1, 1].map((side) => (
-            <mesh key={side} position={[0.2 * side, 0.2, 0.01]}>
-              <boxGeometry args={[0.24, 0.3, 0.012]} />
-              <Fur color={BELLY} />
-            </mesh>
+          {/* 앞발(밤주먹). 18차: 어깨를 축으로 돌 수 있게 묶었다(밤주먹을 들어 올릴 때, 날 때 팔을 벌릴 때). */}
+          {([-1, 1] as const).map((side) => (
+            <group key={side} ref={side < 0 ? pawL : pawR} position={[side * SQ.shoulder[0], SQ.shoulder[1], SQ.shoulder[2]]}>
+              <mesh geometry={side < 0 ? geo.armL : geo.armR} material={mat.fur} />
+            </group>
           ))}
-        </group>
-        {/* 꼬리: 넓고 납작하다. */}
-        <group ref={tail} position={[0, 0.1, -0.1]}>
-          <mesh position={[0, 0.16, -0.03]} scale={[1.25, 1, 0.42]} castShadow>
-            <capsuleGeometry args={[0.07, 0.2, 6, 12]} />
-            <Fur color={FUR_DARK} />
-          </mesh>
+          {/* 날개막: 날 때만 양옆으로 펴진다. */}
+          <group ref={wings} scale={[0.001, 1, 1]} visible={false}>
+            <mesh geometry={geo.membrane} material={mat.fur} />
+          </group>
+          {/* 꼬리: 넓고 납작한 털 뭉치 두 마디. */}
+          <group ref={tail} position={SQ.tail}>
+            <mesh geometry={geo.tailBase} material={mat.fur} castShadow />
+            <group ref={tailTip} position={[0, SQ.tailBase, 0]}>
+              <mesh geometry={geo.tailTip} material={mat.fur} castShadow />
+            </group>
+          </group>
         </group>
       </group>
-    </group>
     </>
   );
 }

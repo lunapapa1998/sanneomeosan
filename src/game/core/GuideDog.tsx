@@ -1,33 +1,39 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { damp, lerp, wrapAngle } from "./math";
+import { DOG, dogGeometries, dogMaterials } from "./npc/dogModel";
 import { live } from "./store";
 import type { SpaceRuntime } from "./types";
-
-const COAT = "#D9BE8E";
-const COAT_DARK = "#B99A6B";
-const HARNESS = "#3F6B4F";
-
-function Flat({ color }: { color: string }) {
-  return <meshLambertMaterial color={color} flatShading />;
-}
 
 /**
  * 안내견. 이동을 함께하는 동반자로 표현한다.
  * 수집하거나 능력치를 겨루는 대상이 아니므로 종류는 하나이고 꾸미기 요소도 없다.
  * 방문자의 왼쪽에서 반걸음 앞서 걷는다.
+ * 18차 디자인 보완: 상자 몇 개였던 모양을 일하는 개의 모습으로 다듬었다(모양은 npc/dogModel.ts).
+ * 걸을 때는 다리가 두 마디로 접히는 차분한 걸음, 서 있을 때는 숨쉬기와 가끔 방문자를 올려다보는 눈길, 느긋한 꼬리.
  */
 export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
   const group = useRef<THREE.Group>(null);
+  const trunk = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const earL = useRef<THREE.Group>(null);
+  const earR = useRef<THREE.Group>(null);
   const legs = useRef<(THREE.Group | null)[]>([]);
-  const tail = useRef<THREE.Mesh>(null);
-  const state = useRef({ ready: false, x: 0, z: 0, heading: 0, phase: 0 });
+  const lowers = useRef<(THREE.Group | null)[]>([]);
+  const tail = useRef<THREE.Group>(null);
+  const tailTip = useRef<THREE.Group>(null);
+  const state = useRef({ ready: false, x: 0, z: 0, heading: 0, phase: 0, still: 0, glanceAt: 6, glanceStart: -10, gaze: 0 });
+  const geo = useMemo(() => dogGeometries(), []);
+  const mat = useMemo(() => dogMaterials(), []);
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
+    const t = clock.elapsedTime;
     const s = state.current;
     const h = live.heading;
     // 왼쪽으로 0.62, 앞으로 0.4
@@ -50,73 +56,95 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
       group.current.position.set(s.x, runtime.heightAt(s.x, s.z), s.z);
       group.current.rotation.y = s.heading;
     }
+    // 걸음: 대각선의 두 다리가 함께 움직이는 차분한 속보. 다리를 앞으로 내딛는 동안 아래 마디를 접어 발을 든다.
     for (let i = 0; i < 4; i++) {
+      const phase = s.phase + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0);
       const leg = legs.current[i];
-      if (leg) leg.rotation.x = Math.sin(s.phase + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.5 * walk;
+      if (leg) leg.rotation.x = Math.sin(phase) * 0.45 * walk;
+      const lower = lowers.current[i];
+      if (lower) lower.rotation.x = Math.max(0, -Math.cos(phase)) * (i < 2 ? 0.75 : 0.5) * walk;
     }
-    if (tail.current) tail.current.rotation.z = Math.sin(clock.elapsedTime * 3.2) * 0.35;
+    // 서 있는 동안: 숨쉬기, 그리고 몇 초에 한 번 방문자를 올려다보는 눈길(방문자는 개의 오른쪽 뒤에 있다).
+    s.still = walk < 0.1 ? s.still + dt : 0;
+    if (!reducedMotion && s.still > 2.5 && t > s.glanceAt) {
+      s.glanceStart = t;
+      s.glanceAt = t + 7 + Math.random() * 5;
+    }
+    const sinceGlance = t - s.glanceStart;
+    const glancing = s.still > 0 && sinceGlance >= 0 && sinceGlance < 1.8;
+    s.gaze = lerp(s.gaze, glancing ? 1 : 0, damp(3.5, dt));
+    if (trunk.current) {
+      const bob = (1 - Math.cos(s.phase * 2)) * 0.006 * walk;
+      const breath = reducedMotion ? 0 : Math.sin(t * 2.1) * 0.006 * (1 - walk);
+      trunk.current.position.y = bob;
+      trunk.current.scale.set(1 + breath, 1 + breath, 1);
+    }
+    if (head.current) {
+      // 걸을 때는 고개가 걸음에 맞춰 살짝 끄덕이고, 눈길을 줄 때는 방문자 쪽으로 고개를 들어 돌린다.
+      head.current.rotation.x = Math.sin(s.phase * 2 + 0.6) * 0.035 * walk - 0.18 * s.gaze;
+      head.current.rotation.y = -0.5 * s.gaze;
+    }
+    for (const [ear, side] of [
+      [earL.current, -1],
+      [earR.current, 1],
+    ] as const) {
+      if (!ear) continue;
+      ear.rotation.x = Math.sin(s.phase * 2 + side) * 0.12 * walk;
+      ear.rotation.z = side * (0.06 + 0.05 * walk * Math.abs(Math.sin(s.phase)));
+    }
+    if (tail.current) {
+      // 느긋하게 흔드는 굵은 꼬리. 걸을 때 조금 더 흔든다.
+      const wag = reducedMotion ? 0 : Math.sin(t * 2.4) * (0.16 + 0.12 * walk);
+      tail.current.rotation.z = wag;
+      if (tailTip.current) tailTip.current.rotation.z = reducedMotion ? 0 : Math.sin(t * 2.4 - 0.8) * 0.2;
+    }
   });
 
-  const legSpots: [number, number][] = [
-    [0.1, 0.3],
-    [-0.1, 0.3],
-    [0.1, -0.26],
-    [-0.1, -0.26],
-  ];
-
   return (
-    <group ref={group}>
-      {/* 몸통 */}
-      <mesh position={[0, 0.48, 0]} castShadow>
-        <boxGeometry args={[0.3, 0.3, 0.78]} />
-        <Flat color={COAT} />
-      </mesh>
-      {/* 하네스와 손잡이 */}
-      <mesh position={[0, 0.5, 0.14]}>
-        <boxGeometry args={[0.33, 0.33, 0.1]} />
-        <Flat color={HARNESS} />
-      </mesh>
-      <mesh position={[0, 0.82, -0.05]} rotation={[0.9, 0, 0]}>
-        <boxGeometry args={[0.2, 0.03, 0.46]} />
-        <Flat color={HARNESS} />
-      </mesh>
-      {/* 머리 */}
-      <group position={[0, 0.7, 0.46]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.26, 0.24, 0.26]} />
-          <Flat color={COAT} />
-        </mesh>
-        <mesh position={[0, -0.04, 0.2]}>
-          <boxGeometry args={[0.15, 0.12, 0.18]} />
-          <Flat color={COAT_DARK} />
-        </mesh>
-        {[0.11, -0.11].map((x) => (
-          <mesh key={x} position={[x, 0.04, -0.04]} rotation={[0, 0, x > 0 ? -0.25 : 0.25]}>
-            <boxGeometry args={[0.07, 0.2, 0.14]} />
-            <Flat color={COAT_DARK} />
-          </mesh>
-        ))}
-      </group>
-      {/* 다리 */}
-      {legSpots.map(([x, z], i) => (
-        <group
-          key={i}
-          position={[x, 0.36, z]}
-          ref={(g) => {
-            legs.current[i] = g;
-          }}
-        >
-          <mesh position={[0, -0.18, 0]} castShadow>
-            <boxGeometry args={[0.09, 0.36, 0.1]} />
-            <Flat color={COAT} />
-          </mesh>
+    <group ref={group} dispose={null}>
+      <group ref={trunk}>
+        {/* 몸통·목·하네스·손잡이 */}
+        <mesh geometry={geo.body} material={mat.coat} castShadow />
+        <group ref={head} position={DOG.head} scale={1.12}>
+          <mesh geometry={geo.head} material={mat.coat} castShadow />
+          <mesh geometry={geo.eyes} material={mat.eye} />
+          {([-1, 1] as const).map((side) => (
+            <group key={side} ref={side < 0 ? earL : earR} position={[side * DOG.ear[0], DOG.ear[1], DOG.ear[2]]}>
+              <mesh geometry={side < 0 ? geo.earL : geo.earR} material={mat.coat} />
+            </group>
+          ))}
         </group>
-      ))}
-      {/* 꼬리 */}
-      <mesh ref={tail} position={[0, 0.6, -0.44]} rotation={[-0.7, 0, 0]}>
-        <boxGeometry args={[0.07, 0.07, 0.3]} />
-        <Flat color={COAT_DARK} />
-      </mesh>
+        {/* 꼬리: 뒤로 늘어뜨리고 끝이 살짝 들린다. */}
+        <group ref={tail} position={DOG.tail} rotation={[-2.2, 0, 0]}>
+          <mesh geometry={geo.tailBase} material={mat.coat} />
+          <group ref={tailTip} position={[0, DOG.tailBase, 0]} rotation={[0.35, 0, 0]}>
+            <mesh geometry={geo.tailTip} material={mat.coat} />
+          </group>
+        </group>
+        {/* 다리: 위 마디(어깨·엉덩이를 축으로 흔든다)와 아래 마디(무릎에서 접힌다). */}
+        {DOG.legs.map((spot, i) => {
+          const front = i < 2;
+          return (
+            <group
+              key={i}
+              position={spot}
+              ref={(g) => {
+                legs.current[i] = g;
+              }}
+            >
+              <mesh geometry={front ? geo.frontUpper : geo.rearUpper} material={mat.coat} castShadow />
+              <group
+                position={front ? DOG.frontKnee : DOG.rearKnee}
+                ref={(g) => {
+                  lowers.current[i] = g;
+                }}
+              >
+                <mesh geometry={front ? geo.frontLower : geo.rearLower} material={mat.coat} castShadow />
+              </group>
+            </group>
+          );
+        })}
+      </group>
     </group>
   );
 }

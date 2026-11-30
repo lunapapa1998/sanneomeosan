@@ -168,7 +168,8 @@ test("의견을 보낸 뒤 본인이 지울 수 있고, 지우기 전에 한 번
   await form.getByRole("button", { name: "서비스 의견" }).click();
   await form.getByRole("textbox").fill("점검용 의견");
   await form.getByRole("button", { name: "의견 보내기" }).click();
-  await expect(form.getByRole("status")).toHaveText("의견을 보냈어요. 운영자가 관리자 화면에서 확인합니다.");
+  // 18차 정정: 의견을 읽는 사람은 운영자 "후암동 불주먹"이다(날다람쥐 남산골 밤주먹과 다른 이름).
+  await expect(form.getByRole("status")).toHaveText("의견을 보냈어요. 운영자 후암동 불주먹이 관리자 화면에서 확인합니다.");
   // 지우기 전에 한 번 더 묻는다. "그대로 둘게요"를 누르면 지우지 않는다.
   await form.getByRole("button", { name: "보낸 의견 지우기" }).click();
   await expect(form.getByRole("group", { name: "보낸 의견 지우기" })).toContainText("이 의견을 지울까요?");
