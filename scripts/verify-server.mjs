@@ -1,19 +1,36 @@
-// 공동 콘텐츠 서버를 실제로 검증한다(로컬 서버 + 실제 Supabase).
+// 공동 콘텐츠 서버를 실제로 검증한다(앱 서버 + Supabase).
 //
-//   node scripts/verify-server.mjs [http://localhost:3000]
+//   node scripts/verify-server.mjs --env <시험용 환경 파일> [앱 주소, 기본 http://localhost:3000]
 //
-// 시험용 익명 여행자 두 명과 시험용 관리자 한 명을 만들어, 등록·검수·신고·삭제·만료 정리와
+// 시험용 익명 여행자와 시험용 관리자를 만들어, 등록·검수·신고·삭제·만료 정리와
 // 접근 권한을 확인하고, 끝나면 만든 것을 모두 지운다. 실제 여행자의 게시물은 건드리지 않는다.
 // 결과는 "통과/실패" 목록으로 찍는다. 하나라도 실패하면 종료 코드 1.
+//
+// 17차 검토: 이 점검은 운영과 분리된 시험용 Supabase(예: Docker의 로컬 Supabase)에서 돌린다.
+// 환경 파일을 꼭 지정해야 하고, 운영 설정(.env.local)은 저절로 읽지 않는다. .env.local 을 지정하면 거절한다
+// (운영에서 꼭 돌려야 할 때만 --production-ok 를 함께 붙인다. 기획자의 승인이 있을 때만).
+// 앱 서버도 같은 시험용 Supabase 를 보도록 띄워야 한다(시험용 환경 변수로, .env.local 을 읽지 않게).
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
-const base = process.argv[2] ?? "http://localhost:3000";
+const argv = process.argv.slice(2);
+const envAt = argv.indexOf("--env");
+const envFile = envAt >= 0 ? argv[envAt + 1] : null;
+const productionOk = argv.includes("--production-ok");
+const base = argv.find((a, i) => !a.startsWith("--") && (envAt < 0 || i !== envAt + 1)) ?? "http://localhost:3000";
+if (!envFile) {
+  console.error("시험용 환경 파일을 --env 로 지정해 주세요(운영 설정 .env.local 은 저절로 읽지 않습니다).");
+  process.exit(1);
+}
+if (basename(envFile) === ".env.local" && !productionOk) {
+  console.error(".env.local(운영 설정)으로는 돌리지 않습니다. 시험용 Supabase 의 환경 파일을 지정해 주세요.");
+  process.exit(1);
+}
+const envText = readFileSync(envFile, "utf8");
 function env(name) {
-  const line = readFileSync(".env.local", "utf8")
-    .split(/\r?\n/)
-    .find((l) => l.startsWith(`${name}=`));
+  const line = envText.split(/\r?\n/).find((l) => l.startsWith(`${name}=`));
   return line ? line.slice(name.length + 1).trim() : "";
 }
 const url = env("NEXT_PUBLIC_SUPABASE_URL");
@@ -21,9 +38,11 @@ const publishable = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
 const secret = env("SUPABASE_SECRET_KEY");
 const cron = env("CRON_SECRET");
 if (!url || !publishable || !secret || !cron) {
-  console.error(".env.local 에 Supabase 주소, 공개 키, 비밀 키, CRON_SECRET 이 모두 있어야 합니다.");
+  console.error(`${envFile} 에 Supabase 주소, 공개 키, 비밀 키, CRON_SECRET 이 모두 있어야 합니다.`);
   process.exit(1);
 }
+// 어디를 시험하는지 먼저 알린다(비밀 값은 찍지 않는다).
+console.log(`시험 대상: 앱 ${base}, Supabase ${new URL(url).host}`);
 
 const service = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 const results = [];
@@ -369,7 +388,8 @@ try {
     check("자물쇠는 데이터베이스의 만료 시각이 비어 있다(구조를 바꾸지 않았다)", row.expires_at === null);
     await api(`/api/travel/admin/posts/${lockId}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
     const shown = (await api("/api/travel/posts?kind=lock", b.token)).body.posts.find((p) => p.id === lockId);
-    const expectDay = new Date(Date.parse(row.created_at) + 168 * 3600_000).toISOString().slice(0, 10);
+    // 17차 검토: 사라지는 날은 서울 날짜다.
+    const expectDay = new Date(Date.parse(row.created_at) + 168 * 3600_000 + 9 * 3600_000).toISOString().slice(0, 10);
     check("공개 자물쇠에 사라지는 날(건넨 때부터 7일 뒤)이 붙는다", shown?.expiresOn === expectDay, `받은 값 ${shown?.expiresOn}, 기대 ${expectDay}`);
     const hourBefore = new Date(Date.parse(row.created_at) + 167 * 3600_000).toISOString();
     const hourAfter = new Date(Date.parse(row.created_at) + 169 * 3600_000).toISOString();

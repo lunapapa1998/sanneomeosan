@@ -141,15 +141,17 @@ export interface TravelPost {
   bookAuthor: string | null;
   quote: string | null;
   lockColor: string | null;
-  /** YYYY-MM-DD (등록한 날) */
+  /** YYYY-MM-DD (등록한 날, 서울 날짜) */
   createdOn: string;
   /** 17차: 건넨 시각(ISO). 의견의 작성 시각을 관리자에게 보여 줄 때 쓴다. */
   createdAt?: string;
   /**
    * 서버에서 사라지는 날(YYYY-MM-DD). 공동 콘텐츠는 건넨 때부터 7일 뒤다.
-   * 의견은 확인 전에는 보낸 때부터 90일 뒤, 확인하면 확인한 때부터 7일 뒤다(데이터베이스가 매긴 값).
+   * 의견은 확인 전에는 보낸 때부터 90일 뒤, 확인하면 확인한 때부터 7일 뒤다(데이터베이스가 매긴 값). 서울 날짜.
    */
   expiresOn: string | null;
+  /** 서버에서 사라지는 시각 전체(ISO). 남은 시간을 셀 때는 날짜가 아니라 이 값을 쓴다(17차 검토). */
+  expiresAt?: string | null;
   /** 17차 검토: 의견을 관리자가 확인한 시각(ISO). 관리자 화면에만 쓴다. 확인 전이면 null. */
   reviewedAt?: string | null;
   /** 잠깐만 유효한 주소(약 한 시간). 저장소는 비공개다. */

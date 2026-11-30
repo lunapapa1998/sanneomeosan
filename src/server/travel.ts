@@ -100,6 +100,7 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
   const url = (path: string | null) => (path ? (urls.get(path) ?? null) : null);
   return rows.map((r) => {
     const mine = !!viewer && r.author_id === viewer;
+    const expiry = expiryOf(r);
     const post: TravelPost = {
       id: r.id,
       kind: r.kind,
@@ -112,10 +113,11 @@ export async function toPosts(rows: Row[], viewer: string | null): Promise<Trave
       bookAuthor: r.book_author,
       quote: r.quote,
       lockColor: r.lock_color,
-      createdOn: r.created_at.slice(0, 10),
+      createdOn: seoulDay(r.created_at),
       createdAt: r.created_at,
       ...(r.kind === "feedback" ? { reviewedAt: r.reviewed_at } : {}),
-      expiresOn: expiryOf(r)?.slice(0, 10) ?? null,
+      expiresOn: expiry ? seoulDay(expiry) : null,
+      expiresAt: expiry,
       photoUrl: url(r.photo_path),
       thumbUrl: url(r.thumbnail_path),
       audioUrl: url(r.audio_path),
@@ -139,6 +141,14 @@ const KEEP_MS = KEEP_DAYS * 24 * 3600_000;
 function expiryOf(row: { kind: string; expires_at: string | null; created_at: string }): string | null {
   if (row.kind === "feedback") return row.expires_at;
   return row.expires_at ?? new Date(Date.parse(row.created_at) + KEEP_MS).toISOString();
+}
+
+/**
+ * ISO 시각을 서울 날짜(YYYY-MM-DD)로. 17차 검토: 예전에는 세계 표준시(UTC) 날짜를 잘라 써서, 서울 시각 0~9시의 글이
+ * 하루 전 날짜로 보였다. 서울은 일광 절약 시간이 없어 9시간을 더하면 된다.
+ */
+export function seoulDay(iso: string): string {
+  return new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 10);
 }
 
 /** "아직 보관 기간 안"을 뜻하는 조건. now 는 지금, weekAgo 는 7일 전. */
@@ -384,7 +394,8 @@ export async function adminOverview() {
     // 확인 전 의견의 전체 수. 목록(오래된 것부터 500개)보다 많으면 관리자 화면이 알려 준다(오래된 것이 빠지지 않게 오래된 것부터 보낸다).
     db.from("travel_posts").select("id", { count: "exact", head: true }).eq("kind", "feedback").eq("status", "pending"),
   ]);
-  if (pending.error || approved.error || hidden.error || reports.error || unread.error || confirmed.error) throw new TravelError("server", 500);
+  // 17차 검토: 확인 전 의견의 전체 수를 읽지 못해도 오류로 본다(틀린 수로 "500개 넘음"을 알리지 않게).
+  if (pending.error || approved.error || hidden.error || reports.error || unread.error || confirmed.error || unreadCount.error) throw new TravelError("server", 500);
 
   const rows = [...(pending.data as Row[]), ...(approved.data as Row[]), ...(hidden.data as Row[]), ...(unread.data as Row[]), ...(confirmed.data as Row[])];
   const posts = await toPosts(rows, null);
@@ -413,7 +424,7 @@ export async function adminOverview() {
     pending: list(pending.data as Row[]),
     approved: list(approved.data as Row[]),
     hidden: list(hidden.data as Row[]),
-    feedback: { unread: list(unread.data as Row[]), confirmed: list(confirmed.data as Row[]), unreadTotal: unreadCount.count ?? (unread.data ?? []).length },
+    feedback: { unread: list(unread.data as Row[]), confirmed: list(confirmed.data as Row[]), unreadTotal: typeof unreadCount.count === "number" ? unreadCount.count : null },
     cleanup: {
       /** 보관 기간(7일)이 지났지만 아직 지워지지 않은 수(공개 화면에서는 이미 빠져 있다). */
       expiredWaiting: (expired.count ?? 0) + (expiredNoStamp.count ?? 0),
