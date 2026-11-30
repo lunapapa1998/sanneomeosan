@@ -231,6 +231,41 @@ export function wallRun(kit: Kit, a: XZ, b: XZ, y0: number, y1: number, inset: n
   kit.box(thick, y1 - y0, length + 0.012, color, mx + nx * off, (y0 + y1) / 2, mz + nz * off, Math.atan2(dx, dz), 0, 0, options);
 }
 
+/**
+ * 18차 디자인 보완(승강장·철탑): 두 점 사이에 눕힌 각재(보, 가새, 난간대). 폭은 수평 방향, 높이는 보가 놓인 수직면 방향이다.
+ * 기울어진 가새도 상자의 윗면이 하늘 쪽을 보게 놓여서, 면마다 밝기가 자연스럽게 갈린다.
+ */
+export function beam(kit: Kit, a: P3, b: P3, width: number, height: number, color: THREE.ColorRepresentation, options?: PaintOptions): Kit {
+  const from = new THREE.Vector3(...a);
+  const to = new THREE.Vector3(...b);
+  const dir = to.clone().sub(from);
+  const length = dir.length();
+  dir.normalize();
+  // 오른손 좌표계가 되게 고른다(뒤집히면 면이 안쪽을 봐서 어둡게 칠해진다).
+  const side = new THREE.Vector3().crossVectors(UP, dir);
+  if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
+  else side.normalize();
+  const up = new THREE.Vector3().crossVectors(dir, side).normalize();
+  const g = new THREE.BoxGeometry(width, height, length);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(side, up, dir).setPosition(from.add(to).multiplyScalar(0.5)));
+  return kit.add(g, color, 0, 0, 0, 0, 0, 0, options);
+}
+
+/**
+ * 두 점을 잇는 뚜껑 없는 가는 관(철탑의 가새, 사다리 가로대). 길고 가는 부재는 끝 뚜껑이 보이지 않으므로 삼각형을 아낀다.
+ */
+export function strut(kit: Kit, a: P3, b: P3, radius: number, sides: number, color: THREE.ColorRepresentation, options?: PaintOptions): Kit {
+  const from = new THREE.Vector3(...a);
+  const dir = new THREE.Vector3(...b).sub(from);
+  const length = dir.length();
+  const g = new THREE.CylinderGeometry(radius, radius, length, sides, 1, true);
+  g.rotateY(Math.PI / sides);
+  g.translate(0, length / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()));
+  g.translate(from.x, from.y, from.z);
+  return kit.add(g, color, 0, 0, 0, 0, 0, 0, options);
+}
+
 /** 구간 a→b 의 가운데와 바깥을 보는 방향(y축 회전). 유리를 끼울 때 쓴다. */
 export function runFrame(a: XZ, b: XZ): { mx: number; mz: number; nx: number; nz: number; length: number; heading: number } {
   const dx = b[0] - a[0];
