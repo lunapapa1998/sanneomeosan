@@ -4,7 +4,7 @@
 
 **다음 작업: 기획자가 C81~C89(을지로 문구, 망원경 연결, 시야 사진, 첫 문장, AI 문구, 서울역, 디자인 다음 단계, 운영의 익명 계정, 두 여행자 점검)를 정함 → 로컬(http://localhost:3000)이나 `docs/screenshots/18/` 로 확인 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 17·18) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
 
-기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 저장소에는 같은 방향의 `prompts/18_seoullo_region_expansion.md`("18차 수정 확정본", 다른 계정이 20:36·20:51에 올림)도 있다. 그 문서가 "검수 후 확정"으로 남긴 것(지역 카드의 세부 문구와 준비 중 표시, 이야기를 본 여행자의 재진입, 구체적 배치·모델 변경)은 AI가 정한 B 항목으로 두고 기획자의 확인을 기다린다(C81~C87). 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
 
 ## 18차: 서울로 진입 경험 · 3D 디자인 고도화 · 안정화 (2026-11-30, 진행 중)
 
