@@ -1,10 +1,24 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 18차(`prompts/18_seoullo_entry_and_design.md`)와 이름 정정(`prompts/18b_name_correction.md`)을 로컬에서 마침. 17차 SQL은 기획자가 운영 데이터베이스에 실행하고 읽기 전용으로 검증했다(18차 원문 10절). 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다. 타입·규칙 검사와 빌드 통과, 전체 자동 점검 205건 중 204건 통과(두 여행자 침대 점검 1건 실패, C89). 자동 점검이 운영 서버에 익명 계정을 만들었던 일을 고치고 보고했다(AI 실수 162, C88).**
+**현재 상태: 18차 최종(`prompts/18g_final_wrapup_and_submission.md`)까지 로컬에서 마치고 커밋·GitHub 반영. 2차 프로젝트의 디자인 고도화(1순위 여행자·아이템·NPC, 2순위 남산타워와 야경, 3순위 네 공간), 침대 겹침 결함 수정, 최종 통합 검수, 제출자료(`docs/SUBMISSION.md`와 슬라이드)를 끝냈다. 타입·규칙 검사와 빌드 통과, 자동 점검 207건 중 200건 통과(실패 0, 서버 점검 7건은 시험용 Supabase 에서 따로 7건 통과), 서버 검증 87건 통과. 운영 배포는 하지 않았다(운영 주소는 9차). 실제 휴대전화 검수와 두 기기 검수는 하지 않았다. 운영의 익명 계정 7개는 그대로다.**
 
-**다음 작업: 기획자가 C81~C89(을지로 문구, 망원경 연결, 시야 사진, 첫 문장, AI 문구, 서울역, 디자인 다음 단계, 운영의 익명 계정, 두 여행자 점검)를 정함 → 로컬(http://localhost:3000)이나 `docs/screenshots/18/` 로 확인 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 17·18) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
+**다음 작업: 기획자가 C92(여행자의 볼 홍조·초록 운동화·눈 하이라이트)와 남은 C 항목을 정함 → 제출 슬라이드를 넘겨 보며 확인 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 18-12~18-18, 운영 서버가 아닌 시험용 서버로) → 익명 계정 A 4개의 최종 삭제 승인 여부 → 배포 승인 뒤 `bash scripts/deploy-committed.sh`.**
 
 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 저장소에는 같은 방향의 `prompts/18_seoullo_region_expansion.md`("18차 수정 확정본", 다른 계정이 20:36·20:51에 올림)도 있다. 그 문서가 "검수 후 확정"으로 남긴 것(지역 카드의 세부 문구와 준비 중 표시, 이야기를 본 여행자의 재진입, 구체적 배치·모델 변경)은 AI가 정한 B 항목으로 두고 기획자의 확인을 기다린다(C81~C87). 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+
+## 18차 최종: 디자인 고도화 마무리, 최종 통합 검수, 제출자료 (2026-12-01)
+
+지시: `prompts/18f_bed_fix_and_design_priority.md`(침대 겹침 수정 승인, 디자인 우선순위), `prompts/18g_final_wrapup_and_submission.md`(마무리). 결과: 디자인 `docs/DESIGN_REVIEW.md` 17절, 검수 `docs/QA.md` 25·26절, 제출자료 `docs/SUBMISSION.md`.
+
+| 할 일 | 한 일 | 주요 파일 | 커밋 |
+|---|---|---|---|
+| 침대 겹침 | 원인: 알려진 남의 자리를 다시 고를 수 있었고 1.5초 동시 규칙이 먼저 누운 사람을 밀어냄 + 확인을 기다리는 동안 충돌체에 밀려 위치가 어긋남. 알려진 자리는 고르지 않게, 자리로는 확인 뒤에 옮기게 | `game/core/store.ts`, `game/core/together.ts`, `tests/together16.spec.ts`, `tests/sixteen.spec.ts` | 7ca1578, 0516519 |
+| 1순위 NPC | 남산골 밤주먹(외형·표정·몸짓·말풍선), 안내견 | `game/core/Squirrel.tsx`, `GuideDog.tsx`, `game/core/npc/` | 2982565 |
+| 1순위 여행자 | 몸·옷·신발·표정·걸음과 동작, 머리 장식, 손에 드는 것, 흰지팡이, 나의 여행자 미리보기 | `game/core/Avatar.tsx`, `game/core/avatar/`, `features/traveler/TravelerPanel.tsx` | 4bb055b |
+| 1순위 작은 새·돌탑 | 작은 새, 돌탑의 돌, 그루터기, 들꽃, 나는 새 | `dullegil/Finds.tsx`, `dullegil/finds/`, `dullegil/Backdrop.tsx`, `dullegil/Props.tsx` | 4bb055b |
+| 2순위 | 남산타워와 야간 조명, 원경의 능선과 불빛, 광장(포석·가로등·난간·자물쇠·벤치·망원경·팔각정) | `summit/Tower.tsx`, `City.tsx`, `Plaza.tsx`, `Locks.tsx`, `summit/*.ts` | deaf40d |
+| 3순위 | 도서관(책장·책·책상·의자), 케이블카 객차, 승강장과 철탑, 둘레길의 나무·시설·숲의 침대. 잎은 카메라와 여행자 사이에 들 때만 비침 | `library/models.ts`, `cablecar/cabinModel.ts`, `cablecar/station/`, `core/trees.ts`, `dullegil/models/`, `core/instancing.ts`, `core/FollowCamera.tsx` | 5809f2b, 4bb055b, da57030 |
+| 최종 검수·제출 | 자동 점검 전체, 서버 점검과 서버 검증(시험용 Supabase), 문구 대조, 최종 화면 32장, 제출자료 원고와 슬라이드 22장 | `docs/QA.md` 26절, `docs/screenshots/18-final/`, `docs/SUBMISSION.md` | 마지막 커밋 |
 
 ## 18차: 서울로 진입 경험 · 3D 디자인 고도화 · 안정화 (2026-11-30, 진행 중)
 

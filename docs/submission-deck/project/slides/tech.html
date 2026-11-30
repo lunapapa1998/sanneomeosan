@@ -1,0 +1,22 @@
+<section id="tech">
+<h2 class="title">다중 접속과 기술 구현</h2>
+<div class="row" style="gap:40px; align-items:stretch;">
+<div class="card" style="flex:1;">
+<h3 style="font-size:34px;">브라우저의 3D</h3>
+<p style="font-size:25px;">Next.js 16, React 19, three.js와 React Three Fiber. 모델 파일 없이 기본 도형과 코드로 빚고, 반복되는 것은 한 번에 그린다</p>
+<p class="small">PWA, Vercel 배포</p>
+</div>
+<div class="card" style="flex:1;">
+<h3 style="font-size:34px;">함께 걷기와 자리</h3>
+<p style="font-size:25px;">Supabase 실시간(Presence·Broadcast)과 익명 로그인. 침대·벤치·도서관 의자는 "차지한 자리"를 실어 두 사람이 동시에 골라도 한 사람만 앉는다</p>
+<p class="small">데이터베이스에는 저장하지 않음. 연결이 끊기면 자리가 풀린다</p>
+</div>
+<div class="card" style="flex:1;">
+<h3 style="font-size:34px;">서버와 운영 보호</h3>
+<p style="font-size:25px;">브라우저는 서버 경로로만 쓴다. 승인 뒤 공개, 7일 만료 정리. 자동 점검 브라우저는 운영 서버에 접속하지 못하고, 서버 점검은 이 컴퓨터 안의 시험용 서버에서만</p>
+<p class="small">Playwright 자동 점검, 화면 캡처와 확정 문구 대조</p>
+</div>
+</div>
+<p style="margin-top:36px; font-size:27px;">AI와의 협업: 기획자가 결정하고, Claude Code가 구현·검증·기록을 맡았다. 보조 작업자 여럿이 공간별로 나눠 만들고 결과를 화면으로 검수했다.</p>
+<aside>18차에 자동 점검이 운영 서버에 시험 계정을 남긴 일이 있었고(읽기 전용 조사 뒤 재발 방지 5개 항목 적용), 그 뒤로 서버를 쓰는 시험은 모두 이 컴퓨터 안의 시험용 Supabase에서만 했다. 남은 계정 7개는 기획자의 최종 승인 전까지 그대로 둔다.</aside>
+</section>
