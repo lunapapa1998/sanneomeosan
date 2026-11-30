@@ -197,6 +197,17 @@ export interface EnvironmentPreset {
   fogFar: number;
   /** 그림자가 덮어야 하는 범위의 절반 크기. */
   shadowExtent: number;
+  /**
+   * 18차(디자인 고도화): 하늘에 천천히 흐르는 구름의 양(0이면 없음, 1이면 하늘을 꽤 덮음). 밤하늘처럼 구름이 없어야 하면 비워 둔다.
+   * 하늘 셰이더 안에서 계산하므로 모델이나 그림 파일을 더하지 않는다.
+   */
+  clouds?: number;
+  /** 구름의 밝은 쪽 색. 없으면 흰색. */
+  cloudColor?: string;
+  /** 그림자 가장자리의 부드러움(PCF 표본 반지름). 없으면 1(예전 그대로의 또렷한 그림자). */
+  shadowSoftness?: number;
+  /** 그림자의 짙기(0~1). 없으면 1. 낮을수록 그림자 속도 밝고 포근하다. */
+  shadowStrength?: number;
 }
 
 export interface SpaceModule<W extends { runtime: SpaceRuntime } = { runtime: SpaceRuntime }> {

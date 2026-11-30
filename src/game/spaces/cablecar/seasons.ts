@@ -47,6 +47,10 @@ export const SEASON_ENV: Record<Season, EnvironmentPreset> = {
     fogNear: 100,
     fogFar: 840,
     shadowExtent: SHADOW_EXTENT,
+    clouds: 0.45,
+    cloudColor: "#FFF1EA",
+    shadowSoftness: 2.8,
+    shadowStrength: 0.8,
   },
   summer: {
     skyTop: "#3F63A8",
@@ -62,6 +66,10 @@ export const SEASON_ENV: Record<Season, EnvironmentPreset> = {
     fogNear: 150,
     fogFar: 1050,
     shadowExtent: SHADOW_EXTENT,
+    clouds: 0.5,
+    cloudColor: "#FFE9D2",
+    shadowSoftness: 2.8,
+    shadowStrength: 0.8,
   },
   autumn: {
     skyTop: "#4F5E9A",
@@ -77,6 +85,10 @@ export const SEASON_ENV: Record<Season, EnvironmentPreset> = {
     fogNear: 110,
     fogFar: 880,
     shadowExtent: SHADOW_EXTENT,
+    clouds: 0.45,
+    cloudColor: "#FFE8D8",
+    shadowSoftness: 2.8,
+    shadowStrength: 0.8,
   },
   winter: {
     skyTop: "#4C6296",
@@ -92,6 +104,10 @@ export const SEASON_ENV: Record<Season, EnvironmentPreset> = {
     fogNear: 70,
     fogFar: 640,
     shadowExtent: SHADOW_EXTENT,
+    clouds: 0.5,
+    cloudColor: "#FFF3EE",
+    shadowSoftness: 2.8,
+    shadowStrength: 0.8,
   },
 };
 

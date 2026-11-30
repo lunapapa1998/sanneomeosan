@@ -1,8 +1,8 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 18차(`prompts/18_seoullo_entry_and_design.md`)와 이름 정정(`prompts/18b_name_correction.md`)을 진행 중이다. 17차 SQL은 기획자가 운영 데이터베이스에 실행하고 읽기 전용으로 검증했다(18차 원문 10절). 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다.**
+**현재 상태: 18차(`prompts/18_seoullo_entry_and_design.md`)와 이름 정정(`prompts/18b_name_correction.md`)을 로컬에서 마침. 17차 SQL은 기획자가 운영 데이터베이스에 실행하고 읽기 전용으로 검증했다(18차 원문 10절). 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다. 타입·규칙 검사와 빌드 통과, 전체 자동 점검 205건 중 204건 통과(두 여행자 침대 점검 1건 실패, C89). 자동 점검이 운영 서버에 익명 계정을 만들었던 일을 고치고 보고했다(AI 실수 162, C88).**
 
-**다음 작업: 18차 2순위(3D 디자인 고도화) → 3순위(더보기·미세 오류) → 4순위(전체 점검·캡처·기록) → 기획자 확인 → 승인 뒤 `bash scripts/deploy-committed.sh`.**
+**다음 작업: 기획자가 C81~C89(을지로 문구, 망원경 연결, 시야 사진, 첫 문장, AI 문구, 서울역, 디자인 다음 단계, 운영의 익명 계정, 두 여행자 점검)를 정함 → 로컬(http://localhost:3000)이나 `docs/screenshots/18/` 로 확인 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 17·18) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
 
 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
 
@@ -15,6 +15,13 @@
 | 3 프롤로그 | 잠긴 동네를 처음 열면 암전 → 남산 사진 한 장 위의 작은 원형 시야 → 독백 두 줄 → 검은 바탕의 이야기(아홉 장면) → 초대 → 동반자. 건너뛰기·이전·화살표 키·움직임 감소 | `features/escape/Prologue.tsx`(새), `features/escape/EscapeFlow.tsx`, `lib/brand.ts` |
 | 4 튜토리얼 연결 | 고른 동네(journal.destination)를 끝까지 기억. 튜토리얼 뒤 "(동네) 미션 시작하기"로 바로 | `features/seoullo/mission.ts`(새), `game/spaces/beyond/index.tsx` |
 | 6 망원경 | 기획자의 야경 사진을 떼고 N서울타워 공식 누리집의 전망대 안내로만 연결(공식 파노라마 사진은 찾지 못함) | `game/spaces/summit/Panorama.tsx`, `game/spaces/summit/content.ts` |
+| 5 디자인 1단계(공통) | 하늘의 구름(셰이더), 그림자를 부드럽고 옅게(공간마다 값), 잎 덩어리의 위아래 명암 | `game/core/Atmosphere.tsx`, `game/core/types.ts`, `game/core/instancing.ts`, 공간마다 `index.tsx`·`seasons.ts` |
+| 5-3 둘레길 | 땅의 부드러운 명암과 섞인 색(위치·높이·난수 순서 그대로), 조금 따뜻한 볕, 숲길의 빛줄기 아홉과 꽃가루 | `dullegil/world.ts`, `dullegil/index.tsx`, `game/core/Sunlight.tsx`(새) |
+| 5-4 도서관 | 창마다 비쳐 드는 빛줄기, 창밖 나무의 명암, 하늘의 구름 | `library/index.tsx`, `library/Outside.tsx` |
+| 5-5·5-6 전망대·케이블카 | 빛 웅덩이를 조금 따뜻하게, 그림자, 나무의 명암, 케이블카 하늘의 구름 | `summit/Plaza.tsx`, `summit/index.tsx`, `cablecar/Landscape.tsx`, `cablecar/seasons.ts` |
+| 5-7 캐릭터 | 남산골 밤주먹: 숲을 지키는 이야기 동안 두 주먹, 꼬리의 살랑임과 튕김. 여행자: 책장 넘김과 고개, 명상의 깊은 숨 | `game/core/Squirrel.tsx`, `game/core/Avatar.tsx` |
+
+캡처와 전후 비교는 `docs/DESIGN_REVIEW.md` 16절과 `docs/screenshots/18/`. 하지 못한 것: 건축물·시설물의 다시 빚기, 수종별 나무 실루엣, 케이블카 객차 내부와 출발·도착 연출, UI 전면 개편(C87).
 
 ## 17차: 최종 통합 작업지시문 (2026-11-30)
 

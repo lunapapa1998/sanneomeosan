@@ -50,7 +50,8 @@ const SAMPLE_QUOTE = {
   bookTitle: "기획 검토용 샘플", bookAuthor: "기획 검토용 샘플", quote: "기획 검토용 샘플 문장입니다.", lockColor: null, createdOn: "2026-11-28", expiresOn: "2026-12-05",
   photoUrl: null, thumbUrl: null, audioUrl: null, audioSeconds: null, mine: false,
 };
-const NEXT = "click:다음,wait:300";
+// 18차: 장면이 사라지는 0.4초 동안의 누름은 받지 않으므로 넉넉히 기다린다.
+const NEXT = "click:다음,wait:650";
 const many = (n) => Array.from({ length: n }, () => NEXT).join(",");
 
 /** [화면 이름, 주소 옵션, 동작, 스탬프가 있는 기록을 넣을지] */
@@ -68,7 +69,7 @@ const SCREENS = [
   ["둘레길 > 날다람쥐", "space=dullegil&spawn=squirrel&quality=low&squirrel=greet", "wait:7000"],
   ["도서관 > 책 읽기", "space=library&quality=low", "click:책 읽기,wait:3200"],
   ["도서관 > 책 읽기 > 문장 남기기", "space=library&quality=low", "click:책 읽기,wait:3200,click:문장 남기기,wait:400"],
-  ["도서관 > 집중하기", "space=library&quality=low", "click:집중하기,wait:3200"],
+  ["도서관 > 몰입하기(17차에 이름이 바뀜)", "space=library&quality=low", "click:몰입하기,wait:3200"],
   ["여행자의 책갈피(공동 콘텐츠 화면)", "open=shared:bookmark&server=on", "wait:1500"],
   ["여행자의 책갈피(기획 검토용 샘플 한 줄)", "open=shared:bookmark&server=on", "wait:1500"],
   ["전망대", "space=summit&quality=low", "wait:800"],
@@ -83,22 +84,27 @@ const SCREENS = [
   ["케이블카 > 타는 곳", "space=cablecar&spawn=board&quality=low", "wait:800"],
   ["케이블카 > 산 위 벤치", "space=cablecar&spawn=bench&quality=low", "click:벤치에 앉기,wait:3000"],
   ["글로 둘러보기", "view=text", "wait:600"],
-  ["남산탈출기 1", "open=escape", "wait:2500"],
-  ["남산탈출기 2", "open=escape", `${many(1)},wait:2500`],
-  ["남산탈출기 3", "open=escape", `${many(2)},wait:2500`],
-  ["남산탈출기 4", "open=escape", `${many(3)},wait:6500`],
-  ["남산탈출기 5", "open=escape", `${many(4)},wait:3500`],
-  ["남산탈출기 6", "open=escape", `${many(5)},wait:7500`],
-  ["남산탈출기 7", "open=escape", `${many(6)},wait:3500`],
-  ["남산탈출기 8", "open=escape", `${many(7)},wait:4500`],
-  ["남산탈출기 > 글로 확인하기", "open=escape", "click:글로 확인하기,wait:500"],
-  ["남산탈출기 > 동반자 고르기", "open=escape", "click:건너뛰기,wait:500"],
+  // 18차: 남산탈출기는 암전과 제한된 시야(독백 두 줄)로 시작하고, 이야기는 검은 바탕의 아홉 장면, 끝에 초대의 문장.
+  ["남산탈출기 > 제한된 시야(18차)", "open=escape", "wait:9000"],
+  ["남산탈출기 1", "open=escape:story", "wait:2500"],
+  ["남산탈출기 2", "open=escape:story", `${many(1)},wait:3500`],
+  ["남산탈출기 3", "open=escape:story", `${many(2)},wait:3500`],
+  ["남산탈출기 4", "open=escape:story", `${many(3)},wait:2500`],
+  ["남산탈출기 5", "open=escape:story", `${many(4)},wait:6000`],
+  ["남산탈출기 6", "open=escape:story", `${many(5)},wait:3500`],
+  ["남산탈출기 7", "open=escape:story", `${many(6)},wait:7200`],
+  ["남산탈출기 8", "open=escape:story", `${many(7)},wait:3500`],
+  ["남산탈출기 9", "open=escape:story", `${many(8)},wait:4500`],
+  ["남산탈출기 > 초대(18차)", "open=escape:invite", "wait:2500"],
+  ["남산탈출기 > 글로 확인하기", "open=escape:story", "click:글로 확인하기,wait:500"],
+  ["남산탈출기 > 동반자 고르기", "open=escape:companion", "wait:500"],
   ["서울로 처음 화면", "open=seoullo", "wait:600"],
   ["서울로 처음 화면(스탬프 뒤)", "open=seoullo", "wait:600", true],
   ["서울로 > 후암동 미리보기", "open=seoullo:region:huam", "wait:600"],
   ["서울로 > 후암동(스탬프 뒤)", "open=seoullo:region:huam", "wait:600", true],
   ["서울로 > 남산(스탬프 뒤)", "open=seoullo:region:namsan", "wait:600", true],
-  ["서울로 > 미션 > 발견 고르기", "open=seoullo", "click:VOL. 01,click:미션 시작하기,wait:500"],
+  // 18차: 처음 온 기기에서 지역 카드를 누르면 프롤로그가 먼저 열리므로, 지역 화면을 주소로 바로 열어 미션으로 간다.
+  ["서울로 > 미션 > 발견 고르기", "open=seoullo:region:huam", "click:미션 시작하기,wait:500"],
   ["매거진 > 바위위", "open=seoullo:place:bawiwi", "wait:600", true],
   ["매거진 > 꿈앤펀", "open=seoullo:place:kkumnfun", "wait:600", true],
   ["매거진 > 화이트스톤 갤러리", "open=seoullo:place:whitestone", "wait:600", true],

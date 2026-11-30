@@ -264,7 +264,8 @@ function buildFixtures(world: SummitWorld): THREE.Object3D[] {
     const colors = new Float32Array(p.count * 3);
     const warm = new THREE.Color(LAMP_WARM);
     for (let i = 0; i < p.count; i++) {
-      const k = i === 0 ? 0.2 : 0;
+      // 18차: 빛 웅덩이의 가운데를 조금 더 따뜻하고 밝게.
+      const k = i === 0 ? 0.27 : 0;
       colors[i * 3] = warm.r * k;
       colors[i * 3 + 1] = warm.g * k;
       colors[i * 3 + 2] = warm.b * k;
@@ -291,7 +292,7 @@ function buildFixtures(world: SummitWorld): THREE.Object3D[] {
 
   // --- 화단의 덤불 ---
   const shrubMat = new THREE.MeshLambertMaterial({ flatShading: true });
-  enhanceFoliage(shrubMat, { sway: 0.01, fadeNear: 1.6, fadeFar: 3.4 });
+  enhanceFoliage(shrubMat, { sway: 0.01, fadeNear: 1.6, fadeFar: 3.4, shade: { bottom: 0.8, top: 1.08, from: -0.8, to: 0.8 } });
   const SHRUB_A = new THREE.Color("#4F7F62");
   const SHRUB_B = new THREE.Color("#6C9A72");
   out.push(
@@ -380,8 +381,8 @@ function buildTrees(world: SummitWorld): THREE.Object3D[] {
   const coneMat = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide });
   // 카메라는 벽을 피하지 못하므로, 가까이 온 나무는 점점이 비쳐 보이게 한다.
   enhanceFoliage(trunkMat, { fadeNear: 4.5, fadeFar: 7 });
-  enhanceFoliage(blobMat, { sway: 0.025, fadeNear: 4.5, fadeFar: 7 });
-  enhanceFoliage(coneMat, { sway: 0.015, fadeNear: 4.5, fadeFar: 7 });
+  enhanceFoliage(blobMat, { sway: 0.025, fadeNear: 4.5, fadeFar: 7, shade: { bottom: 0.74, top: 1.1, from: -0.85, to: 0.9 } });
+  enhanceFoliage(coneMat, { sway: 0.015, fadeNear: 4.5, fadeFar: 7, shade: { bottom: 0.8, top: 1.08, from: 0.05, to: 1 } });
   return [
     buildInstanced(trunkGeo, trunkMat, trunks, place),
     buildInstanced(blobGeo, blobMat, blobs, place),

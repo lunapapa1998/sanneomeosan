@@ -97,6 +97,8 @@ export interface DullegilWorld {
   treesMovedForWatch: number;
   /** 숲길의 작은 발견. */
   finds: FindSpec[];
+  /** 18차: 숲길에 비쳐 드는 햇살(빛줄기와 떠다니는 꽃가루)의 자리. 모양만 있고 부딪히지 않는다. */
+  sunbeams: Pose[];
 }
 
 /** 숲의 침대: 나무 데크 위에 침대의자 세 개가 놓인 쉼터. */
@@ -321,6 +323,8 @@ export function createDullegilWorld(): DullegilWorld {
   const MIST = new THREE.Color("#E9EDDF");
   const tPos: number[] = [];
   const tCol: number[] = [];
+  /** 꼭짓점마다 격자의 번호(18차: 이웃 면의 색과 명암을 격자점마다 고르게 섞을 때 쓴다). */
+  const tKey: number[] = [];
   const color = new THREE.Color();
   const va = new THREE.Vector3();
   const vb = new THREE.Vector3();
@@ -360,6 +364,7 @@ export function createDullegilWorld(): DullegilWorld {
     for (let q = 0; q < 3; q++) {
       tPos.push(pts[q].x, pts[q].y, pts[q].z);
       tCol.push(color.r, color.g, color.b);
+      tKey.push(idx[q]);
     }
   };
 
@@ -370,10 +375,47 @@ export function createDullegilWorld(): DullegilWorld {
       pushFace(k + 1, k + stride, k + stride + 1);
     }
   }
+  // 18차(디자인 고도화): 땅을 부드럽게. 면마다 따로 칠한 색과 각진 명암을, 격자점마다 맞닿은 면들의 색과 기울기를 고르게 섞은 값으로 바꾼다.
+  // 위치·높이(heightAt)·걷는 범위는 그대로이고, 면의 색을 정하는 계산(난수를 쓰는 순서 포함)도 그대로라 나무와 돌의 자리가 바뀌지 않는다.
+  const gridCount = stride * (GRID_NZ + 1);
+  const nAcc = new Float32Array(gridCount * 3);
+  const cAcc = new Float32Array(gridCount * 3);
+  const hits = new Uint16Array(gridCount);
+  for (let v = 0; v < tKey.length; v += 3) {
+    va.set(tPos[v * 3], tPos[v * 3 + 1], tPos[v * 3 + 2]);
+    vb.set(tPos[v * 3 + 3], tPos[v * 3 + 4], tPos[v * 3 + 5]);
+    vc.set(tPos[v * 3 + 6], tPos[v * 3 + 7], tPos[v * 3 + 8]);
+    e1.subVectors(vb, va);
+    e2.subVectors(vc, va);
+    e1.cross(e2).normalize();
+    for (let q = 0; q < 3; q++) {
+      const k = tKey[v + q];
+      nAcc[k * 3] += e1.x;
+      nAcc[k * 3 + 1] += e1.y;
+      nAcc[k * 3 + 2] += e1.z;
+      cAcc[k * 3] += tCol[(v + q) * 3];
+      cAcc[k * 3 + 1] += tCol[(v + q) * 3 + 1];
+      cAcc[k * 3 + 2] += tCol[(v + q) * 3 + 2];
+      hits[k] += 1;
+    }
+  }
+  const tNormal = new Float32Array(tPos.length);
+  const tSmooth = new Float32Array(tCol.length);
+  for (let v = 0; v < tKey.length; v++) {
+    const k = tKey[v];
+    e1.set(nAcc[k * 3], nAcc[k * 3 + 1], nAcc[k * 3 + 2]).normalize();
+    tNormal[v * 3] = e1.x;
+    tNormal[v * 3 + 1] = e1.y;
+    tNormal[v * 3 + 2] = e1.z;
+    const h = hits[k] || 1;
+    tSmooth[v * 3] = cAcc[k * 3] / h;
+    tSmooth[v * 3 + 1] = cAcc[k * 3 + 1] / h;
+    tSmooth[v * 3 + 2] = cAcc[k * 3 + 2] / h;
+  }
   const terrain = new THREE.BufferGeometry();
   terrain.setAttribute("position", new THREE.Float32BufferAttribute(tPos, 3));
-  terrain.setAttribute("color", new THREE.Float32BufferAttribute(tCol, 3));
-  terrain.computeVertexNormals();
+  terrain.setAttribute("color", new THREE.Float32BufferAttribute(tSmooth, 3));
+  terrain.setAttribute("normal", new THREE.Float32BufferAttribute(tNormal, 3));
   terrain.computeBoundingSphere();
 
   // ---------- 길 ----------
@@ -512,6 +554,22 @@ export function createDullegilWorld(): DullegilWorld {
 
   // 출발 방향은 북쪽(타워가 보이는 쪽)으로 잡는다.
   const spawnPose = pose(F_SPAWN, 0, "along");
+  // 18차(디자인 고도화): 숲길에 햇살이 비쳐 드는 자리. 출발점 앞뒤, 쉼터, 돌탑, 숲의 침대, 전망 쉼터 곁의 길가.
+  // 길의 위치만 읽어 정하므로(난수를 쓰지 않는다) 나무·시설물·걷는 길은 그대로다.
+  const wrapF = (f: number) => ((f % 1) + 1) % 1;
+  const sunbeams: Pose[] = (
+    [
+      [F_SPAWN - 0.03, -2.4],
+      [F_SPAWN - 0.013, 2.6],
+      [F_SPAWN + 0.013, -2.6],
+      [F_SPAWN + 0.03, 2.2],
+      [F_REST + 0.009, -2.6],
+      [F_CAIRN - 0.011, 2.8],
+      [F_BED - 0.011, 2.4],
+      [F_VIEW + 0.012, -2.4],
+      [F_SUN - 0.011, 2.6],
+    ] as const
+  ).map(([f, side]) => pose(wrapF(f), side));
   const northward = Math.cos(spawnPose.heading) < 0;
   const spawnHeading = northward ? spawnPose.heading : spawnPose.heading + Math.PI;
   const step = (northward ? 1 : -1) * (8 / pathLength);
@@ -1042,5 +1100,6 @@ export function createDullegilWorld(): DullegilWorld {
     bed,
     treesMovedForWatch,
     finds,
+    sunbeams,
   };
 }

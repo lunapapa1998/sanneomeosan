@@ -63,7 +63,17 @@ export const swayClock = { value: 0 };
  */
 export function enhanceFoliage(
   material: THREE.Material,
-  options: { sway?: number; fade?: boolean; fadeNear?: number; fadeFar?: number },
+  options: {
+    sway?: number;
+    fade?: boolean;
+    fadeNear?: number;
+    fadeFar?: number;
+    /**
+     * 18차(디자인 고도화): 잎 덩어리 하나하나에 위아래 명암을 더한다. 아랫면은 그늘지고 윗면은 볕을 받아,
+     * 각진 로우폴리를 그대로 두면서도 덩어리가 둥글고 풍성해 보인다. 모양의 높이(원래 좌표 y)가 from 이면 bottom 배, to 이면 top 배.
+     */
+    shade?: { bottom: number; top: number; from: number; to: number };
+  },
 ): void {
   const sway = options.sway ?? 0;
   const fade = options.fade ?? true;
@@ -71,7 +81,22 @@ export function enhanceFoliage(
   const far = (options.fadeFar ?? 5.6).toFixed(2);
   const s = sway.toFixed(4);
   const s2 = (sway * 0.7).toFixed(4);
+  const shade = options.shade;
+  const shadeKey = shade ? `${shade.bottom}-${shade.top}-${shade.from}-${shade.to}` : "none";
   material.onBeforeCompile = (shader) => {
+    if (shade) {
+      const f = (n: number) => n.toFixed(3);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vShadeY;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n  vShadeY = position.y;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vShadeY;")
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+  diffuseColor.rgb *= mix(${f(shade.bottom)}, ${f(shade.top)}, smoothstep(${f(shade.from)}, ${f(shade.to)}, vShadeY));`,
+        );
+    }
     if (sway > 0) {
       shader.uniforms.uSwayTime = swayClock;
       shader.vertexShader = shader.vertexShader
@@ -100,7 +125,7 @@ export function enhanceFoliage(
     }
   };
   // 옵션이 다른 재질끼리 셰이더가 섞이지 않게 구분한다.
-  material.customProgramCacheKey = () => `foliage:${s}:${fade ? `${near}-${far}` : "solid"}`;
+  material.customProgramCacheKey = () => `foliage:${s}:${fade ? `${near}-${far}` : "solid"}:${shadeKey}`;
 }
 
 /**

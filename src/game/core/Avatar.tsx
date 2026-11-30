@@ -582,7 +582,18 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         armR.current.rotation.x += Math.sin(t * 7.5) * 0.05 * h.amount;
         armR.current.rotation.z += Math.sin(t * 3.1) * 0.06 * h.amount;
       }
+      // 18차: 책 읽기. 몇 초에 한 번 오른손으로 책장을 넘긴다(0.8초 동안 팔을 안쪽으로 쓸어 넘김).
+      if (h.last === "book" && armR.current) {
+        const page = (t % 7.5) / 7.5;
+        const turn = page > 0.89 ? Math.sin(((page - 0.89) / 0.11) * Math.PI) : 0;
+        armR.current.rotation.z += turn * 0.42 * h.amount;
+        armR.current.rotation.x += turn * 0.12 * h.amount;
+      }
     }
+    // 18차: 바닥에 앉아 명상할 때는 숨이 느리고 깊어진다. 숨을 들이쉴 때 어깨(팔)가 살짝 올라간다.
+    const deep = Math.sin(t * 0.9) * floor;
+    if (armL.current) armL.current.rotation.z += deep * 0.03;
+    if (armR.current) armR.current.rotation.z -= deep * 0.03;
     for (const [item, id] of [
       [book.current, "book"],
       [camera.current, "camera"],
@@ -604,13 +615,15 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
       const bounce = Math.abs(sin);
       body.current.position.y = bounce * 0.075 * walk;
       // 가만히 있을 때는 숨 쉬듯 아주 조금 움직이고, 누우면 그 숨이 느리고 깊어진다.
-      body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * lerp(1.7, 1.1, lie)) * lerp(0.008, 0.014, lie);
+      body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * lerp(1.7, 1.1, lie)) * lerp(0.008, 0.014, lie) * (1 - floor) + deep * 0.016;
       body.current.rotation.x = lerp(lerp(0.06 * walk, -0.04, sit), fp.lean, floor);
       body.current.rotation.z = Math.cos(m.phase) * 0.045 * walk;
     }
     if (head.current) {
-      head.current.rotation.x = Math.sin(t * 0.6) * 0.02 - sit * 0.05 + fp.head * floor;
-      head.current.rotation.y = Math.sin(t * 0.23) * 0.06 * (1 - walk * 0.8);
+      // 18차: 책을 읽을 때는 고개를 조금 숙이고, 줄을 따라 천천히 끄덕이듯 내려간다.
+      const reading = h.last === "book" ? h.amount : 0;
+      head.current.rotation.x = Math.sin(t * 0.6) * 0.02 - sit * 0.05 + fp.head * floor + reading * (0.1 + Math.sin(t * 0.9) * 0.025);
+      head.current.rotation.y = Math.sin(t * 0.23) * 0.06 * (1 - walk * 0.8) * (1 - reading * 0.6);
     }
   });
 

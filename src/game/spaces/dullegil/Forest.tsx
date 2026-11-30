@@ -108,13 +108,13 @@ export function Forest({ world }: { world: DullegilWorld }) {
     const blobMat = new THREE.MeshLambertMaterial({ flatShading: true, emissive: "#2E5233", emissiveIntensity: 0.3 });
     const coneMat = new THREE.MeshLambertMaterial({ flatShading: true });
     enhanceFoliage(trunkMat, { fadeNear: 5, fadeFar: 7 });
-    enhanceFoliage(blobMat, { sway: 0.03, fadeNear: 5, fadeFar: 7 });
-    enhanceFoliage(coneMat, { sway: 0.018, fadeNear: 5, fadeFar: 7 });
+    enhanceFoliage(blobMat, { sway: 0.03, fadeNear: 5, fadeFar: 7, shade: { bottom: 0.74, top: 1.1, from: -0.85, to: 0.9 } });
+    enhanceFoliage(coneMat, { sway: 0.018, fadeNear: 5, fadeFar: 7, shade: { bottom: 0.8, top: 1.08, from: 0.05, to: 1 } });
 
     // 덤불·바위·풀·꽃
     const bushGeo = new THREE.IcosahedronGeometry(1, 0);
     const bushMat = new THREE.MeshLambertMaterial({ flatShading: true });
-    enhanceFoliage(bushMat, { sway: 0.012, fadeNear: 1.6, fadeFar: 3.6 });
+    enhanceFoliage(bushMat, { sway: 0.012, fadeNear: 1.6, fadeFar: 3.6, shade: { bottom: 0.8, top: 1.08, from: -0.8, to: 0.8 } });
     const BUSH_A = new THREE.Color("#5F9159");
     const BUSH_B = new THREE.Color("#82AE6C");
 

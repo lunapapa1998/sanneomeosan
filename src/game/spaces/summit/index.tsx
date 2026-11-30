@@ -33,6 +33,9 @@ const NIGHT: EnvironmentPreset = {
   fogNear: 55,
   fogFar: 270,
   shadowExtent: 24,
+  // 18차: 밤하늘의 구름은 사진(원경)과 어긋나므로 띄우지 않는다. 그림자만 부드럽고 옅게.
+  shadowSoftness: 2.6,
+  shadowStrength: 0.72,
 };
 
 function SummitScene({ world }: { world: SummitWorld }) {

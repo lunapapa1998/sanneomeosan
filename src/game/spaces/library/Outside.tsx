@@ -276,8 +276,8 @@ function buildScenery(): THREE.Object3D[] {
   const blobMat = new THREE.MeshLambertMaterial({ flatShading: true });
   const coneMat = new THREE.MeshLambertMaterial({ flatShading: true });
   enhanceFoliage(trunkMat, { fadeNear: 5, fadeFar: 7 });
-  enhanceFoliage(blobMat, { sway: 0.025, fadeNear: 5, fadeFar: 7 });
-  enhanceFoliage(coneMat, { sway: 0.015, fadeNear: 5, fadeFar: 7 });
+  enhanceFoliage(blobMat, { sway: 0.025, fadeNear: 5, fadeFar: 7, shade: { bottom: 0.74, top: 1.1, from: -0.85, to: 0.9 } });
+  enhanceFoliage(coneMat, { sway: 0.015, fadeNear: 5, fadeFar: 7, shade: { bottom: 0.8, top: 1.08, from: 0.05, to: 1 } });
   out.push(
     buildInstanced(trunkGeo, trunkMat, trunks, place, { castShadow: true }),
     buildInstanced(blobGeo, blobMat, blobs, place, { castShadow: true }),
@@ -292,7 +292,7 @@ function buildScenery(): THREE.Object3D[] {
     bushes.push({ x, y: groundAt(x, z), z, scale: 0.6 + rng() * 0.45, tint: rng(), spin: rng() * 6.28 });
   }
   const bushMat = new THREE.MeshLambertMaterial({ flatShading: true });
-  enhanceFoliage(bushMat, { sway: 0.012, fadeNear: 2, fadeFar: 4 });
+  enhanceFoliage(bushMat, { sway: 0.012, fadeNear: 2, fadeFar: 4, shade: { bottom: 0.8, top: 1.08, from: -0.8, to: 0.8 } });
   const BUSH_A = new THREE.Color("#5F9159");
   const BUSH_B = new THREE.Color("#8CAE66");
   out.push(

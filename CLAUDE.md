@@ -4,7 +4,7 @@
 
 온라인 남산을 걷는 반응형 웹 PWA이자, 자신의 일상에서 길을 발견하면 궁금했던 서울의 지역 콘텐츠가 열리는 참여 플랫폼. 콘텐츠 마케터의 개인 프로젝트이며 제출 마감은 2026-12-01(화) 오전 9:50이다.
 
-**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/17_final_integration.md`(17차 최종 통합: 후암동불주먹, 도서관의 몰입, 케이블카 동선, 전망대 파노라마, 숲의 발견 분류 삭제)이고, 그 앞은 `prompts/16_trail_common_v1.md`(16차), `prompts/15_seoullo_followup.md`(15차), `prompts/14_missing_items.md`(14차)와 `prompts/13_trail_and_common_menu.md`(13차), 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 서로 다르면 뒤의 것을 따른다. **14차는 서버 API·인증·데이터베이스·관리자·만료 정책·환경변수를 "절대 변경 금지"로 정했다. 17차는 "서버 변경은 먼저 보고"로 바꿨고, 기획자가 승인한 것은 숲의 발견의 분류 조건 완화와 'feedback'(의견) 종류 추가뿐이다(`docs/DECISIONS.md` A80, SQL은 기획자 실행 대기 C69). 의견은 어떤 경로로도 공개하지 않고(공개 조회 400, 데이터베이스가 승인을 막음), 확인 전에는 보낸 날부터 90일, 확인하면 확인한 때(데이터베이스 now(), 바꿀 수 없음)부터 7일 뒤 지운다. 보관 규칙은 SQL과 `src/server/retention.ts` 두 곳이 같아야 한다(점검이 대조한다, A85·A86·B208).**
+**작업을 이어갈 때는 `docs/PROGRESS.md` 를 먼저 읽고, 거기 적힌 파일만 본다(전체 재분석 금지).** 지금의 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차: 서울로 진입 경험, 3D 디자인 고도화, 안정화)와 `prompts/18b_name_correction.md`(이름 정정: 날다람쥐 = 남산골 밤주먹, 운영자 = 후암동 불주먹)이고, 그 앞은 `prompts/17_final_integration.md`(17차 최종 통합: 날다람쥐 NPC, 도서관의 몰입, 케이블카 동선, 전망대 파노라마, 숲의 발견 분류 삭제), `prompts/16_trail_common_v1.md`(16차), `prompts/15_seoullo_followup.md`(15차), `prompts/14_missing_items.md`(14차)와 `prompts/13_trail_and_common_menu.md`(13차), 그 바탕은 `prompts/12_correction_v3.md`(정정본 v3), `prompts/11_correction_v2.md`, `prompts/10_final_integrated.md` 다. 서로 다르면 뒤의 것을 따른다. **14차는 서버 API·인증·데이터베이스·관리자·만료 정책·환경변수를 "절대 변경 금지"로 정했다. 17차는 "서버 변경은 먼저 보고"로 바꿨고, 기획자가 승인한 것은 숲의 발견의 분류 조건 완화와 'feedback'(의견) 종류 추가뿐이다(`docs/DECISIONS.md` A80, SQL은 기획자 실행 대기 C69). 의견은 어떤 경로로도 공개하지 않고(공개 조회 400, 데이터베이스가 승인을 막음), 확인 전에는 보낸 날부터 90일, 확인하면 확인한 때(데이터베이스 now(), 바꿀 수 없음)부터 7일 뒤 지운다. 보관 규칙은 SQL과 `src/server/retention.ts` 두 곳이 같아야 한다(점검이 대조한다, A85·A86·B208).** **18차: 17차 SQL은 기획자가 운영에 실행하고 읽기 전용으로 검증했다(C69 해결). 18차에는 서버와 데이터베이스를 바꾸지 않는다. 운영 배포는 별도 승인 뒤.**
 
 작업 전에 읽을 것: `PRD.md`(요구사항), `docs/DECISIONS.md`(결정과 열린 질문), `docs/QA.md`(점검 상태).
 
@@ -78,10 +78,11 @@ docs/, prompts/             기록
 - 큰 화면(`Cover` 를 쓰는 화면)은 3D 공간 위에 창으로 뜬다. 새 화면으로 넘기는 흐름을 만들지 않는다.
 - 글꼴은 `--display`(제목)와 `--body`(본문) 두 변수만 쓴다. 화면마다 다른 글꼴을 들이지 않는다. 제목과 강조는 서울알림체(14차 확정, 원본 파일을 고치지 않고 싣는다), 본문은 얇은 고딕이다. 모든 글자를 서울알림체로 바꾸지 않는다.
 - `Tour` 는 글로 둘러보기에 들어간다. 3D 없이도 핵심 기능을 쓸 수 있게 한다.
+- **18차: 서울로는 언제나 지역 고르기부터 연다(`useDepart`). 처음 온 여행자가 잠긴 동네를 열면 `features/escape/Prologue.tsx`(암전과 제한된 시야) → 검은 바탕의 이야기 → 초대 → 동반자 → 튜토리얼 → 고른 동네의 미션(`features/seoullo/mission.ts`, journal.destination). 하늘의 구름과 그림자의 부드러움·세기는 `EnvironmentPreset` 의 `clouds`·`shadowSoftness`·`shadowStrength`, 빛줄기와 떠다니는 꽃가루는 `game/core/Sunlight.tsx`, 잎 덩어리의 위아래 명암은 `enhanceFoliage` 의 `shade`.**
 - 기록은 `src/lib/journal.ts` 에 저장한다. 새 저장소를 만들지 않는다.
 - 공간 폴더에서 `registry.ts` 를 import 하지 않는다(순환 참조). 공간 소개는 `info.ts` 에서 가져온다.
 - 캐릭터, 카메라, 입력, HUD는 공통 시스템이 붙인다. 공간에서 다시 만들지 않는다.
-- **공통 메뉴(순간 담기, 장소 이동, 더보기)는 오른쪽 위, 공간별 메뉴(`src/game/spaces/quick.ts`)는 아래에 따로 둔다(13차).** 한 띠에 섞지 않는다. 둘레길의 아래 메뉴는 나의 돌탑, 명상하기, 숲의 발견(들머리 맞은편의 관찰소) 셋이다(15차). **17차: 날다람쥐의 이름은 후암동불주먹(남산의 수호자). 처음 한 번만 튜토리얼로 다가오고(기기에 저장), 둘레길에서는 나의 돌탑 곁에 머문다. 대사는 `squirrelState.ts` 의 SQUIRREL_LINES(기획자 문구). 명상 중에는 자세가 고정된다(store 의 pinned). 자리 겹침은 함께 걷기 Presence 의 "차지한 자리"로 막는다(together.ts claimSeat). 도서관의 모든 의자는 `library/seats.ts`, "집중"이 아니라 "몰입".** 쉬어가기 버튼은 없고, 벤치와 평상은 다가가서 앉는다. **16차: 명상하기는 숲의 침대와 떨어져 지금 선 자리에서 세 자세(편하게 앉기·가부좌·무릎 감싸 안기)로 한다(그 자리에만 잠깐 있는 `meditate-here`). 숲의 침대는 하늘·나무·눈 감기·사진의 독립 휴식이고 기록이 없다.** 명상과 순간 담기의 촬영 모드는 몰입 상태(`immersive`)로 위아래 메뉴를 거둔다.
+- **공통 메뉴(순간 담기, 장소 이동, 더보기)는 오른쪽 위, 공간별 메뉴(`src/game/spaces/quick.ts`)는 아래에 따로 둔다(13차).** 한 띠에 섞지 않는다. 둘레길의 아래 메뉴는 나의 돌탑, 명상하기, 숲의 발견(들머리 맞은편의 관찰소) 셋이다(15차). **18차 정정: 날다람쥐의 이름은 남산골 밤주먹(남산의 수호자, `BRAND.squirrel`), "후암동 불주먹"은 운영자의 표시용 닉네임(`BRAND.operator`, 의견 창과 관리자 화면에만). 둘을 섞지 않는다. 17차부터 날다람쥐는 처음 한 번만 튜토리얼로 다가오고(기기에 저장), 둘레길에서는 나의 돌탑 곁에 머문다. 대사는 `squirrelState.ts` 의 SQUIRREL_LINES(기획자 문구). 명상 중에는 자세가 고정된다(store 의 pinned). 자리 겹침은 함께 걷기 Presence 의 "차지한 자리"로 막는다(together.ts claimSeat). 도서관의 모든 의자는 `library/seats.ts`, "집중"이 아니라 "몰입".** 쉬어가기 버튼은 없고, 벤치와 평상은 다가가서 앉는다. **16차: 명상하기는 숲의 침대와 떨어져 지금 선 자리에서 세 자세(편하게 앉기·가부좌·무릎 감싸 안기)로 한다(그 자리에만 잠깐 있는 `meditate-here`). 숲의 침대는 하늘·나무·눈 감기·사진의 독립 휴식이고 기록이 없다.** 명상과 순간 담기의 촬영 모드는 몰입 상태(`immersive`)로 위아래 메뉴를 거둔다.
 
 ### 구현 원칙
 
@@ -98,7 +99,7 @@ docs/, prompts/             기록
 |---|---|
 | `npm run dev` | 로컬 서버 (http://localhost:3000) |
 | `npm run typecheck`, `npm run lint`, `npm run build` | 검사와 빌드 |
-| `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용) |
+| `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용). **18차: 실제 서버를 쓰는 점검(함께 걷기·공동 콘텐츠 등)은 `E2E_SERVER=1` 일 때만 돈다. 운영 서버를 가리키는 로컬 서버에서는 켜지 않는다(운영에 시험 데이터를 만들지 않는다)** |
 | `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장. 인자 없이 돌리면 폴더의 그림을 모두 지우고 다시 찍으므로(다른 도구로 찍은 9차의 캡처까지 지워진다), 전체를 다시 찍을 때는 `node scripts/capture.mjs "-"`, 일부만은 `node scripts/capture.mjs <이름의 일부>` |
 | `node scripts/copy-audit.mjs` | 확정 문구(`scripts/confirmed-copy.json`)가 화면에 글자 그대로 보이는지 대조. 결과는 `docs/screenshots/work/copy-audit.json` |
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."] [--sample-locks 개수]` | 한 장면만 찍기(`docs/screenshots/work/`). `--sample-locks` 는 서버 응답을 "기획 검토용 샘플" 자물쇠로 바꿔 끼워 난간의 모습을 본다(실제 서버에는 보내지 않음) |
@@ -107,7 +108,7 @@ docs/, prompts/             기록
 | `node scripts/verify-sql-local.mjs` | 실행 전 SQL을 메모리 안의 시험용 PostgreSQL(PGlite)에서 검증(기존 마이그레이션 3개 → 예전 판 게시물 → 새 SQL 두 번). PGlite 는 임시로 `npm install --no-save --save-exact @electric-sql/pglite@0.5.16` 로 설치하고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 
-점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`, `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안, 그리고 바닥 명상 자세에서 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카와 숲의 침대(나무 바라보기의 계절): `?season=spring|summer|autumn|winter`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?spawn=board|upper|upperboard|bench|sign|uppersign|postbox|rail`(17차: uppersign 은 아래 승강장으로 옮긴 계절 게시판, postbox 는 산 위의 우체통, rail 은 추억이 걸리는 난간). 점검용 `node scripts/shot.mjs` 의 동작에 `visit:자리 이름`(그 자리에 앉기)이 있다. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(후암동불주먹이 있는 나의 돌탑 곁, 17차), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대), `?spawn=bird|stump|flowers`(숲길의 작은 발견).
+점검용 주소 옵션: `?space=dullegil|library|cablecar|summit|beyond`, `?spawn=<이름>`, `?open=escape|seoullo|journey`(18차: escape 는 암전과 제한된 시야부터, `?open=escape:story|invite|companion|ready` 는 그 단계부터), `?view=text`, `?webgl=off`, `?quality=high|low`, `?demo=1`(시연용 저장 공간), `?squirrel=home`(날다람쥐가 먼저 다가오지 않고 제자리에만 있음. 다른 것을 찍거나 점검할 때), `?peek=오른쪽,위,앞`(앉거나 누운 동안, 그리고 바닥 명상 자세에서 카메라를 그 자리로 옮겨 자세를 바깥에서 봄), `?server=on`(자동 점검 브라우저도 실제 서버에 접속. 붙이지 않으면 자동 점검은 서버에 접속하지 않는다), `?open=shared:forest|bookmark|lock|postcard`(공동 콘텐츠 화면을 바로 엶), `?open=seoullo:region:huam|place:<장소>|exhibition:<기획전>|essay:namsan-today`(매거진의 한 화면을 바로 엶), `?open=traveler`. 케이블카와 숲의 침대(나무 바라보기의 계절): `?season=spring|summer|autumn|winter`. 케이블카 전용: `?ride=fast`(이동을 10초쯤으로), `?spawn=board|upper|upperboard|bench|sign|uppersign|postbox|rail`(17차: uppersign 은 아래 승강장으로 옮긴 계절 게시판, postbox 는 산 위의 우체통, rail 은 추억이 걸리는 난간). 점검용 `node scripts/shot.mjs` 의 동작에 `visit:자리 이름`(그 자리에 앉기)이 있다. 둘레길: `?spawn=watch`(숲의 관찰소 앞), `?spawn=squirrel`(남산골 밤주먹이 있는 나의 돌탑 곁, 17차), `?spawn=rest`(평상), `?spawn=cairn`(돌탑), `?spawn=bed`(숲의 침대), `?spawn=bird|stump|flowers`(숲길의 작은 발견).
 
 ## 작업을 마쳤다고 말하기 전에
 

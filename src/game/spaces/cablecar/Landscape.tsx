@@ -103,8 +103,8 @@ function buildForest(world: CablecarWorld) {
   const coneMat = new THREE.MeshLambertMaterial({ flatShading: true });
   // 승강장 뒤 비탈의 나무가 카메라를 가리면 비쳐 보이게 한다.
   enhanceFoliage(trunkMat, { fadeNear: 2.5, fadeFar: 5 });
-  enhanceFoliage(blobMat, { sway: 0.02, fadeNear: 2.5, fadeFar: 5 });
-  enhanceFoliage(coneMat, { sway: 0.012, fadeNear: 2.5, fadeFar: 5 });
+  enhanceFoliage(blobMat, { sway: 0.02, fadeNear: 2.5, fadeFar: 5, shade: { bottom: 0.74, top: 1.1, from: -0.85, to: 0.9 } });
+  enhanceFoliage(coneMat, { sway: 0.012, fadeNear: 2.5, fadeFar: 5, shade: { bottom: 0.8, top: 1.08, from: 0.05, to: 1 } });
 
   const placeLeaf = (leaf: Leaf, _i: number, d: THREE.Object3D) => {
     d.position.set(leaf.x, leaf.y, leaf.z);

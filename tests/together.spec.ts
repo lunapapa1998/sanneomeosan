@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+// 18차: 운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다.
+test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
+
 /**
  * 함께 걷기: 서로 다른 두 브라우저 세션이 같은 공간에서 서로를 본다.
  * 실제 서버에 익명 여행자 두 명이 잠깐 접속한다(?server=on). 그래서 이 파일은 한 번에 두 세션만 만든다.

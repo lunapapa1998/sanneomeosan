@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+// 18차: 운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다.
+test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
+
 /**
  * 여행자들이 함께 남기는 것(공동 콘텐츠)을 실제 서버로 점검한다.
  * 시험용 여행자와 시험용 관리자를 만들고, 끝나면 만든 게시물과 계정을 모두 지운다.

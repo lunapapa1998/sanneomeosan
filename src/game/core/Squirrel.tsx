@@ -7,7 +7,7 @@ import { useJournal } from "@/lib/journal";
 import { NAMSAN_SPACE_IDS } from "@/lib/traveler";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { damp, lerp, wrapAngle } from "./math";
-import { BUBBLE_SECONDS, callSquirrel, closeSquirrelTalk, hasGreeted, openSquirrelTalk, useSquirrel } from "./squirrelState";
+import { BUBBLE_SECONDS, callSquirrel, closeSquirrelTalk, hasGreeted, openSquirrelTalk, SQUIRREL_LINES, useSquirrel } from "./squirrelState";
 import { live, useGame } from "./store";
 import type { SpaceId, SpaceRuntime } from "./types";
 
@@ -108,6 +108,11 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
   const wings = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
+  /** 18차: 앞발(밤주먹). 숲을 지키는 이야기를 할 때 두 주먹을 들어 올려 콩콩 내지른다. */
+  const pawL = useRef<THREE.Group>(null);
+  const pawR = useRef<THREE.Group>(null);
+  /** 주먹을 든 정도(0~1)와 꼬리를 탁 튕길 때를 재는 값. 매 프레임 바뀌므로 React 상태에 넣지 않는다. */
+  const fist = useRef({ amount: 0, flickAt: 4 });
   const s = useRef({
     mode: "home" as Mode,
     x: home?.x ?? 0,
@@ -426,7 +431,31 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
     }
     if (wings.current) wings.current.scale.x = Math.max(0.001, me.glide);
     if (eyes.current) eyes.current.scale.y = lerp(0.12, 1, me.awake);
-    if (tail.current) tail.current.rotation.x = lerp(-0.9, 0.5, me.glide) + Math.sin(t * 2) * 0.05;
+    // 18차(디자인 고도화): 숲을 지키는 이야기(무단투기·흡연·밤주먹)가 대화 창에 떠 있는 동안 두 주먹을 들어 콩콩 내지른다.
+    // 귀여운 겉모습과 정의감 사이의 반전(18차 정정 3). 여행자를 향한 몸짓이 아니라, 남산을 해치는 일에 대한 다짐이다.
+    const f = fist.current;
+    const line = talk.open && talk.view === "talk" ? talk.lines[talk.index] : null;
+    const guarding = line === SQUIRREL_LINES.litter || line === SQUIRREL_LINES.smoking || line === SQUIRREL_LINES.fist;
+    f.amount = lerp(f.amount, guarding && !flying ? 1 : 0, damp(8, dt));
+    const pump = reducedMotion ? 0 : Math.max(0, Math.sin(t * 9)) * 0.55 * f.amount;
+    for (const [paw, side] of [
+      [pawL.current, -1],
+      [pawR.current, 1],
+    ] as const) {
+      if (!paw) continue;
+      // 평소에는 가슴 앞에 모은 앞발. 주먹을 들면 앞으로 치켜들고, 양쪽이 번갈아 내지른다.
+      const alt = side < 0 ? pump : reducedMotion ? 0 : Math.max(0, Math.sin(t * 9 + Math.PI)) * 0.55 * f.amount;
+      paw.rotation.x = lerp(0, -1.25, f.amount) - alt;
+      paw.position.z = alt * 0.05;
+    }
+    if (body.current && f.amount > 0.01 && !reducedMotion) body.current.position.y += Math.abs(Math.sin(t * 9)) * 0.03 * f.amount;
+    if (tail.current) {
+      // 꼬리는 평소에도 살랑살랑 흔들리고, 몇 초에 한 번 탁 튕긴다(깨어 있을 때만).
+      if (t > f.flickAt + 0.5) f.flickAt = t + 3.5 + Math.random() * 4;
+      const flick = reducedMotion || t < f.flickAt ? 0 : Math.sin(((t - f.flickAt) / 0.5) * Math.PI) * 0.35 * me.awake;
+      tail.current.rotation.x = lerp(-0.9, 0.5, me.glide) + Math.sin(t * 2) * 0.05 - flick + f.amount * 0.25;
+      tail.current.rotation.z = reducedMotion ? 0 : Math.sin(t * 1.3) * 0.12 * me.awake * (1 - me.glide);
+    }
     if (bubble.current) {
       // 말풍선은 자리 잡은 뒤에 뜨고(나는 동안에는 뜨지 않는다), 잠시 뒤 스르르 사라진다.
       const shown = !flying && me.bubbleFor < BUBBLE_FOR;
@@ -508,13 +537,15 @@ export function Squirrel({ runtime, spaceId }: { runtime: SpaceRuntime; spaceId:
             <meshBasicMaterial color="#B8776B" />
           </mesh>
         </group>
-        {/* 앞발과 뒷발 */}
+        {/* 앞발과 뒷발. 18차: 앞발은 어깨를 축으로 돌 수 있게 묶었다(밤주먹을 들어 올릴 때). */}
         {[-1, 1].map((side) => (
           <group key={side}>
-            <mesh position={[0.1 * side, 0.27, 0.07]} rotation={[0.6, 0, -0.5 * side]}>
-              <capsuleGeometry args={[0.028, 0.07, 4, 8]} />
-              <Fur color={FUR_DARK} />
-            </mesh>
+            <group ref={side < 0 ? pawL : pawR} position={[0.1 * side, 0.3, 0.05]}>
+              <mesh position={[0, -0.03, 0.02]} rotation={[0.6, 0, -0.5 * side]}>
+                <capsuleGeometry args={[0.028, 0.07, 4, 8]} />
+                <Fur color={FUR_DARK} />
+              </mesh>
+            </group>
             <mesh position={[0.085 * side, 0.045, 0.06]} scale={[1, 0.6, 1.5]}>
               <sphereGeometry args={[0.042, 10, 8]} />
               <Fur color={FUR_DARK} />

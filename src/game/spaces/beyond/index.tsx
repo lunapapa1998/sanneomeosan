@@ -45,6 +45,9 @@ const DAY: EnvironmentPreset = {
   fogNear: 45,
   fogFar: 170,
   shadowExtent: 34,
+  clouds: 0.6,
+  shadowSoftness: 2.6,
+  shadowStrength: 0.8,
 };
 
 interface BeyondWorld {
