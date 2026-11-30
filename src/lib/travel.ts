@@ -1,3 +1,5 @@
+import { BRAND } from "./brand";
+
 /**
  * 여행자들이 함께 남기는 공동 콘텐츠의 공통 규칙. 화면과 서버가 같은 값을 쓴다.
  *
@@ -14,7 +16,7 @@ export function sharedContentOn(): boolean {
 }
 
 /**
- * 17차: "feedback"(후암동불주먹에게 건네는 의견)을 더했다. 의견은 공개되지 않고 관리자만 읽는다.
+ * 17차: "feedback"(날다람쥐에게 건네는 의견, 18차부터 이름은 남산골 밤주먹)을 더했다. 의견은 공개되지 않고 관리자만 읽는다.
  * 데이터베이스의 종류 검사도 함께 넓혔다(supabase/migrations/20261130120000_…).
  */
 export const TRAVEL_KINDS = ["forest", "bookmark", "lock", "postcard", "feedback"] as const;
@@ -85,7 +87,7 @@ export const LOCK_COLORS = ["#E8604F", "#F29BB4", "#F2C94C", "#6FBF8B", "#5B9BE0
 
 export const TRAVEL_LIMITS = {
   nickname: 10,
-  /** 17차: 후암동불주먹에게 건네는 의견(갈래 머리말을 뺀 본문). */
+  /** 17차: 날다람쥐(남산골 밤주먹)에게 건네는 의견(갈래 머리말을 뺀 본문). */
   feedback: 400,
   /** 숲의 발견과 사진 우체통의 짧은 이야기. */
   story: 200,
@@ -170,7 +172,7 @@ export const KIND_NAMES: Record<TravelKind, string> = {
   bookmark: "여행자의 책갈피",
   lock: "우리가 남긴 마음",
   postcard: "사진 우체통",
-  feedback: "후암동불주먹에게 건넨 의견",
+  feedback: `${BRAND.squirrel}에게 건넨 의견`,
 };
 
 export function categoryName(id: string | null): string {

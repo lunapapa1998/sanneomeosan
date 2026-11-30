@@ -918,8 +918,8 @@
   ]
  },
  {
-  "group": "8 남산탈출기",
-  "text": "당신은 남산을 얼마나 알고 있나요?",
+  "group": "8 남산탈출기 (18차 3-4에서 \"계신가요\"로)",
+  "text": "당신은 남산을 얼마나 알고 계신가요?",
   "files": [
    "lib/brand.ts"
   ]
@@ -2579,45 +2579,80 @@
   ]
  },
  {
-  "group": "17차 후암동불주먹",
-  "text": "후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
+  "text": "남산골 밤주먹",
   "files": [
-   "game/core/squirrelState.ts"
+   "lib/brand.ts"
   ]
  },
  {
-  "group": "17차 후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
   "text": "남산의 수호자",
   "files": [
    "game/core/squirrelState.ts"
   ]
  },
  {
-  "group": "17차 후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
   "text": "어이, 신참 여행자! 남산은 내가 좀 알지!",
   "files": [
    "game/core/squirrelState.ts"
   ]
  },
  {
-  "group": "17차 후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
   "text": "오, 또 왔구먼! 이제 제법 남산 사람이 다 됐네?",
   "files": [
    "game/core/squirrelState.ts"
   ]
  },
  {
-  "group": "17차 후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
   "text": "뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!",
   "files": [
    "game/core/squirrelState.ts"
   ]
  },
  {
-  "group": "17차 후암동불주먹",
+  "group": "17차 날다람쥐(18차 정정: 이름은 남산골 밤주먹)",
   "text": "좋아, 그 소원 내가 옆에서 지켜봐 줄게!",
   "files": [
    "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "18차 정정 날다람쥐",
+  "text": "내 밤주먹 맛 좀 볼래? 가만두지 않을 거야!",
+  "files": [
+   "game/core/squirrelState.ts"
+  ]
+ },
+ {
+  "group": "18차 정정 운영자",
+  "text": "후암동 불주먹",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "18차 서울로 프롤로그",
+  "text": "아무것도 보이지 않아.",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "18차 서울로 프롤로그",
+  "text": "왜 보이지 않지?",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "18차 서울로 프롤로그",
+  "text": "남산 너머, 더 넓은 서울을 만날 준비가 됐나요?",
+  "files": [
+   "lib/brand.ts"
   ]
  }
 ]

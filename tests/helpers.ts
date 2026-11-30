@@ -91,15 +91,30 @@ export function stampedJournal(...regions: string[]) {
   };
 }
 
-/** 서울로 처음 화면의 지역 카드. 소개 글에 다른 지역 이름이 나오기도 하므로 카드의 지역 이름으로만 찾는다. */
+/** 서울로 처음 화면의 지역 카드(18차: 입장권 모양). 소개 글에 다른 지역 이름이 나오기도 하므로 카드의 지역 이름으로만 찾는다. */
 export function regionCard(page: Page, regionName: string) {
-  return page.locator(".region-card", { has: page.locator(".region-name", { hasText: new RegExp("^" + regionName + "$") }) });
+  return page.locator(".region-ticket", { has: page.locator(".region-name", { hasText: new RegExp("^" + regionName + "$") }) });
 }
 
-/** 서울로 처음 화면에서 지역을 고르고 그 지역의 미션을 시작한다. */
+/**
+ * 서울로 처음 화면에서 지역을 고르고 그 지역의 미션을 시작한다.
+ * 18차: 이야기를 아직 보지 않은 기기에서 잠긴 동네를 처음 열면 프롤로그가 먼저 시작된다. 그때는 실제 흐름대로
+ * 시야 장면과 이야기를 건너뛰고, 동반자를 고른 뒤 "바로 (동네) 미션 시작하기"로 간다(고른 동네를 다시 고르지 않는다).
+ */
 export async function startMission(page: Page, regionName = "후암동") {
   await regionCard(page, regionName).click();
-  await page.getByRole("button", { name: "미션 시작하기" }).first().click();
+  const mission = page.getByRole("button", { name: "미션 시작하기", exact: true });
+  const skip = page.getByRole("button", { name: "건너뛰기" });
+  await expect(mission.or(skip).first()).toBeVisible({ timeout: 8000 });
+  if (await skip.isVisible()) {
+    await skip.click();
+    await page.getByRole("button", { name: "건너뛰기" }).click();
+    await page.getByRole("button", { name: "함께 걸을 동반자 고르기" }).click();
+    await page.getByRole("button", { name: "흰지팡이와 함께 걷기" }).click();
+    await page.getByRole("button", { name: `바로 ${regionName} 미션 시작하기` }).click();
+  } else {
+    await mission.click();
+  }
 }
 
 /** 지역을 고르고, 발견 유형을 고르고, 글로 현장 기록을 남겨 '발견한 곳' 단계까지 간다. */

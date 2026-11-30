@@ -53,6 +53,17 @@
       "color": null
     },
     {
+      "id": "euljiro",
+      "volume": "",
+      "name": "을지로",
+      "title": "망치 소리와 노가리 사이.",
+      "titleNote": "18차: 기획자의 확정 문구가 없어 AI가 쓴 임시 소개(docs/DECISIONS.md C 항목에서 확인 대기)",
+      "status": "coming-soon",
+      "placeIds": [],
+      "color": null,
+      "teaser": true
+    },
+    {
       "id": "bukchon",
       "volume": "VOL. 04",
       "name": "북촌",
@@ -66,7 +77,9 @@
         "dialogue-in-the-dark",
         "sool-gallery"
       ],
-      "color": null
+      "color": null,
+      "teaser": true,
+      "near": "안국역 인근"
     }
   ],
   "places": [

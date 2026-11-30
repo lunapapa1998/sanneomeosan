@@ -11,6 +11,8 @@ import { defineSpace } from "@/game/core/space";
 import { useGame } from "@/game/core/store";
 import type { CircleCollider, EnvironmentPreset, Interactable, SpaceRuntime } from "@/game/core/types";
 import { BRAND, walkInfo } from "@/lib/brand";
+import { getRegion } from "@/features/regions/content";
+import { openMission } from "@/features/seoullo/mission";
 import { useJournal, type WalkType } from "@/lib/journal";
 
 /**
@@ -364,6 +366,8 @@ function Overlay() {
   const setOpen = useBeyond((s) => s.setOpen);
   const found = useJournal((s) => s.tutorialFound);
   const companion = useJournal((s) => s.companion);
+  const destination = useJournal((s) => s.destination);
+  const region = getRegion(destination);
   const openOverlay = useGame((s) => s.openOverlay);
   const spot = TUTORIAL_SPOTS.find((s) => s.id === open);
   const count = TUTORIAL_SPOTS.filter((s) => found.includes(s.id)).length;
@@ -377,11 +381,17 @@ function Overlay() {
           살펴봤습니다.
         </p>
         <p className="note">{TUTORIAL_NOTICE}</p>
-        {all && (
-          <button type="button" className="button-primary is-small" onClick={() => openOverlay("seoullo")}>
-            {BRAND.seoullo} 열기
-          </button>
-        )}
+        {/* 18차 지시 4: 고른 동네가 있으면 다시 고르지 않고 그 동네의 미션으로 바로 잇는다. */}
+        {all &&
+          (region ? (
+            <button type="button" className="button-primary is-small" onClick={() => openMission(region.id)}>
+              {region.name} 미션 시작하기
+            </button>
+          ) : (
+            <button type="button" className="button-primary is-small" onClick={() => openOverlay("seoullo")}>
+              {BRAND.seoullo} 열기
+            </button>
+          ))}
       </ActivityPanel>
     );
   }

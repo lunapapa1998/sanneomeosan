@@ -50,19 +50,19 @@ test("정상에서 남긴 자물쇠가 3D 화면의 목록에도 보인다", asy
   await expect(panel.locator(".summit-lock")).toHaveCount(1);
 });
 
-test("정상의 망원경은 서울 파노라마를 따로 뜨는 창으로 열고, 남산탈출기(서울로)로 가지 않는다(17차)", async ({ page }) => {
+test("정상의 망원경은 N서울타워의 공식 누리집으로만 잇고, 기획자의 야경 사진을 열지 않으며 남산탈출기로 가지 않는다(18차)", async ({ page }) => {
   await openSpace(page, "summit", "&spawn=beyond");
   await page.getByRole("button", { name: "서울 파노라마 바로보기" }).click();
   const pano = page.getByRole("dialog", { name: "서울 파노라마 바로보기" });
   await expect(pano).toBeVisible();
-  await expect(pano.getByRole("img")).toHaveAttribute("src", "/photos/summit-night.webp");
-  await expect(pano).toContainText("지금 이 순간의 서울을 비추는 화면은 아니에요.");
-  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 있나요?" })).toHaveCount(0);
-  // 확대하면 사진이 넓어진다.
-  const before = await pano.getByRole("img").evaluate((el) => el.getBoundingClientRect().width);
-  await pano.getByRole("button", { name: "2.4배" }).click();
-  const after = await pano.getByRole("img").evaluate((el) => el.getBoundingClientRect().width);
-  expect(after).toBeGreaterThan(before * 2);
+  // 18차 지시 6: 개인 촬영 사진(기획자의 야경)이나 다른 사진을 싣지 않는다.
+  await expect(pano.locator("img")).toHaveCount(0);
+  const link = pano.getByRole("link", { name: /N서울타워 전망대 안내 열기/ });
+  await expect(link).toHaveAttribute("href", "https://www.nseoultower.co.kr/visit/observatory.asp");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await expect(pano).toContainText("실시간 영상도 아니에요.");
+  await expect(page.getByRole("heading", { name: "당신은 남산을 얼마나 알고 계신가요?" })).toHaveCount(0);
   await pano.getByRole("button", { name: "돌아가기" }).click();
   await expect(pano).toHaveCount(0);
   await expect(page.locator(".hud-place-name")).toHaveText("남산 전망대");

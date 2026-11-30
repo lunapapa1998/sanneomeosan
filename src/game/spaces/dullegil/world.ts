@@ -969,7 +969,7 @@ export function createDullegilWorld(): DullegilWorld {
     const p = pose(f, offset, mode);
     return { x: p.x, z: p.z, heading: p.heading };
   };
-  // 17차(지시 8-3·8-6): 후암동불주먹의 자리는 나의 돌탑 곁이다(13차의 해맞이 벤치 옆에서 옮김).
+  // 17차(지시 8-3·8-6): 날다람쥐(남산골 밤주먹)의 자리는 나의 돌탑 곁이다(13차의 해맞이 벤치 옆에서 옮김).
   // 돌탑 앞에 서는 자리(cairnStand)의 반대쪽 옆, 돌탑에서 약 1.4m. 돌탑을 가리지 않고, 돌탑을 쓰는 여행자와 마주 본다.
   // 돌탑을 쓰는 동안에도 날아오지 않고 이 자리에서 돌탑을 바라보며 끄덕인다.
   const { squirrelSpot, squirrelView } = (() => {
@@ -983,7 +983,7 @@ export function createDullegilWorld(): DullegilWorld {
     const standSide = Math.sign((cairnStand.x - cairn.x) * latX + (cairnStand.z - cairn.z) * latZ) || 1;
     const at = (side: number, back: number) => ({ x: cairn.x - nx2 * back - latX * standSide * side, z: cairn.z - nz2 * back - latZ * standSide * side });
     const home = at(1.4, 0.35);
-    // 점검과 캡처에 쓰는 자리(?spawn=squirrel): 길 쪽에서 돌탑과 후암동불주먹을 함께 바라본다.
+    // 점검과 캡처에 쓰는 자리(?spawn=squirrel): 길 쪽에서 돌탑과 날다람쥐를 함께 바라본다.
     const from = at(1.0, 2.4);
     return {
       squirrelSpot: {

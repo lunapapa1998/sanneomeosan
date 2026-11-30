@@ -644,7 +644,7 @@ export function SharedScreen({ kind }: { kind: SharedKind }) {
   const onSent = (post: TravelPost) => {
     setPosts((list) => [post, ...list]);
     setNotice(kind === "forest" ? "발견을 남겼어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다." : "건넸어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다.");
-    // 17차(지시 8-5 "숲의 발견"): 발견을 실제로 건넨 뒤에만 후암동불주먹이 한마디 한다(창 안, 그리고 창을 닫은 뒤 머리 위 말풍선).
+    // 17차(지시 8-5 "숲의 발견"): 발견을 실제로 건넨 뒤에만 날다람쥐(남산골 밤주먹)가 한마디 한다(창 안, 그리고 창을 닫은 뒤 머리 위 말풍선).
     if (kind === "forest") {
       setPraise(true);
       cheerSquirrel(SQUIRREL_LINES.forest);

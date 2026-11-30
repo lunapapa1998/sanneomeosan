@@ -961,3 +961,481 @@ a.button-quiet,
     animation: none;
   }
 }
+
+/* ---------- 18차: 서울로의 지역 고르기 ----------
+ * 동네마다 한 장의 입장권. 스탬프 티켓과 같은 말씨(얇은 녹색 테, 절취선과 반달 홈, 지역 색의 그루터기)를 쓴다.
+ * 잠긴 동네는 자물쇠, 스탬프를 받은 동네는 도장, 준비 중인 동네는 빈 점선 도장 자리. 실제 장소 사진은 쓰지 않는다.
+ */
+.page .home-section.is-regions h2 {
+  font-size: clamp(1.45rem, 4.8vw, 1.85rem);
+  line-height: 1.35;
+}
+
+.region-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.region-tickets > li {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+}
+
+.region-ticket {
+  --rim: 2px;
+  --notch: 0.68rem;
+  --edge-color: var(--san);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  width: 100%;
+  min-height: 8.8rem;
+  margin: 0;
+  padding: 0;
+  border: var(--rim) solid var(--edge-color);
+  border-radius: 1.05rem;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+button.region-ticket:hover {
+  background: #fbf9f3;
+  transform: translateY(-1px);
+}
+
+button.region-ticket:focus-visible {
+  outline: 3px solid var(--san);
+  outline-offset: 3px;
+}
+
+.region-ticket-body {
+  display: grid;
+  align-content: center;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 1rem 0.95rem 1.05rem 1.2rem;
+}
+
+.page .region-ticket .region-volume {
+  min-height: 1.1em;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: var(--pine);
+}
+
+.page .region-ticket .region-name {
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.page .region-ticket .region-title {
+  font-size: 0.97rem;
+  line-height: 1.55;
+}
+
+.page .region-ticket .region-state {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+
+/* 오른쪽 그루터기: 절취선(점선)으로 나뉘고, 위아래에 반달 홈이 파여 있다. */
+.region-ticket-stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border-left: var(--rim) dashed color-mix(in srgb, var(--edge-color) 60%, transparent);
+  border-radius: 0 calc(1.05rem - var(--rim)) calc(1.05rem - var(--rim)) 0;
+  background: var(--tone, var(--san));
+  color: var(--stamp-ink, var(--ivory));
+}
+
+.region-ticket-stub::before,
+.region-ticket-stub::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--notch) * -1 - var(--rim) / 2);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border: var(--rim) solid var(--edge-color);
+  border-radius: 50%;
+  background: var(--ivory);
+}
+
+.region-ticket-stub::before {
+  top: calc(var(--notch) * -1 - var(--rim));
+  clip-path: inset(50% -4px -4px -4px);
+}
+
+.region-ticket-stub::after {
+  bottom: calc(var(--notch) * -1 - var(--rim));
+  clip-path: inset(-4px -4px 50% -4px);
+}
+
+.region-lock {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.region-lock svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* 스탬프를 받은 동네: 그루터기를 비우고 지역 색의 도장을 찍는다(16차의 도장 그대로). */
+.region-ticket.is-stamped .region-ticket-stub {
+  background: transparent;
+}
+
+.region-ticket .stamp-mark.is-card {
+  position: static;
+  width: 4.5rem;
+  margin: 0;
+}
+
+/* 준비 중인 동네: 점선 테두리와 빈 도장 자리. 누를 수 없다. */
+.region-ticket.is-soon {
+  --edge-color: color-mix(in srgb, var(--san) 42%, transparent);
+  border-style: dashed;
+  cursor: default;
+  color: var(--ink-soft);
+}
+
+.region-ticket.is-soon .region-ticket-stub {
+  background: transparent;
+}
+
+.page .region-ticket.is-soon .region-state {
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--pine);
+}
+
+.region-soon-slot {
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border: 2px dashed color-mix(in srgb, var(--san) 42%, transparent);
+  border-radius: 50%;
+}
+
+@media (max-width: 420px) {
+  .region-ticket {
+    grid-template-columns: minmax(0, 1fr) 5.2rem;
+    min-height: 8.2rem;
+  }
+
+  .page .region-ticket .region-name {
+    font-size: 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region-ticket,
+  button.region-ticket:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ---------- 18차: 서울로 프롤로그 ----------
+ * 암전 → 남산 사진 한 장 위의 작은 원형 시야 → 독백 두 줄 → 다시 완전한 어둠 → 검은 바탕에 흰 글씨의 이야기.
+ * 시야의 재현이 아니라 도시의 보행 장벽을 상징하는 연출이다. 깜빡임, 확대, 흔들림, 사진 전환을 쓰지 않는다.
+ */
+.prologue-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #000;
+  opacity: 0;
+  animation: prologue-fade-in 1.1s ease forwards;
+}
+
+.prologue {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+
+.prologue-vision {
+  --vx: 50%;
+  --vy: 34%;
+  --vr: 0.14;
+  /* 시야 원의 반지름: 휴대전화에서도 PC에서도 화면의 아주 작은 부분만. */
+  --r: clamp(36px, 7.2vmin, 76px);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.prologue-vision.is-on {
+  opacity: 1;
+}
+
+.prologue-vision img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 가로 화면에서 타워의 전망대가 원이 지나는 높이(화면의 약 38%)에 오도록 맞춘 자리. */
+  object-position: 50% 62%;
+}
+
+/* 사진 위의 검은 막. 원 안은 비우고, 가장자리는 부드럽게 어둠으로 넘어간다. */
+.prologue-mask {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle calc(var(--r) * var(--vr)) at var(--vx) var(--vy),
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.88) 86%,
+    #000 100%
+  );
+}
+
+.prologue-words {
+  position: absolute;
+  left: 50%;
+  bottom: calc(15% + var(--safe-bottom));
+  display: grid;
+  gap: 1rem;
+  width: min(30rem, calc(100% - 3rem));
+  text-align: center;
+  transform: translateX(-50%);
+  transition: opacity 1.3s ease;
+}
+
+.prologue-words.is-leaving {
+  opacity: 0;
+}
+
+.prologue-line {
+  margin: 0;
+  font-family: var(--body);
+  font-weight: 300;
+  font-size: clamp(1.2rem, 4.6vw, 1.55rem);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: #fff;
+  opacity: 0;
+  animation: prologue-fade-in 1.6s ease forwards;
+}
+
+.prologue-skip {
+  position: absolute;
+  right: calc(1.1rem + var(--safe-right));
+  bottom: calc(1rem + var(--safe-bottom));
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.74);
+  font: inherit;
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.prologue-skip:hover {
+  color: #fff;
+}
+
+.prologue-skip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@keyframes prologue-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 검은 바탕의 이야기(18차 3-4). 예전의 아이보리 장면과 사진은 쓰지 않는다. */
+.story.is-night {
+  background: #000;
+  color: #f3f1ea;
+  transition: none;
+}
+
+.story.is-night .story-inner {
+  justify-items: center;
+  width: min(32rem, 100%);
+  text-align: center;
+}
+
+/* 홀로 세우는 한 문장은 PC에서 한 줄에 들어가도록 조금 넓게. 줄이 바뀔 때는 고르게 나눈다. */
+.story.is-night.is-solo .story-inner {
+  width: min(46rem, 100%);
+}
+
+.story.is-night .story-title,
+.story.is-night .story-lines p {
+  text-wrap: balance;
+}
+
+.story.is-night .story-scene {
+  justify-items: center;
+  min-height: 52dvh;
+  transition: opacity 0.42s ease;
+}
+
+.story.is-night.is-leaving .story-scene {
+  opacity: 0;
+}
+
+.story.is-night .story-title {
+  font-size: clamp(1.4rem, 5.4vw, 1.85rem);
+  line-height: 1.5;
+  opacity: 0;
+  animation: prologue-fade-in 1.2s ease forwards;
+}
+
+.story.is-night .story-lines {
+  gap: 0.9rem;
+}
+
+.story.is-night .story-lines p {
+  font-weight: 300;
+  animation-name: prologue-fade-in;
+  animation-duration: 1.2s;
+}
+
+.story.is-night.is-solo .story-lines p {
+  font-weight: 400;
+  font-size: clamp(1.55rem, 6.2vw, 2.2rem);
+}
+
+.story.is-night .story-lines .story-turn {
+  margin-top: 1.2rem;
+  font-family: var(--display);
+  font-weight: 400;
+  color: #fff;
+}
+
+.story.is-night .story-note {
+  max-width: 26rem;
+  font-size: 0.85rem;
+  opacity: 0;
+  animation: prologue-fade-in 1.2s ease forwards;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.story.is-night .story-actions,
+.story.is-night .story-more {
+  justify-content: center;
+}
+
+.story.is-night .story-next {
+  background: #f4f0e7;
+  color: #1b2a22;
+}
+
+.story.is-night .story-quiet {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.story.is-night .story-link {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.story.is-night :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 4px;
+}
+
+/* 이야기의 진행: 맨 위의 가는 선 하나(장면 번호를 크게 내걸지 않는다). */
+.story-progress {
+  position: fixed;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.story-progress span {
+  display: block;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.62);
+  transition: width 0.6s ease;
+}
+
+.story-destination {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  animation: prologue-fade-in 1.2s ease forwards;
+}
+
+.story-destination strong {
+  margin-left: 0.3rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* 튜토리얼 화면 맨 위: 고른 동네를 기억하고 있다는 표시. */
+.page .escape-destination {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.page .escape-destination strong {
+  margin-left: 0.3rem;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prologue-dim {
+    animation-duration: 0.01s;
+  }
+
+  .prologue-vision,
+  .prologue-words,
+  .story.is-night .story-scene,
+  .story-progress span {
+    transition: none;
+  }
+
+  .prologue-line,
+  .story.is-night .story-title,
+  .story.is-night .story-note,
+  .story-destination {
+    opacity: 1;
+    animation: none;
+  }
+}

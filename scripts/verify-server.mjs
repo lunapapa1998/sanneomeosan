@@ -225,7 +225,7 @@ try {
   const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;
   const exists = async (id) => !!(await service.from("travel_posts").select("id").eq("id", id).maybeSingle()).data;
 
-  console.log("\n[4-2] 후암동불주먹에게 건네는 의견(17차, 검토 반영 3판): 공개되지 않고, 확인 전 90일·확인 뒤 7일, 본인만 지운다");
+  console.log("\n[4-2] 날다람쥐(남산골 밤주먹)에게 건네는 의견(17차, 검토 반영 3판): 공개되지 않고, 확인 전 90일·확인 뒤 7일, 본인만 지운다");
   {
     const HOUR = 3600_000;
     const admin = (id, action) => api(`/api/travel/admin/posts/${id}`, adminToken, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });

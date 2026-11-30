@@ -1,8 +1,11 @@
 import { create } from "zustand";
+import { BRAND } from "@/lib/brand";
 import type { SpaceId } from "./types";
 
 /**
- * 후암동불주먹(17차에 정한 공식 이름). 종족은 날다람쥐, 별명은 남산의 수호자, 남산의 오래된 터줏대감이다.
+ * 남산골 밤주먹(18차 정정의 공식 이름. 17차의 "후암동불주먹"은 이제 운영자의 닉네임 "후암동 불주먹"이라 쓰지 않는다).
+ * 종족은 날다람쥐, 별명은 남산의 수호자, 남산을 누구보다 잘 아는 고인물이다. 다정하고 장난스럽지만, 무단투기·흡연처럼
+ * 남산을 해치는 일에는 정의감을 보인다(대표 대사 SQUIRREL_LINES.fist). 이름은 src/lib/brand.ts 의 BRAND.squirrel 하나만 쓴다.
  * 공간마다 한 마리만, 정해진 자리에 있다(도서관의 창가 책상, 둘레길의 나의 돌탑 곁, 전망대의 정자 쪽 광장 모퉁이).
  * 코드 안의 이름(squirrel)과 저장 열쇠는 예전 그대로 둔다(지시 8-6: 내부 식별자 보존).
  *
@@ -13,7 +16,7 @@ import type { SpaceId } from "./types";
  * - 대사는 기획자가 정한 상황별 대사(지시 8-5)를 그대로 쓴다. 튜토리얼과 공간 안내는 예전 안내를 이 친구의 말투로 옮긴 것이다(B197).
  */
 
-export const SQUIRREL_NAME = "후암동불주먹";
+export const SQUIRREL_NAME = BRAND.squirrel;
 export const SQUIRREL_TITLE = "남산의 수호자";
 /** 종족 이름. 화면 읽기 안내에서 무엇인지 알려 줄 때 쓴다. */
 export const SQUIRREL_KIND = "날다람쥐";
@@ -176,7 +179,7 @@ function stayHome(): boolean {
 }
 
 /**
- * 공간 안내(말 걸기). 16차까지의 안내 내용을 후암동불주먹의 말투로 옮겼다(B197).
+ * 공간 안내(말 걸기). 16차까지의 안내 내용을 날다람쥐(남산골 밤주먹)의 말투로 옮겼다(B197).
  * 튜토리얼은 처음 만난 공간의 안내 앞에 첫 인사를, 뒤에 기본 이용 방법을 붙인다.
  */
 const GUIDE: Partial<Record<SpaceId, string[]>> = {

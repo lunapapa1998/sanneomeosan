@@ -22,6 +22,8 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("지역을 먼저 고르면 소개와 미션이 나오고, 그 지역에 가지 않아도 된다고 알려 준다 @all", async ({ page }) => {
+  // 이야기를 이미 본 여행자(18차: 처음이면 프롤로그가 먼저 시작된다. 그 흐름은 spaces.spec 이 본다).
+  await seed(page, KEYS.journal, { schema: 2, escapeSeen: true });
   await page.goto("/?open=seoullo");
   await expect(page.getByRole("heading", { name: "서울로", exact: true })).toBeVisible();
   await expect(page.getByText("한 걸음의 시선으로, 더 넓은 서울을 만나보세요.")).toBeVisible();
@@ -254,12 +256,14 @@ test("받은 스탬프는 다시 열어도 유지되고, 두 지역을 모두 �
   await expect(page.getByRole("heading", { name: "바위위" })).toBeVisible();
 });
 
-test("발행 전 지역은 서울로 화면에 예고하지 않는다. 주소로 직접 열어도 COMING SOON이며 미션이 없다", async ({ page }) => {
-  // 15차: 준비 중인 지역(서울역, 북촌)은 서울로 화면에 내보이지 않는다.
+test("발행 전 지역은 준비 중으로만 보이고 누를 수 없다. 서울역은 보이지 않고, 주소로 직접 열어도 COMING SOON이며 미션이 없다", async ({ page }) => {
+  // 18차(지시 2-2): 확장 예정 지역(을지로, 북촌)은 "준비 중"으로만 보인다. 15차에 내린 서울역은 그대로 내보이지 않는다.
   await page.goto("/?open=seoullo");
   await expect(page.getByRole("heading", { name: "어느 동네가 궁금한가요?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "서울역" })).toHaveCount(0);
-  await expect(page.locator("main.page")).not.toContainText("북촌");
+  await expect(page.locator("main.page")).not.toContainText("서울역");
+  await expect(page.locator(".region-ticket.is-soon")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /을지로|북촌|서울역/ })).toHaveCount(0);
+  for (const name of ["을지로", "북촌"]) await expect(page.locator(".region-ticket.is-soon", { hasText: name })).toContainText("준비 중");
   // 지역 자료는 지우지 않았다. 주소로 직접 열면 예전처럼 미션 없이 준비 중이라고만 알린다.
   await page.goto("/?open=seoullo:region:seoul-station");
   await expect(page.getByText("COMING SOON")).toBeVisible();
@@ -268,6 +272,7 @@ test("발행 전 지역은 서울로 화면에 예고하지 않는다. 주소로
 });
 
 test("스탬프가 없어도 지역의 미리보기는 누구나 보고, 에디터의 이야기만 잠겨 있다 @all", async ({ page }) => {
+  await seed(page, KEYS.journal, { schema: 2, escapeSeen: true });
   await page.goto("/?open=seoullo");
   await regionCard(page, "후암동").click();
   // 미리보기: 지역 소개와 장소 이름, 한 줄 소개.
@@ -283,6 +288,7 @@ test("스탬프가 없어도 지역의 미리보기는 누구나 보고, 에디�
 });
 
 test("발자취를 남기고, 고치고, 지운다", async ({ page }) => {
+  await seed(page, KEYS.journal, { schema: 2, escapeSeen: true });
   await page.goto("/?open=seoullo");
   await regionCard(page, "후암동").click();
   await page.getByRole("button", { name: /바위위/ }).click();

@@ -298,14 +298,14 @@ test("나의 돌탑: 아래 메뉴로 돌탑 앞에 가서 소원을 적고 돌�
   expect(far(await player(page), cairn)).toBeLessThan(3);
 
   await panel.getByLabel(/마음속 소원/).fill("점검용 소원");
-  // 17차: 돌탑을 쓰기 시작하면 후암동불주먹이 "돌탑 쌓기"의 대사를 한 번 건넨다.
-  await expect(page.locator("[data-squirrel-says]")).toHaveText("후암동불주먹: 좋아, 그 소원 내가 옆에서 지켜봐 줄게!");
+  // 17차: 돌탑을 쓰기 시작하면 남산골 밤주먹이 "돌탑 쌓기"의 대사를 한 번 건넨다.
+  await expect(page.locator("[data-squirrel-says]")).toHaveText("남산골 밤주먹: 좋아, 그 소원 내가 옆에서 지켜봐 줄게!");
   await panel.getByRole("button", { name: "돌 하나 올리기" }).click();
   await expect(panel).toContainText("마음을 담은 돌 1개");
   // 돌을 올리면 열 개의 다정한 대사 가운데 하나(말풍선의 글. 화면 낭독기에도 같은 글이 전해진다). 대화 창이나 가운데 알림은 뜨지 않는다.
-  await expect(page.locator("[data-squirrel-says]")).toHaveText(/^후암동불주먹: (차곡차곡|오늘의 마음도|작은 바람 하나가|천천히 쌓은|당신의 바람이|돌 하나만|여기 놓인 마음이|오늘의 소원도|급하지 않게|이만큼 쌓인)/);
+  await expect(page.locator("[data-squirrel-says]")).toHaveText(/^남산골 밤주먹: (차곡차곡|오늘의 마음도|작은 바람 하나가|천천히 쌓은|당신의 바람이|돌 하나만|여기 놓인 마음이|오늘의 소원도|급하지 않게|이만큼 쌓인)/);
   await expect(page.locator(".toast")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "후암동불주먹과의 대화" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "남산골 밤주먹과의 대화" })).toHaveCount(0);
   await expect(page.locator(".scrim")).toHaveCount(0);
   // 날다람쥐는 여전히 한 마리다.
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");

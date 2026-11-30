@@ -72,7 +72,7 @@ test("서울로의 지역 카드: 스탬프를 받은 지역에만 작은 도장
     stamps: [{ id: "s-huam", regionId: "huam", acquiredAt: "2026-11-29T03:00:00.000Z", recordId: "r-huam", walk: "narrow", district: "" }],
   });
   await page.goto("/?open=seoullo");
-  const cards = page.locator(".region-card");
+  const cards = page.locator(".region-ticket");
   const huam = cards.filter({ hasText: "후암동" }).first();
   await expect(huam.locator(".stamp-mark.is-card")).toBeVisible();
   await expect(huam.locator(".stamp-mark.is-card")).toContainText("2026.11.29");
@@ -131,7 +131,7 @@ test("나의 돌탑: 확정 문구, 여러 줄 소원, 적는 동안 걷지 않�
   await expect(panel.getByRole("button", { name: "접기" })).toBeFocused();
 });
 
-test("돌탑을 쓰면 곁의 후암동불주먹이 날아오지 않고 그 자리에서 지켜보고, 떠나면 쉬던 모습으로 돌아간다. 말풍선은 다른 화면에 남지 않는다(17차) @all", async ({ page }) => {
+test("돌탑을 쓰면 곁의 남산골 밤주먹이 날아오지 않고 그 자리에서 지켜보고, 떠나면 쉬던 모습으로 돌아간다. 말풍선은 다른 화면에 남지 않는다(17차) @all", async ({ page }) => {
   test.setTimeout(90_000);
   await openSpace(page, "dullegil", "&squirrel=home");
   const at = () => page.evaluate(() => (window as unknown as { __squirrelAt?: { x: number; z: number; mode: string } }).__squirrelAt!);

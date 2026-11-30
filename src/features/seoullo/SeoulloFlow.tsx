@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { BRAND_GREEN, EXHIBITIONS, getRegion, isExhibitionOpen, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace, toneOf } from "@/features/regions/content";
+import { BRAND_GREEN, EXHIBITIONS, getRegion, isExhibitionOpen, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace, TEASER_REGIONS, toneOf } from "@/features/regions/content";
 import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
 import { useJournal } from "@/lib/journal";
@@ -85,9 +85,42 @@ export function SeoulloFlow() {
   const removeRecord = useJournal((s) => s.removeRecord);
   const [view, setView] = useState<View>(() => parseArg(arg));
 
+  const escapeSeen = useJournal((s) => s.escapeSeen);
+  const setDestination = useJournal((s) => s.setDestination);
+  const [dimming, setDimming] = useState(false);
+  const dimTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (dimTimer.current) window.clearTimeout(dimTimer.current);
+    },
+    [],
+  );
+
   const draft = records.find((r) => !r.done);
   const stamped = stampedRegionIds(stamps);
   const home = () => setView({ name: "home" });
+
+  /**
+   * 18차(지시 2-1, 3-1): 동네를 고른다. 고른 동네는 기기에 적어 두고(journal.destination) 튜토리얼과 미션 내내 기억한다.
+   * 아직 이야기를 보지 않은 여행자가 잠긴 동네를 열어 보려 하면, 지역 콘텐츠 대신 화면이 천천히 완전히 어두워지고 프롤로그가 시작된다.
+   * 이미 이야기를 본 여행자에게는 같은 프롤로그를 다시 강제하지 않고 지역 화면을 바로 연다(다시 보기는 "더 보기"에 있다).
+   */
+  const chooseRegion = (regionId: string, open: boolean) => {
+    if (dimming) return;
+    setDestination(regionId);
+    if (open || escapeSeen) {
+      setView({ name: "region", id: regionId });
+      return;
+    }
+    let still = false;
+    try {
+      still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      still = false;
+    }
+    setDimming(true);
+    dimTimer.current = window.setTimeout(() => openOverlay("escape", "prologue"), still ? 60 : 1150);
+  };
 
   /** 고른 지역의 미션을 시작한다. 쓰던 기록이 있으면 그 기록을 이 지역으로 이어 쓴다. */
   const startRecord = (regionId: string | null) => {
@@ -162,8 +195,8 @@ export function SeoulloFlow() {
   return (
     <Cover title={BRAND.service} onBack={closeOverlay} backLabel="남산으로 돌아가기">
       {/*
-        15차: 이 화면의 일은 둘뿐이다. ① 서울로를 어떻게 여행하는지 짧게 알려 주고 ② 지금 볼 수 있는 지역과 매거진을 보여 준다.
-        기획 의도, 제작 분류, 준비 중인 지역의 예고는 내보이지 않는다.
+        18차: 이 화면은 동네를 고르는 곳에서 시작한다. ① 어느 동네가 궁금한지 묻고 ② 지금 볼 수 있는 매거진을 보여 준다.
+        여행 방법(네 걸음)은 숨은 이야기를 본 뒤에만 보인다. 처음 온 여행자에게 참여 목적과 방법을 미리 내보이지 않는다(지시 2-2).
       */}
       <h1>{BRAND.seoullo}</h1>
       <p className="page-lead seoullo-sub">{BRAND.seoulloSub}</p>
@@ -183,26 +216,9 @@ export function SeoulloFlow() {
         </div>
       )}
 
-      <section aria-labelledby="seoullo-howto" className="home-section">
-        <h2 id="seoullo-howto">서울로는 이렇게 여행해요.</h2>
-        <ol className="howto">
-          {HOW_TO.map((step, i) => (
-            <li key={step.title}>
-              <span className="howto-number" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="howto-text">
-                <span className="howto-title">{step.title}</span>
-                <span className="howto-body">{step.body}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="seoullo-regions" className="home-section">
+      <section aria-labelledby="seoullo-regions" className="home-section is-regions">
         <h2 id="seoullo-regions">어느 동네가 궁금한가요?</h2>
-        <ul className="region-list">
+        <ul className="region-tickets">
           {PUBLISHED_REGIONS.map((r) => {
             const open = stamped.includes(r.id);
             // 이 지역에서 처음 받은 스탬프(받은 날을 도장에 적는다).
@@ -212,25 +228,38 @@ export function SeoulloFlow() {
               <li key={r.id}>
                 <button
                   type="button"
-                  className={`region-card${open ? " is-stamped" : ""}`}
-                  // 지역 색이 있는 지역만 띠 색을 바꾼다(예전 그대로). 도장의 글자색은 지역 색에 맞춘다.
+                  className={`region-ticket${open ? " is-stamped" : " is-locked"}`}
+                  // 지역 색은 오른쪽 그루터기에 쓴다. 그 위 글자색은 지역 색에 맞춘다(하늘색 위 진녹색, 진녹색 위 아이보리).
                   style={{ ...(r.color ? { "--tone": r.color } : {}), "--stamp-ink": ink === BRAND_GREEN ? "#22382D" : ink } as CSSProperties}
-                  onClick={() => setView({ name: "region", id: r.id })}
+                  onClick={() => chooseRegion(r.id, open)}
                 >
-                  <span className="region-volume">{r.volume}</span>
-                  <span className="region-name">{r.name}</span>
-                  <span className="region-title">{r.title}</span>
-                  {/* 16차: 받은 지역에는 스탬프 티켓과 같은 도장을 작게 찍는다. 색만으로 구분하지 않도록, 읽어 주는 글도 함께 둔다. */}
-                  <span className="region-state">
-                    지역 이야기와 미션 보기
-                    {first && <span className="visually-hidden">, {r.name} 스탬프를 받았어요</span>}
-                  </span>
-                  {first && (
-                    <span className="stamp-mark is-card" aria-hidden="true">
-                      <span className="stamp-mark-name">{r.name}</span>
-                      <span className="stamp-mark-day">{stampDay(first.acquiredAt)}</span>
+                  <span className="region-ticket-body">
+                    <span className="region-volume">{r.volume}</span>
+                    <span className="region-name">{r.name}</span>
+                    <span className="region-title">{r.title}</span>
+                    <span className="region-state">
+                      지역 이야기와 미션 보기
+                      <span className="visually-hidden">{first ? `, ${r.name} 스탬프를 받았어요` : ", 아직 잠겨 있어요"}</span>
                     </span>
-                  )}
+                  </span>
+                  {/* 16차의 도장은 그대로(받은 날). 18차: 받지 않은 동네는 잠긴 입장권처럼 자물쇠를 보인다. */}
+                  <span className="region-ticket-stub" aria-hidden="true">
+                    {first ? (
+                      <span className="stamp-mark is-card">
+                        <span className="stamp-mark-name">{r.name}</span>
+                        <span className="stamp-mark-day">{stampDay(first.acquiredAt)}</span>
+                      </span>
+                    ) : (
+                      <span className="region-lock">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                          <path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                          <rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                          <circle cx="12" cy="15.2" r="1.3" fill="currentColor" />
+                        </svg>
+                        잠김
+                      </span>
+                    )}
+                  </span>
                 </button>
                 {mode === "demo" && !open && (
                   <button type="button" className="button-quiet is-small" onClick={() => demoStamp(r.id)}>
@@ -240,8 +269,43 @@ export function SeoulloFlow() {
               </li>
             );
           })}
+          {/* 18차: 확장 예정 지역은 "준비 중"으로만 보인다. 누를 수 없고, 실제 콘텐츠가 있는 것처럼 보이지 않는다. */}
+          {TEASER_REGIONS.map((r) => (
+            <li key={r.id}>
+              <div className="region-ticket is-soon">
+                <span className="region-ticket-body">
+                  {r.near && <span className="region-volume">{r.near}</span>}
+                  <span className="region-name">{r.name}</span>
+                  <span className="region-title">{r.title}</span>
+                  <span className="region-state">준비 중</span>
+                </span>
+                <span className="region-ticket-stub" aria-hidden="true">
+                  <span className="region-soon-slot" />
+                </span>
+              </div>
+            </li>
+          ))}
         </ul>
       </section>
+
+      {escapeSeen && (
+        <section aria-labelledby="seoullo-howto" className="home-section">
+          <h2 id="seoullo-howto">서울로는 이렇게 여행해요.</h2>
+          <ol className="howto">
+            {HOW_TO.map((step, i) => (
+              <li key={step.title}>
+                <span className="howto-number" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="howto-text">
+                  <span className="howto-title">{step.title}</span>
+                  <span className="howto-body">{step.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section aria-labelledby="seoullo-magazine" className="home-section">
         <h2 id="seoullo-magazine">{BRAND.seoullo} 매거진</h2>
@@ -281,11 +345,17 @@ export function SeoulloFlow() {
           <button type="button" className="button-quiet" onClick={() => openOverlay("journey")}>
             {BRAND.journey}
           </button>
-          <button type="button" className="button-quiet" onClick={() => openOverlay("escape")}>
-            {BRAND.escape} 다시 보기
-          </button>
+          {/* 18차: 이야기를 본 여행자에게만 "다시 보기"가 보인다(처음 온 여행자에게 숨은 이야기의 이름을 먼저 알리지 않는다). */}
+          {escapeSeen && (
+            <button type="button" className="button-quiet" onClick={() => openOverlay("escape")}>
+              {BRAND.escape} 다시 보기
+            </button>
+          )}
         </div>
       </section>
+
+      {/* 18차 3-1: 잠긴 동네를 처음 열어 보려는 순간, 화면이 자연스럽게 완전히 어두워진다. 그 뒤 프롤로그가 이어진다. */}
+      {dimming && <div className="prologue-dim" aria-hidden="true" />}
     </Cover>
   );
 }

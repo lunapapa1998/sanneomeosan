@@ -18,6 +18,7 @@ import { useGame } from "@/game/core/store";
 import type { SpaceId } from "@/game/core/types";
 import { removePost, sendPost, TravelFailure } from "@/features/shared/api";
 import { getSpaceInfo } from "@/game/spaces/info";
+import { BRAND } from "@/lib/brand";
 import {
   FEEDBACK_KEEP_AFTER_CONFIRM_DAYS,
   FEEDBACK_KEEP_UNCONFIRMED_DAYS,
@@ -30,11 +31,12 @@ import {
 } from "@/lib/travel";
 
 /**
- * 후암동불주먹과의 대화(17차). 걷던 공간 위에 작은 창으로 뜬다(화면을 넘기지 않는다).
+ * 날다람쥐 남산골 밤주먹과의 대화(17차, 18차에 이름을 바꿈). 걷던 공간 위에 작은 창으로 뜬다(화면을 넘기지 않는다).
  * - 처음 만났을 때(튜토리얼): 한 번에 한 마디씩, 다음·닫기.
  * - 그 뒤 말을 걸면: 재방문 인사와 메뉴 ① 말 걸기(공간 안내, 숲을 지키는 이야기) ② 의견 전달하기.
  * 의견은 실제로 서버에 저장되어 관리자 화면의 "여행자 의견"에서 읽힌다. 서버가 저장했다고 답한 뒤에만 보냈다고 알린다.
  * 의견은 공개되지 않는다. 운영자가 확인하면 확인한 때부터 7일 뒤, 확인하지 않아도 보낸 때부터 90일 뒤 지워진다(17차 검토).
+ * 18차 정정: 의견을 읽는 사람은 운영자 "후암동 불주먹"(BRAND.operator)이다. 날다람쥐는 전해 주는 창구라, 화면에서 둘을 나눠 적는다.
  * 보낸 바로 뒤의 화면에서 본인이 보낸 의견을 지울 수 있다(지우기 전에 한 번 더 묻는다). 서버는 본인의 글만 지운다.
  */
 export function SquirrelTalk({ spaceId }: { spaceId: SpaceId }) {
@@ -197,7 +199,7 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
     return (
       <>
         <p className="squirrel-talk-line" role="status">
-          {removed ? "보낸 의견을 지웠어요." : "의견을 보냈어요. 운영자가 관리자 화면에서 확인합니다."}
+          {removed ? "보낸 의견을 지웠어요." : `의견을 보냈어요. 운영자 ${BRAND.operator}이 관리자 화면에서 확인합니다.`}
         </p>
         {!removed &&
           (asking ? (
@@ -250,7 +252,7 @@ function FeedbackForm({ spaceId }: { spaceId: SpaceId }) {
         <textarea value={text} rows={3} maxLength={TRAVEL_LIMITS.feedback} placeholder="불편했던 점, 바라는 점, 새로운 아이디어를 적어 주세요." onChange={(e) => setText(e.target.value)} />
       </label>
       <p className="note squirrel-feedback-note">
-        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않아요. 운영자가 확인하면 그때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일 뒤, 확인하지 않아도 보낸 날부터 {FEEDBACK_KEEP_UNCONFIRMED_DAYS}일 뒤 지워져요.
+        닉네임({nickname}){place ? `, 지금 있는 곳(${place})` : ""}, 보낸 시각이 함께 전해져요. 다른 여행자에게는 보이지 않고 운영자 {BRAND.operator}만 읽어요. 운영자가 확인하면 그때부터 {FEEDBACK_KEEP_AFTER_CONFIRM_DAYS}일 뒤, 확인하지 않아도 보낸 날부터 {FEEDBACK_KEEP_UNCONFIRMED_DAYS}일 뒤 지워져요.
       </p>
       {error && (
         <p className="shared-error" role="alert">

@@ -126,7 +126,7 @@ const SCREENS = [
   ["도서관 > 안내판(17차)", "space=library&quality=low&squirrel=home", "visit:library-sign,wait:300,E,wait:900"],
   ["케이블카 > 탑승 안내(17차)", "space=cablecar&spawn=sign&quality=low&squirrel=home", "E,wait:900"],
   ["전망대 > 파노라마(17차)", "space=summit&spawn=beyond&quality=low&squirrel=home", "click:서울 파노라마 바로보기,wait:900"],
-  ["둘레길 > 후암동불주먹 처음(17차)", "space=dullegil&spawn=squirrel&quality=low", "wait:6000"],
+  ["둘레길 > 남산골 밤주먹 처음(17차)", "space=dullegil&spawn=squirrel&quality=low", "wait:6000"],
   ["나의 여행자", "open=traveler", "wait:1200", true],
   ["나의 여행자(처음)", "open=traveler", "wait:1200"],
 ];

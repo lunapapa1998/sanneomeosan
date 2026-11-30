@@ -27,6 +27,13 @@ export interface Region {
   intro?: string;
   /** 장소 고르기에서 보이는 이름. 없으면 name. */
   pickerName?: string;
+  /**
+   * 18차(지시 2-2): 서울로의 지역 고르기에 "준비 중"으로만 보여 줄 확장 예정 지역. 발행 전이라 열거나 스탬프를 받을 수 없다.
+   * 실제 콘텐츠가 있는 것처럼 보이지 않게, 이름과 한 줄 소개만 보인다.
+   */
+  teaser?: boolean;
+  /** 지역 이름 곁에 작게 적는 위치(예: 안국역 인근). */
+  near?: string;
 }
 
 export interface Place {
@@ -180,6 +187,8 @@ export function photoOf(place: Place): { src: string; review: boolean } | null {
 }
 
 export const PUBLISHED_REGIONS = REGIONS.filter((r) => r.status === "published");
+/** 18차: 지역 고르기에 "준비 중"으로 보여 줄 확장 예정 지역(을지로, 북촌). 서울역처럼 teaser 가 없는 준비 중 지역은 보이지 않는다. */
+export const TEASER_REGIONS = REGIONS.filter((r) => r.status === "coming-soon" && r.teaser);
 
 export function getRegion(id: string | null | undefined): Region | undefined {
   return REGIONS.find((r) => r.id === id);

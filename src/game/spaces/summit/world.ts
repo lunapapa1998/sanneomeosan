@@ -540,7 +540,7 @@ export function createSummitWorld(): SummitWorld {
   const spawn = { x: 13, z: -6, heading: -1.08 };
 
   const runtime: SpaceRuntime = {
-    // 17차(지시 12-1): 후암동불주먹은 광장의 팔각정 쪽 모퉁이에 앉아 있다. 예전 자리(정자 마루)는 걸어서 닿지 않아
+    // 17차(지시 12-1): 날다람쥐(남산골 밤주먹)는 광장의 팔각정 쪽 모퉁이에 앉아 있다. 예전 자리(정자 마루)는 걸어서 닿지 않아
     // 멀리서도 "이야기하기"가 떴다. 이제 걸어서 곁에 가야(약 2.6m 안) "말 걸기"가 뜬다. 먼저 날아오지 않는다(처음 한 번의 튜토리얼만).
     squirrel: {
       x: WALK.minX + 1.4,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SoundPlayer } from "@/features/shared/Sound";
 import { getAdminAuth } from "@/lib/supabase";
+import { BRAND } from "@/lib/brand";
 import { categoryName, FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_KEEP_UNCONFIRMED_DAYS, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
 
 /**
@@ -19,7 +20,7 @@ interface Overview {
   pending: AdminPost[];
   approved: AdminPost[];
   hidden: AdminPost[];
-  /** 17차 검토: 후암동불주먹에게 건넨 의견. 공개 검수 목록과 따로, 확인 전·확인함으로 나뉜다. */
+  /** 17차 검토: 날다람쥐(18차부터 남산골 밤주먹)에게 건넨 의견. 공개 검수 목록과 따로, 확인 전·확인함으로 나뉜다. */
   /** unreadTotal: 확인 전 의견의 전체 수. 서버가 세지 못했으면 null(이때는 "더 있음"을 알리지 않는다). */
   feedback?: { unread: AdminPost[]; confirmed: AdminPost[]; unreadTotal: number | null };
   cleanup: { expiredWaiting: number; deleting: number; failures: number; lastFailureAt: string | null };
@@ -31,7 +32,7 @@ type Gate = "checking" | "signed-out" | "not-admin" | "ready" | "offline";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pending", label: "확인 기다림" },
-  // 17차: 후암동불주먹에게 건넨 의견. 공개하지 않고 읽기만 한다.
+  // 17차: 날다람쥐(18차부터 남산골 밤주먹)에게 건넨 의견. 공개하지 않고 운영자만 읽는다.
   { id: "feedback", label: "여행자 의견" },
   { id: "reported", label: "신고된 것" },
   { id: "approved", label: "공개 중" },
@@ -260,6 +261,8 @@ export function AdminScreen() {
       <div className="page-inner">
         <p className="page-brand">산넘어산 관리</p>
         <h1>여행자들이 건넨 것</h1>
+        {/* 18차 정정: 운영자의 표시용 닉네임. 로그인 계정·권한과는 상관없이 화면에만 보인다. */}
+        <p className="note">운영자 {BRAND.operator}</p>
 
         {gate === "checking" && <p className="note">확인하는 중</p>}
         {gate === "offline" && <p className="notice">서버에 연결하지 못했어요. 잠시 뒤에 화면을 새로 고쳐 주세요.</p>}

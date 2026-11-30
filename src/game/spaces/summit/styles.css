@@ -216,3 +216,20 @@
   margin: 0;
   font-size: 0.78rem;
 }
+
+/* 18차: 공식 누리집으로 잇는 작은 창(사진을 싣지 않는다). */
+.panorama.is-link {
+  gap: 0.8rem;
+  width: min(26rem, calc(100vw - 1.6rem));
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.panorama-lead {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.panorama .panorama-official {
+  justify-self: start;
+}

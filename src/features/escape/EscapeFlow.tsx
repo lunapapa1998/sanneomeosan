@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useGame } from "@/game/core/store";
+import { getRegion } from "@/features/regions/content";
 import { BRAND, walkInfo } from "@/lib/brand";
 import { useJournal, type Companion } from "@/lib/journal";
+import { openMission } from "@/features/seoullo/mission";
+import { Prologue } from "./Prologue";
 import { TUTORIAL_NOTICE, TUTORIAL_SPOTS } from "./tutorial";
 
-type Stage = "story" | "story-text" | "companion" | "ready" | "text";
+/**
+ * vision: 암전과 제한된 시야(18차). story: 검은 바탕의 이야기. invite: 새로운 여정으로의 초대.
+ * 그 뒤는 예전 그대로: 동반자 고르기 → 남산 너머의 길(튜토리얼) → 고른 동네의 미션.
+ */
+type Stage = "vision" | "story" | "invite" | "story-text" | "companion" | "ready" | "text";
 
 const COLORS = [
   { name: "먹빛", hex: "#24382E" },
@@ -17,52 +24,47 @@ const COLORS = [
 ];
 
 /**
- * 이야기의 한 화면.
+ * 이야기의 한 화면. 18차: 검은 바탕과 흰 글씨만 쓴다(사진과 낮의 아이보리 화면을 뺐다, 지시 3-4 "불필요한 이미지 전환 제거").
  * 문장은 모두 기획자가 쓴 것 그대로이며(src/lib/brand.ts), 여기서는 어느 화면에 어떻게 놓을지만 정한다.
- * 사진은 기획자가 직접 찍어 건넨 남산의 사진만 쓴다. 맞는 사진이 없는 장면은 글만 보여 준다
- * (복지콜 택시, 배려의 길, 보행 장애물의 사진은 받은 것이 없다. 다른 사진이나 그린 그림으로 채우지 않는다).
  */
 interface Screen {
   id: string;
-  /** light 는 낮의 남산, dark 는 남산 밖의 길(어둠). 어둠은 시야의 재현이 아니라 보행 장벽의 상징이다. */
-  tone: "light" | "dark";
   title?: string;
   lines: readonly string[];
-  /** 문장 하나를 화면 가운데에 크게 세운다(반전과 핵심 메시지). */
+  /** 문장 하나를 화면 가운데에 크게 세운다(첫 문장, 반전, 핵심 메시지). */
   solo?: boolean;
-  photo?: { src: string; alt: string; width: number; height: number };
-  /** 예전부터 있던 어둠의 장면: 첫마디, 네 줄, 전환 문장, 제목. */
-  blackout?: boolean;
+  /** "누군가에게는 남산 밖의 모든 길이 산입니다" 장면: 전환 문장과 이름, 어둠의 뜻을 함께 둔다. */
+  mountain?: boolean;
 }
 
 const scene = (id: string) => BRAND.escapeScenes.find((s) => s.id === id)!;
 
 const SCREENS: Screen[] = [
-  {
-    id: "familiar",
-    tone: "light",
-    title: scene("familiar").title ?? undefined,
-    lines: scene("familiar").lines,
-    photo: { src: "/photos/originals/alley-tower.webp", alt: "붉은 벽돌 다세대주택과 전봇대 너머, 파란 하늘 아래 남산 꼭대기에 선 타워.", width: 922, height: 1536 },
-  },
-  { id: "another", tone: "light", title: scene("another").title ?? undefined, lines: scene("another").lines },
-  // 반전의 한 문장은 혼자 세운다.
-  { id: "turn", tone: "light", lines: [scene("turn").title ?? ""], solo: true },
-  { id: "turn-story", tone: "light", lines: scene("turn").lines },
-  { id: "question", tone: "dark", title: scene("question").title ?? undefined, lines: scene("question").lines },
-  { id: "blackout", tone: "dark", lines: [BRAND.escapeFirst, ...BRAND.escapeLines], blackout: true },
-  { id: "message", tone: "light", lines: scene("message").lines, solo: true },
-  {
-    id: "beyond",
-    tone: "light",
-    title: scene("beyond").title ?? undefined,
-    lines: scene("beyond").lines,
-    photo: { src: "/photos/originals/red-moon-city.webp", alt: "불 켜진 서울의 밤 위로 떠오른 붉은 달.", width: 1536, height: 1152 },
-  },
+  // 18차 3-4: 첫 문장은 홀로 세운다.
+  { id: "opening", lines: [scene("familiar").title ?? ""], solo: true },
+  { id: "familiar", lines: scene("familiar").lines },
+  { id: "another", title: scene("another").title ?? undefined, lines: scene("another").lines },
+  // 반전의 한 문장도 혼자 세운다.
+  { id: "turn", lines: [scene("turn").title ?? ""], solo: true },
+  { id: "turn-story", lines: scene("turn").lines },
+  { id: "question", title: scene("question").title ?? undefined, lines: scene("question").lines },
+  { id: "mountain", lines: BRAND.escapeLines, mountain: true },
+  { id: "message", lines: scene("message").lines, solo: true },
+  { id: "beyond", title: scene("beyond").title ?? undefined, lines: scene("beyond").lines },
 ];
 
 const DARKNESS_NOTE = "이 어둠은 누군가의 시야를 재현한 것이 아닙니다. 걸음을 가로막는 도시의 장벽을 뜻합니다.";
-const PHOTO_CREDIT = `사진: ${BRAND.seoullo} 로컬 에디터`;
+
+/** 장면이 바뀔 때 앞 장면이 사라지는 시간(밀리초). */
+const FADE_OUT = 420;
+
+function reducedMotion(): boolean {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
 
 function ColorPick({ label, name, value, onChange }: { label: string; name: string; value: string; onChange: (hex: string) => void }) {
   return (
@@ -81,112 +83,214 @@ function ColorPick({ label, name, value, onChange }: { label: string; name: stri
   );
 }
 
+function firstStage(arg: string | null): Stage {
+  // 점검용: ?open=escape:story 는 암전 장면을 건너뛰고 이야기부터, ?open=escape:companion 은 동반자 고르기부터 연다.
+  if (arg === "story" || arg === "companion" || arg === "ready" || arg === "invite") return arg;
+  return "vision";
+}
+
 /**
- * 남산탈출기: 온라인 남산을 즐긴 사람이 남산 너머를 바라볼 때 시작되는 이야기.
- * 익숙한 남산에서 시작해, 남산의 또 다른 풍경과 그 이유를 듣고, 남산 밖의 길을 돌아본 뒤, 남산 너머의 서울로 이어진다.
+ * 남산탈출기: 남산 너머의 동네를 만나려는 순간 시작되는 이야기.
+ * 18차: 서울로에서 잠긴 동네를 처음 열어 보려 할 때 자연스럽게 어두워지며 시작된다(지역을 먼저 고른다).
+ * 어둠 속 작은 시야 → 독백 → 검은 바탕의 이야기 → 초대 → 동반자 → 길찾기 튜토리얼 → 고른 동네의 미션.
  *
- * - 한 화면에 한 장면. 넘기는 속도는 읽는 사람이 정한다(저절로 넘어가지 않는다).
+ * - 이야기는 읽는 사람이 넘긴다(저절로 넘어가지 않는다). 앞 장면으로 돌아가거나, 건너뛰거나, 글로 한 번에 읽을 수 있다.
  * - 누구도 동정의 대상으로 그리지 않는다. 남산이 유일하게 걸을 수 있는 곳이라고 단정하지 않는다.
  * - 어둠은 누군가의 시야를 재현한 것이 아니라, 걸음을 가로막는 도시의 장벽을 상징한다.
- * - 언제든 건너뛰거나 글로 한 번에 읽을 수 있다.
+ * - 고른 동네(journal.destination)는 튜토리얼 내내 기억하고, 끝나면 그 동네의 미션으로 바로 잇는다(지시 4).
  */
 export function EscapeFlow({ can3D }: { can3D: boolean }) {
   const closeOverlay = useGame((s) => s.closeOverlay);
   const openOverlay = useGame((s) => s.openOverlay);
   const enterSpace = useGame((s) => s.enterSpace);
+  const overlayArg = useGame((s) => s.overlayArg);
   const saved = useJournal((s) => s.companion);
   const setCompanion = useJournal((s) => s.setCompanion);
   const markEscapeSeen = useJournal((s) => s.markEscapeSeen);
   const found = useJournal((s) => s.tutorialFound);
+  const destination = useJournal((s) => s.destination);
+  const region = getRegion(destination);
 
-  const [stage, setStage] = useState<Stage>("story");
+  const [stage, setStage] = useState<Stage>(() => firstStage(overlayArg));
   const [index, setIndex] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const [draft, setDraft] = useState<Companion>(() => saved ?? { type: "cane", handle: "#24382E", tip: "#C8553D" });
+  const timer = useRef<number | null>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  /** 앞 장면을 천천히 지운 뒤 다음으로 넘어간다(움직임 감소 설정이면 바로). */
+  const fadeTo = useCallback((next: () => void) => {
+    if (timer.current) return;
+    if (reducedMotion()) return next();
+    setLeaving(true);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      setLeaving(false);
+      next();
+    }, FADE_OUT);
+  }, []);
+
+  const forward = useCallback(() => {
+    if (index < SCREENS.length - 1) fadeTo(() => setIndex(index + 1));
+    else
+      fadeTo(() => {
+        // 이야기를 끝까지 읽은(또는 건너뛴) 여행자에게는 같은 프롤로그를 다시 강제하지 않는다(지시 3-6).
+        markEscapeSeen();
+        setStage("invite");
+      });
+  }, [fadeTo, index, markEscapeSeen]);
+
+  const backward = useCallback(() => {
+    if (index > 0) fadeTo(() => setIndex(index - 1));
+  }, [fadeTo, index]);
+
+  // 초대 화면이 뜨면 동반자 고르기에 초점을 둔다(키보드와 화면 읽기 프로그램).
+  useEffect(() => {
+    if (stage === "invite") nextRef.current?.focus({ preventScroll: true });
+  }, [stage]);
+
+  // 이야기가 시작되면 "다음"에 초점을 둔다(장면을 넘길 때마다 다시 두지 않는다. 버튼은 그대로 그 자리에 있다).
+  useEffect(() => {
+    if (stage === "story") nextRef.current?.focus({ preventScroll: true });
+  }, [stage]);
+
+  // 키보드: 오른쪽 화살표는 다음, 왼쪽 화살표는 이전.
+  useEffect(() => {
+    if (stage !== "story") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "ArrowRight") forward();
+      else if (e.code === "ArrowLeft") backward();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stage, forward, backward]);
+
+  const skipStory = () => {
+    markEscapeSeen();
+    fadeTo(() => setStage("invite"));
+  };
+
+  if (stage === "vision") {
+    return <Prologue onDone={() => setStage("story")} />;
+  }
 
   if (stage === "story") {
     const screen = SCREENS[index];
-    const last = index === SCREENS.length - 1;
+    const delay = (i: number) => ({ animationDelay: `${0.3 + i * 0.75}s` }) as CSSProperties;
     return (
-      <main className={`story is-${screen.tone}${screen.solo ? " is-solo" : ""}`} aria-label={BRAND.escape}>
+      <main className={`story is-night${screen.solo ? " is-solo" : ""}${leaving ? " is-leaving" : ""}`} aria-label={BRAND.escape}>
+        <div className="story-progress" aria-hidden="true">
+          <span style={{ width: `${((index + 1) / SCREENS.length) * 100}%` }} />
+        </div>
         <div className="story-inner">
-          <p className="story-count" aria-label={`${SCREENS.length}장면 가운데 ${index + 1}번째`}>
-            {index + 1} / {SCREENS.length}
+          <p className="visually-hidden">
+            {SCREENS.length}장면 가운데 {index + 1}번째
           </p>
           {/* 장면이 바뀌면 통째로 새로 그려 문장이 처음부터 차례로 나타나게 한다. */}
           <div className="story-scene" key={screen.id} aria-live="polite">
-            {screen.photo && (
-              <figure className="story-photo">
-                {/* 기획자가 직접 찍은 사진을 색과 구도 그대로 쓴다. 칸에 맞춰 위아래만 가린다. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={screen.photo.src} alt={screen.photo.alt} width={screen.photo.width} height={screen.photo.height} />
-                <figcaption>{PHOTO_CREDIT}</figcaption>
-              </figure>
+            {screen.title && (
+              <h1 className="story-title" style={delay(0)}>
+                {screen.title}
+              </h1>
             )}
-            {screen.title && <h1 className="story-title">{screen.title}</h1>}
             <div className="story-lines">
               {screen.lines.map((line, i) => (
-                <p key={line} style={{ animationDelay: `${0.25 + i * 0.7}s` }}>
+                <p key={line} style={delay(i + (screen.title ? 1 : 0))}>
                   {line}
                 </p>
               ))}
-              {screen.blackout && (
+              {screen.mountain && (
                 <>
-                  <p className="story-turn" style={{ animationDelay: `${0.25 + screen.lines.length * 0.7 + 0.4}s` }}>
+                  <p className="story-turn" style={delay(screen.lines.length + 0.6)}>
                     {BRAND.escapeTurn}
                   </p>
-                  <p className="story-name" style={{ animationDelay: `${0.25 + screen.lines.length * 0.7 + 1.4}s` }}>
+                  <p className="story-name" style={delay(screen.lines.length + 1.8)}>
                     {BRAND.escape}
                   </p>
                 </>
               )}
             </div>
-            {screen.blackout && <p className="story-note">{DARKNESS_NOTE}</p>}
+            {screen.mountain && (
+              <p className="story-note" style={delay(screen.lines.length + 2.6)}>
+                {DARKNESS_NOTE}
+              </p>
+            )}
           </div>
 
           <div className="story-actions">
-            {last ? (
-              <>
-                <button
-                  type="button"
-                  className="story-next"
-                  onClick={() => {
-                    markEscapeSeen();
-                    setStage("companion");
-                  }}
-                >
-                  함께 걸을 동반자 고르기
-                </button>
-                <button
-                  type="button"
-                  className="story-quiet"
-                  onClick={() => {
-                    markEscapeSeen();
-                    openOverlay("seoullo");
-                  }}
-                >
-                  바로 {BRAND.seoullo} 열기
-                </button>
-              </>
-            ) : (
-              <button type="button" className="story-next" onClick={() => setIndex(index + 1)}>
-                다음
-              </button>
-            )}
             {index > 0 && (
-              <button type="button" className="story-quiet" onClick={() => setIndex(index - 1)}>
+              <button type="button" className="story-quiet" onClick={backward}>
                 이전
               </button>
             )}
+            <button ref={nextRef} type="button" className="story-next" onClick={forward}>
+              다음
+            </button>
           </div>
           <div className="story-more">
             <button type="button" className="story-link" onClick={() => setStage("story-text")}>
               글로 확인하기
             </button>
-            {!last && (
-              <button type="button" className="story-link" onClick={() => setStage("companion")}>
-                건너뛰기
-              </button>
+            <button type="button" className="story-link" onClick={skipStory}>
+              건너뛰기
+            </button>
+            <button type="button" className="story-link" onClick={closeOverlay}>
+              남산으로 돌아가기
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (stage === "invite") {
+    return (
+      <main className={`story is-night is-solo is-invite${leaving ? " is-leaving" : ""}`} aria-label={BRAND.escape}>
+        <div className="story-inner">
+          <div className="story-scene" aria-live="polite">
+            <div className="story-lines">
+              <p>{BRAND.escapeInvite}</p>
+            </div>
+            {region && (
+              <p className="story-destination" style={{ animationDelay: "1.2s" }}>
+                고른 동네 <strong>{region.name}</strong>
+              </p>
             )}
+          </div>
+          <div className="story-actions">
+            <button
+              ref={nextRef}
+              type="button"
+              className="story-next"
+              onClick={() => {
+                markEscapeSeen();
+                setStage("companion");
+              }}
+            >
+              함께 걸을 동반자 고르기
+            </button>
+            <button
+              type="button"
+              className="story-quiet"
+              onClick={() => {
+                setIndex(SCREENS.length - 1);
+                setStage("story");
+              }}
+            >
+              이전
+            </button>
+          </div>
+          <div className="story-more">
+            <button type="button" className="story-link" onClick={() => setStage("story-text")}>
+              글로 확인하기
+            </button>
             <button type="button" className="story-link" onClick={closeOverlay}>
               남산으로 돌아가기
             </button>
@@ -202,6 +306,15 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
         <div className="page-inner">
           <p className="page-brand">{BRAND.escape}</p>
           <h1>{BRAND.escape}, 글로 읽기</h1>
+          {/* 제한된 시야 장면의 글 대안: 무엇이 보이는지와 독백 두 줄. */}
+          <section className="story-text">
+            <p className="note">검은 화면에 작은 원 하나만큼 남산 풍경이 비칩니다. {DARKNESS_NOTE}</p>
+            {BRAND.prologueLines.map((line) => (
+              <p key={line} className="story-text-old">
+                {line}
+              </p>
+            ))}
+          </section>
           {BRAND.escapeScenes.map((s) => (
             <section key={s.id} className="story-text">
               {s.title && <h2>{s.title}</h2>}
@@ -216,6 +329,9 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
               )}
             </section>
           ))}
+          <section className="story-text">
+            <h2>{BRAND.escapeInvite}</h2>
+          </section>
           <div className="flow-actions">
             <button
               type="button"
@@ -299,6 +415,10 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
     );
   }
 
+  // 튜토리얼을 마친 뒤(또는 건너뛸 때) 갈 곳: 고른 동네가 있으면 그 동네의 미션, 없으면 서울로의 지역 고르기.
+  const missionLabel = region ? `${region.name} 미션 시작하기` : `${BRAND.seoullo}에서 지역 고르기`;
+  const toMission = () => openMission(region?.id ?? null);
+
   if (stage === "text") {
     return (
       <main className="page is-cover">
@@ -322,8 +442,8 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
             })}
           </ol>
           <div className="flow-actions">
-            <button type="button" className="button-primary" onClick={() => openOverlay("seoullo")}>
-              {BRAND.seoullo}에서 지역 고르기
+            <button type="button" className="button-primary" onClick={toMission}>
+              {missionLabel}
             </button>
             <button type="button" className="button-quiet" onClick={() => setStage("ready")}>
               이전
@@ -339,6 +459,11 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
       <div className="page-inner">
         <p className="page-brand">{BRAND.escape}</p>
         <h1>남산 너머의 길</h1>
+        {region && (
+          <p className="escape-destination">
+            고른 동네 <strong>{region.name}</strong>
+          </p>
+        )}
         <p className="page-lead">
           남산 밖의 평범한 보도를 걸으며 네 가지 길을 살펴봅니다. 끊어진 길, 이어지지 않는 길, 좁아진 길, 그리고 함께 걷는 길.
         </p>
@@ -353,8 +478,8 @@ export function EscapeFlow({ can3D }: { can3D: boolean }) {
           <button type="button" className={can3D ? "button-quiet" : "button-primary"} onClick={() => setStage("text")}>
             글로 살펴보기
           </button>
-          <button type="button" className="button-quiet" onClick={() => openOverlay("seoullo")}>
-            바로 {BRAND.seoullo} 열기
+          <button type="button" className="button-quiet" onClick={region ? toMission : () => openOverlay("seoullo")}>
+            {region ? `바로 ${region.name} 미션 시작하기` : `바로 ${BRAND.seoullo} 열기`}
           </button>
         </div>
         <p>

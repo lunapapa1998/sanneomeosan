@@ -2,19 +2,19 @@ import { expect, test, type Page } from "@playwright/test";
 import { KEYS, openSpace, seed } from "./helpers";
 
 /**
- * 후암동불주먹(17차에 정한 날다람쥐의 공식 이름, 남산의 수호자).
+ * 남산골 밤주먹(18차 정정으로 바뀐 날다람쥐의 이름, 남산의 수호자). 운영자의 닉네임(후암동 불주먹)과 다르다.
  * 공간마다 한 마리만, 정해진 자리에 있다. 이 기기에서 처음 만날 때 한 번만 다가와 튜토리얼을 들려주고,
  * 그 뒤로는 어느 공간에서도 먼저 다가오지 않는다. 여행자가 곁에 가서 말을 걸면 메뉴(말 걸기, 의견 전달하기)를 보여 준다.
  * 이 기기 안에서만 움직이며, 함께 걷기의 서버로는 아무것도 보내지 않는다(자동 점검은 서버에 접속하지 않는다).
  */
 
-const talk = (page: Page) => page.getByRole("dialog", { name: "후암동불주먹과의 대화" });
-const call = (page: Page) => page.getByRole("button", { name: "후암동불주먹에게 말 걸기" });
+const talk = (page: Page) => page.getByRole("dialog", { name: "남산골 밤주먹과의 대화" });
+const call = (page: Page) => page.getByRole("button", { name: "남산골 밤주먹에게 말 걸기" });
 const TUTORIAL_KEY = "sanneomeosan:v1:squirrel";
 /** 튜토리얼을 이미 마친 기기로 시작한다. */
 const tutorialDone = (page: Page) => seed(page, TUTORIAL_KEY, { tutorial: true });
 
-test("둘레길의 후암동불주먹은 나의 돌탑 곁에 있고, 출발 지점까지 먼저 찾아오지 않는다", async ({ page }) => {
+test("둘레길의 남산골 밤주먹은 나의 돌탑 곁에 있고, 출발 지점까지 먼저 찾아오지 않는다", async ({ page }) => {
   await openSpace(page, "dullegil");
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");
   const home = await page.evaluate(() => {
@@ -31,7 +31,7 @@ test("둘레길의 후암동불주먹은 나의 돌탑 곁에 있고, 출발 지
 test("처음 만나면 한 번 다가와 튜토리얼을 들려주고, 마친 뒤에는 다시 들어와도 먼저 다가오지 않는다 @all", async ({ page }) => {
   await openSpace(page, "dullegil", "&spawn=squirrel");
   await expect(talk(page)).toBeVisible({ timeout: 20_000 });
-  await expect(talk(page)).toContainText("후암동불주먹");
+  await expect(talk(page)).toContainText("남산골 밤주먹");
   await expect(talk(page)).toContainText("남산의 수호자");
   await expect(talk(page)).toContainText("어이, 신참 여행자! 남산은 내가 좀 알지!");
   for (let i = 0; i < 4; i++) await talk(page).getByRole("button", { name: "다음" }).click();
@@ -71,7 +71,7 @@ test("의견 전달하기: 갈래와 이야기를 적는 창이 뜨고, 함께 �
   // 공동 콘텐츠가 꺼진 환경에서는 의견 전달하기가 없다(보내는 곳이 없으면 가짜로 보내지 않는다).
   if ((await feedback.count()) === 0) return;
   await feedback.click();
-  const form = page.getByRole("dialog", { name: "후암동불주먹에게 의견 전달하기" });
+  const form = page.getByRole("dialog", { name: "남산골 밤주먹에게 의견 전달하기" });
   await expect(form).toContainText("뭐든 말해봐! 내가 기획자한테 제대로 전해줄게!");
   await expect(form.getByRole("button", { name: /서비스 의견|불편사항·오류 제보|새로운 콘텐츠 아이디어|기존 기능 개선 제안/ })).toHaveCount(4);
   await expect(form).toContainText("보낸 시각이 함께 전해져요");
@@ -101,7 +101,7 @@ test("대화는 닫기나 Esc로 언제든 끝낼 수 있고, 걷는 화면을 �
   await expect(talk(page)).toBeHidden();
 });
 
-test("전망대: 후암동불주먹은 광장 모퉁이에 있고, 멀리 있으면 말 걸기 버튼이 뜨지 않으며 먼저 날아오지 않는다", async ({ page }) => {
+test("전망대: 남산골 밤주먹은 광장 모퉁이에 있고, 멀리 있으면 말 걸기 버튼이 뜨지 않으며 먼저 날아오지 않는다", async ({ page }) => {
   await tutorialDone(page);
   await openSpace(page, "summit");
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "1");
@@ -116,7 +116,7 @@ test("전망대: 후암동불주먹은 광장 모퉁이에 있고, 멀리 있으
   await expect(call(page)).toBeVisible({ timeout: 10_000 });
 });
 
-test("자리를 정해 주지 않은 케이블카에는 후암동불주먹이 없다", async ({ page }) => {
+test("자리를 정해 주지 않은 케이블카에는 남산골 밤주먹이 없다", async ({ page }) => {
   await openSpace(page, "cablecar");
   await expect(page.locator(".hud")).toHaveAttribute("data-squirrels", "0");
   await page.waitForTimeout(6000);
@@ -162,7 +162,7 @@ test("의견을 보낸 뒤 본인이 지울 수 있고, 지우기 전에 한 번
   const feedback = talk(page).getByRole("button", { name: "의견 전달하기" });
   if ((await feedback.count()) === 0) return;
   await feedback.click();
-  const form = page.getByRole("dialog", { name: "후암동불주먹에게 의견 전달하기" });
+  const form = page.getByRole("dialog", { name: "남산골 밤주먹에게 의견 전달하기" });
   await expect(form).toContainText("운영자가 확인하면 그때부터 7일 뒤, 확인하지 않아도 보낸 날부터 90일 뒤 지워져요.");
   await form.getByRole("button", { name: "서비스 의견" }).click();
   await form.getByRole("textbox").fill("점검용 의견");

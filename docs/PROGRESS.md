@@ -1,10 +1,20 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 17차(최종 통합 작업지시문)와 SQL 검토 반영 세 번(`prompts/17b_sql_review.md`, `prompts/17c_sql_review2.md`, `prompts/17d_sql_review3.md`)을 로컬에서 마침. SQL 3판은 격리된 환경(PGlite, Docker 로컬 Supabase)에서 시험을 모두 통과했다(`docs/QA.md`). 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다. 데이터베이스 SQL(C69, 3판)은 기획자의 최종 재검토와 실행을 기다린다.**
+**현재 상태: 18차(`prompts/18_seoullo_entry_and_design.md`)와 이름 정정(`prompts/18b_name_correction.md`)을 진행 중이다. 17차 SQL은 기획자가 운영 데이터베이스에 실행하고 읽기 전용으로 검증했다(18차 원문 10절). 운영 배포는 하지 않았다. 실제 휴대전화 검수도, 사람이 두 기기로 하는 검수도 하지 않았다.**
 
-**다음 작업: 기획자가 SQL 실행(C69) → 서버 검증 다시 돌리기(`node scripts/verify-server.mjs`) → 로컬(http://localhost:3000)이나 캡처로 확인 → C69~C76과 남은 질문에 답 → 실제 휴대전화·두 기기 검수(`docs/DEVICE_TEST.md` 13~17) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
+**다음 작업: 18차 2순위(3D 디자인 고도화) → 3순위(더보기·미세 오류) → 4순위(전체 점검·캡처·기록) → 기획자 확인 → 승인 뒤 `bash scripts/deploy-committed.sh`.**
 
-기준 지시는 `prompts/17_final_integration.md`(17차)다. 그 바탕은 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+
+## 18차: 서울로 진입 경험 · 3D 디자인 고도화 · 안정화 (2026-11-30, 진행 중)
+
+| 지시서의 절 | 한 일 | 주요 파일 |
+|---|---|---|
+| 정정 | 날다람쥐 이름 "남산골 밤주먹", 운영자 닉네임 "후암동 불주먹"(의견 창과 관리자 화면에만). 두 이름은 `lib/brand.ts` 의 `BRAND.squirrel`, `BRAND.operator` 에 나눠 둠. 튜토리얼 저장 열쇠와 서버는 그대로 | `lib/brand.ts`, `game/core/squirrelState.ts`, `components/SquirrelTalk.tsx`, `lib/travel.ts`, `features/admin/AdminScreen.tsx` |
+| 2 지역 고르기 | "남산 너머의 서울로"는 언제나 지역 고르기부터. 지역 카드를 입장권 모양으로(잠김·도장·준비 중). 을지로·북촌은 준비 중으로만. 여행 방법 네 걸음과 "남산탈출기 다시 보기"는 이야기를 본 뒤에만 | `components/EntryScreen.tsx`, `features/seoullo/SeoulloFlow.tsx`, `content/seoullo.json`, `features/regions/content.ts`, `app/seoullo.css` |
+| 3 프롤로그 | 잠긴 동네를 처음 열면 암전 → 남산 사진 한 장 위의 작은 원형 시야 → 독백 두 줄 → 검은 바탕의 이야기(아홉 장면) → 초대 → 동반자. 건너뛰기·이전·화살표 키·움직임 감소 | `features/escape/Prologue.tsx`(새), `features/escape/EscapeFlow.tsx`, `lib/brand.ts` |
+| 4 튜토리얼 연결 | 고른 동네(journal.destination)를 끝까지 기억. 튜토리얼 뒤 "(동네) 미션 시작하기"로 바로 | `features/seoullo/mission.ts`(새), `game/spaces/beyond/index.tsx` |
+| 6 망원경 | 기획자의 야경 사진을 떼고 N서울타워 공식 누리집의 전망대 안내로만 연결(공식 파노라마 사진은 찾지 못함) | `game/spaces/summit/Panorama.tsx`, `game/spaces/summit/content.ts` |
 
 ## 17차: 최종 통합 작업지시문 (2026-11-30)
 
