@@ -652,3 +652,27 @@
 | 자동 점검 seventeen·npc(PC) | 18건 모두 통과. 새 점검 두 건: ① SQL 글의 시간 값(168·2160·168시간)과 서버의 보관 규칙·화면 안내가 같고, 서버의 정리 조건을 그대로 풀어 적용하면 확인 전 89일 남음·91일 지움, 확인 뒤 167시간 남음·169시간 지움, SQL에 줄을 고치거나 지우는 문장이 없음 ② 의견을 보낸 뒤 본인이 지우기(확인 절차, "그대로 둘게요"면 지우지 않음) — 서버 응답은 흉내 낸 것 |
 | 실제 데이터베이스에서의 의견 점검 | **SQL 실행 전이라 돌리지 않았다.** `scripts/verify-server.mjs` 에 넣은 것: 89일 남음·91일 지움, 확인 167시간 남음·169시간 지움, 확인 시각이 데이터베이스 now()(서버가 보낸 값 무시), 확인 전 시각 비움, 확인 시각을 바꿀 수 없음, 확인한 의견을 되돌릴 수 없음, 본인 삭제 가능·다른 여행자 삭제 불가, 일반 공개 목록과 관리자 공개 검수 목록에 의견 없음, 승인 거절(서버·데이터베이스), 공개 조회 거절, 표 직접 읽기 차단, 한 사람 5개 제한 |
 | 시험용 데이터베이스로 미리 시험 | 개발용 라이브러리 설치가 권한 단계에서 거절되어 하지 못함(B210, C80) |
+
+### 17차 격리 환경 시험 (2026-11-30, SQL 3판 · 커밋 66fee72)
+
+운영 데이터베이스와 운영 설정에는 접속하지 않았다. 운영 SQL 실행과 운영 배포는 하지 않았다.
+
+| 시험 | 환경 | 결과 |
+|---|---|---|
+| SQL·트리거 시험(`scripts/verify-sql-local.mjs`) | PGlite 0.5.16(이 컴퓨터의 메모리, Supabase 역할·스키마 최소 모형) | 32건 모두 통과 |
+| 기존 마이그레이션 3개 → 예전 판 게시물 8개·신고 1개 → 새 SQL → 새 SQL 재실행 | Docker 로컬 Supabase(Postgres 17.11, 인증·REST·저장소·실시간 포함) | 모두 오류 없이 적용. 처음 실행 때 "없으면 건너뜀" 안내(NOTICE) 5줄은 정상. 게시물·신고·저장소 설정의 지문이 적용 전, 1번째 실행 뒤, 2번째 실행 뒤 모두 같음 |
+| 서버 검증(`scripts/verify-server.mjs --env <시험용>`) | 같은 로컬 Supabase + 운영 설정이 없는 앱 복사본(3100번) | 87건 모두 통과(의견 부분 32건 포함) |
+| 서버 검증 뒤 예전 게시물 | 같은 곳 | 8개의 지문이 처음과 같음, 시험으로 만든 글은 0개 남음 |
+| 자동 점검 seventeen·npc·summit(PC) | 로컬 화면 | 24건 모두 통과 |
+
+요청 항목별: 순차 적용 ✔, 재실행 ✔, 기존 게시물 보존 ✔(PGlite와 로컬 Supabase 모두), 확인 전 89일 보존·91일 삭제 ✔(둘 다), 확인 뒤 167시간 보존·169시간 삭제 ✔(둘 다), 데이터베이스 now()로 확인 시각 ✔(둘 다, 서버가 보낸 2000년 값은 무시), 확인 시각 변경·상태 되돌리기 차단 ✔(둘 다), 의견 공개·승인 차단 ✔(서버 400, 데이터베이스 23514, 여행자 계정 차단 42501), 작성자 본인 삭제 가능·타인 삭제 불가 ✔(로컬 Supabase의 서버 검증).
+
+다시 할 때의 순서(운영과 분리된 시험용 Supabase):
+1. Docker Desktop 을 켠다.
+2. 저장소 바깥의 빈 폴더에서 `npx supabase@2.122.1 init`. `supabase/config.toml` 의 `project_id` 를 정하고 `enable_anonymous_sign_ins = true`. 마이그레이션 폴더는 비워 둔다.
+3. `npx supabase@2.122.1 start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor`
+4. `docker exec -i supabase_db_<project_id> psql -U postgres -d postgres -v ON_ERROR_STOP=1 < <파일>` 로 기존 마이그레이션 3개, (예전 판 게시물), 새 SQL 을 차례로 적용한다.
+5. `npx supabase@2.122.1 status -o env` 의 값으로 저장소 바깥에 시험용 환경 파일을 만든다(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, CRON_SECRET, NEXT_PUBLIC_SHARED_CONTENT=on). 값은 화면에 찍지 않는다.
+6. 저장소를 저장소 바깥으로 `git clone` 해 `npm ci` 하고, 그 환경 파일의 변수만으로 `npx next dev -p 3100` (복사본에는 .env.local 이 없다).
+7. `node scripts/verify-server.mjs --env <시험용 환경 파일> http://localhost:3100`
+8. 끝나면 `npx supabase@2.122.1 stop --no-backup`, 복사본과 환경 파일을 지운다.

@@ -178,6 +178,8 @@ docs/, prompts/          기록
 | 남산 사진 8장(`public/photos/originals/`) | 서울로 오리지널 화보 | 위와 같음. 크레딧 "서울로 로컬 에디터". 자르거나 보정하지 않음. 여행자가 건넨 공동 콘텐츠가 아니며 자동 삭제 대상이 아님 |
 | 전망대 참고 사진 3장 | 구조와 조명의 참고(저장소와 화면에 넣지 않음) | 기획자 제공 |
 | 태양 위치 계산식(`src/lib/sun.ts`) | 숲의 침대의 하늘 바라보기: 서울의 해 뜨고 지는 시각(16차) | 미국 해양대기청(NOAA) Global Monitoring Laboratory가 공개한 Solar Calculator의 계산식(Jean Meeus, *Astronomical Algorithms* 바탕)을 코드로 옮김. 미국 정부 저작물. 바깥 서비스에 묻지 않고 기기에서 계산한다. 결과는 한국천문연구원 "월별 해/달 출몰시각"(https://astro.kasi.re.kr/life/pageView/6) 의 서울 값과 대조(`docs/DECISIONS.md` B183) |
+| PGlite 0.5.16(`@electric-sql/pglite`) | 실행 전 SQL을 메모리 안의 PostgreSQL에서 시험(17차). 임시 개발용으로만 설치하고 지움(package.json 에 없음) | Apache-2.0. 앱에는 들어가지 않는다 |
+| Supabase CLI 2.122.1과 로컬 Supabase의 Docker 이미지(postgres 17.11, gotrue, postgrest, storage-api, realtime, kong) | 운영과 분리된 시험용 Supabase에서 서버 검증(17차). 시험 뒤 컨테이너와 데이터를 지움 | Supabase CLI는 MIT, 각 이미지는 Supabase의 공개 배포본. 앱에는 들어가지 않는다 |
 | 남산 수종 자료 | 나무 바라보기의 사실 확인(가을 문구는 기획자 초안, 17차 겨울 문구는 이 자료로 AI가 씀) | 서울시 보도와 미디어허브, 중부공원녹지사업소 「보물창고」 제30호(2021.2), 한봉호 외(2022) 한국조경학회지 50(2), 국가생물종지식정보시스템(나무의 형태). 사진은 쓰지 않았다(이용 허락이 확인된 것이 없음). 목록은 `docs/DECISIONS.md` B184, B196 |
 
 3D 모델과 음원은 외부에서 가져온 것이 없다. 사진과 로고는 위 표의 기획자 제공 자산뿐이며, 인터넷에서 찾은 사진이나 생성한 그림을 실제 서울의 사진으로 쓰지 않는다. 지형·나무·건물·캐릭터는 코드로 만든 도형이고, 소리는 브라우저에서 합성한다. 레퍼런스 서비스(기획 참고용, 코드나 에셋을 가져오지 않음): [온라인 사우나 고요](https://saunagoyo.com/), [온라인 절 산사](https://sansatemple.net/).
