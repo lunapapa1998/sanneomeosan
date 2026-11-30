@@ -937,3 +937,14 @@ C93(엽서 전시 7일), C100(프롤로그 뒤 이야기 9장면의 순서), C10
 **적용 순서(승인 뒤):** ① 사전 확인(읽기만): `select to_regclass('public.travel_album'), to_regclass('public.travel_album_reports'), to_regclass('public.travel_admins');` 와 `select id from storage.buckets where id = 'travel-album';` → 앞의 둘과 저장소는 비어 있고 travel_admins 는 있어야 한다. ② SQL Editor 에 파일 내용을 붙여 넣고 Run. ③ 사후 확인: `select count(*) from public.travel_album;`(0), `select relrowsecurity from pg_class where relname in ('travel_album','travel_album_reports');`(true 둘), `select public, file_size_limit from storage.buckets where id = 'travel-album';`(false, 1048576). ④ 그 뒤 배포.
 
 **되돌리기(이용자 사진이 생기기 전에만):** `begin; drop table if exists public.travel_album_reports; drop table if exists public.travel_album; drop function if exists public.travel_album_guard(); commit;` 저장소 travel-album 은 SQL 로 지울 수 없게 막혀 있어(storage.protect_delete, 로컬에서 확인) Supabase 화면의 Storage 에서 비운 뒤 지운다. 되돌린 뒤의 앱은 사진첩을 쉬는 상태로 보여 준다.
+
+### 마감(2026-12-01, `prompts/18j_final_submission.md`)
+
+| 항목 | 결과 |
+|---|---|
+| C93 확정(엽서 7일 전시) | 기획자 승인. 구현과 일치해 코드를 고치지 않았다: 전시 조회는 넣은 때부터 7일(`POSTCARD_SHOW_DAYS`, 서버 `listPostcards`), 만료 정리는 올리다 멈춘 줄(올린 시각 없음, 10분 지남)만 지우고 엽서·사진은 지우지 않는다(`purgeStale`), 기존 168시간 정리는 travel_posts(숲의 발견·책갈피·자물쇠·예전 엽서)에만 적용, 10장 제한은 엽서로 넣은 사진도 센다(같은 줄). 검증 69건 가운데 "넣은 지 167시간이면 보인다 / 169시간이면 빠진다 / 전시가 끝나도 사진첩의 사진은 지우지 않는다 / 만료 정리가 사진첩의 사진을 지우지 않는다"가 이것을 확인한다(그 뒤 관련 코드 변경 없음, 다시 돌리지 않음). 넣은 엽서는 "추억이 걸리는 난간"에도 걸린다(같은 엽서 목록) |
+| 저장소 공개 | 기획자가 ChatGPT 공유 링크를 해제했다고 알렸고, 이력 속 링크(1개)가 404 로 열리지 않음을 확인한 뒤 Public 으로 바꿈. 로그인하지 않은 요청으로 저장소, PRD.md, CLAUDE.md, prompts/, docs/위임로그/이채로운.md 가 모두 200. 이력 재작성·강제 푸시 없음 |
+| 시연 영상 | `Desktop/산넘어산_2차프로젝트_제출/산넘어산_2차프로젝트_최종시연영상.mp4`, 59.0초, 1920×1080, 30fps, H.264, 30,305,051바이트. 최종 코드를 시험용 값으로 빌드해 이 컴퓨터 안의 시험용 Supabase 로 찍음(가상 여행자 "시연 여행자"). 화면마다 장면 이름과 "로컬 시험 환경에서 촬영한 시연 영상" 자막. 검수: 1.5초마다 뽑은 39장을 직접 봄, 검은 화면 0(자동 검사), 내 여행자 미리보기가 그려지기 전의 빈 칸은 잘라 냄, 주소창·탭·알림·계정·키·파일 경로 없음(브라우저 화면만 찍음). 정지 화면이 길었던 몇 장면은 마지막 화면을 이어 붙임. 찍은 뒤 시험용 Supabase 를 지움 |
+| 운영 스키마 확인 | Supabase 연결 도구가 권한 없음으로 거절해 운영의 적용 이력·표를 읽지 못함(확인 불가). 실행 전 사전 확인 쿼리(위)로 기획자가 확인한다 |
+| Vercel 운영 환경 변수 | 이름만 확인(값은 읽지 않음): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, CRON_SECRET, NEXT_PUBLIC_SHARED_CONTENT. 사진첩은 새 환경 변수가 필요 없다 |
+| 운영 배포 | 하지 않음. 운영은 778299e(9차, 2026-11-28 배포). 배포 대상은 main 의 최신 커밋. 순서: 사전 확인 → 사진첩 SQL → 사후 확인 → `bash scripts/deploy-committed.sh` → 운영 주소 확인. 되돌리기: Vercel 에서 앞 배포(778299e)를 다시 운영으로 올림. 배포 뒤 확인은 시험 계정·게시물을 만들지 않는 것만(첫 화면, 공개 엽서 목록 읽기, 로그인 없는 사진첩 경로가 401) |
