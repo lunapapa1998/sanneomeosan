@@ -2,13 +2,14 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/core/store";
-import { EXHIBITIONS, getRegion, isExhibitionOpen, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace } from "@/features/regions/content";
+import { BRAND_GREEN, EXHIBITIONS, getRegion, isExhibitionOpen, ORIGINALS, PUBLISHED_REGIONS, regionOfPlace, toneOf } from "@/features/regions/content";
 import { EssayView, ExhibitionView, PlaceView, RegionView } from "@/features/regions/Magazine";
 import { BRAND } from "@/lib/brand";
 import { useJournal } from "@/lib/journal";
 import { finishRecord, stampedRegionIds } from "./policy";
 import { RecordFlow, RESUME_KEY } from "./RecordFlow";
 import { StampView } from "./StampView";
+import { stampDay } from "./Ticket";
 
 /** 서울로를 여행하는 네 걸음(15차, 기획자 확정 문구). */
 const HOW_TO = [
@@ -204,18 +205,32 @@ export function SeoulloFlow() {
         <ul className="region-list">
           {PUBLISHED_REGIONS.map((r) => {
             const open = stamped.includes(r.id);
+            // 이 지역에서 처음 받은 스탬프(받은 날을 도장에 적는다).
+            const first = open ? stamps.filter((st) => st.regionId === r.id).sort((a, b) => a.acquiredAt.localeCompare(b.acquiredAt))[0] : null;
+            const { ink } = toneOf(r);
             return (
               <li key={r.id}>
                 <button
                   type="button"
                   className={`region-card${open ? " is-stamped" : ""}`}
-                  style={r.color ? ({ "--tone": r.color } as CSSProperties) : undefined}
+                  // 지역 색이 있는 지역만 띠 색을 바꾼다(예전 그대로). 도장의 글자색은 지역 색에 맞춘다.
+                  style={{ ...(r.color ? { "--tone": r.color } : {}), "--stamp-ink": ink === BRAND_GREEN ? "#22382D" : ink } as CSSProperties}
                   onClick={() => setView({ name: "region", id: r.id })}
                 >
                   <span className="region-volume">{r.volume}</span>
                   <span className="region-name">{r.name}</span>
                   <span className="region-title">{r.title}</span>
-                  <span className="region-state">지역 이야기와 미션 보기</span>
+                  {/* 16차: 받은 지역에는 스탬프 티켓과 같은 도장을 작게 찍는다. 색만으로 구분하지 않도록, 읽어 주는 글도 함께 둔다. */}
+                  <span className="region-state">
+                    지역 이야기와 미션 보기
+                    {first && <span className="visually-hidden">, {r.name} 스탬프를 받았어요</span>}
+                  </span>
+                  {first && (
+                    <span className="stamp-mark is-card" aria-hidden="true">
+                      <span className="stamp-mark-name">{r.name}</span>
+                      <span className="stamp-mark-day">{stampDay(first.acquiredAt)}</span>
+                    </span>
+                  )}
                 </button>
                 {mode === "demo" && !open && (
                   <button type="button" className="button-quiet is-small" onClick={() => demoStamp(r.id)}>

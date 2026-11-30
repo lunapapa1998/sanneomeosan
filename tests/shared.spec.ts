@@ -150,18 +150,18 @@ test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고,
   test.setTimeout(120_000);
   const story = `점검용 발견 ${randomBytes(3).toString("hex")}`;
   const page = await open(browser, "forest", "점검셋");
-  await expect(page.getByRole("heading", { name: "이번 주, 숲에서 만난 것들." })).toBeVisible();
-  await page.getByRole("button", { name: "발견 건네기" }).first().click();
+  await expect(page.getByRole("heading", { name: "숲의 관찰소" })).toBeVisible();
+  await page.getByRole("button", { name: "발견 남기기" }).first().click();
 
-  // 13차: 양식에는 사진, 사진의 종류 네 가지, 짧은 설명만 있다.
+  // 16차: 양식에는 사진, 분류 일곱 가지, 발견 이야기만 있다.
   await expect(page.locator('input[type="file"][accept="audio/*"]')).toHaveCount(0);
   await expect(page.getByLabel("남산의 어디쯤이었나요?")).toHaveCount(0);
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "어떤 사진인가요?" }).getByRole("button")).toHaveText(["새", "나무", "꽃", "숲길"]);
-  // 사진 없이는 건넬 수 없다.
-  await page.getByLabel(/공개하는 데 동의/).check();
-  await page.getByRole("button", { name: "발견 건네기" }).last().click();
-  await expect(page.locator(".shared-error")).toContainText("건넬 사진을 골라 주세요.");
+  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" }).getByRole("button")).toHaveText(["새", "곤충", "나무", "꽃", "하늘", "숲길", "그 밖의 발견"]);
+  // 사진 없이는 남길 수 없다.
+  await page.getByLabel(/공개에 동의/).check();
+  await page.getByRole("button", { name: "발견 남기기" }).last().click();
+  await expect(page.locator(".shared-error")).toContainText("남길 사진을 한 장 골라 주세요.");
 
   // 브라우저가 실제로 읽을 수 있는 사진 한 장(위치정보가 없는 그림)을 만든다.
   const png = await page.evaluate(async () => {
@@ -180,8 +180,8 @@ test("숲의 발견: 사진 한 장과 종류, 짧은 설명만으로 건네고,
   await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "숲.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   await expect(page.getByAltText("고른 사진 미리 보기")).toBeVisible();
   await page.getByRole("button", { name: "숲길" }).click();
-  await page.getByLabel("짧은 설명 (선택)").fill(story);
-  await page.getByRole("button", { name: "발견 건네기" }).last().click();
+  await page.getByLabel("발견 이야기 (선택)").fill(story);
+  await page.getByRole("button", { name: "발견 남기기" }).last().click();
 
   const card = page.locator(".shared-card", { hasText: story });
   await expect(card).toBeVisible({ timeout: 30_000 });

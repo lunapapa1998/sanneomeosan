@@ -140,6 +140,10 @@ function RemoteTraveler({ peer }: { peer: Peer }) {
     m.prop = spot.prop;
     m.sit = lerp(m.sit, spot.pose === "sit" ? 1 : 0, damp(8, dt));
     m.lie = lerp(m.lie, spot.pose === "lie" ? 1 : 0, damp(5, dt));
+    // 16차: 명상 자세도 그 여행자의 화면과 같은 모양으로 보인다(머리 위의 표시나 효과는 붙이지 않는다).
+    const floorPose = spot.pose === "relax" || spot.pose === "lotus" || spot.pose === "hug" ? spot.pose : null;
+    if (floorPose) m.floorPose = floorPose;
+    m.floor = lerp(m.floor ?? 0, floorPose ? 1 : 0, damp(6, dt));
     m.moving = lerp(m.moving, Math.min(speed / 4.2, 1.4), damp(10, dt));
     m.phase += speed * dt * 2.3;
 

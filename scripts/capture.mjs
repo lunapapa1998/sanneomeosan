@@ -108,9 +108,9 @@ const SHOTS = [
   ["17-forest-discovery-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
   ["17-forest-discovery-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
   // 13차: 사진 한 장, 종류 네 가지, 짧은 설명만 있는 양식. 사진을 고른 모습은 캡처용으로 만든 그림을 쓴다(실제 사진이 아니다. 서버로 보내지 않는다).
-  ["17-forest-compose-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:800", { offline: true }],
-  ["17-forest-compose-phone", PHONE_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:800", { offline: true }],
-  ["17-forest-compose-photo-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 건네기,wait:600,samplephoto,wait:1800,click:숲길,fill:짧은 설명 (선택)=기획 검토용 샘플 설명입니다.", { offline: true }],
+  ["17-forest-compose-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
+  ["17-forest-compose-phone", PHONE_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
+  ["17-forest-compose-photo-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:600,samplephoto,wait:1800,click:숲길,fill:발견 이야기 (선택)=기획 검토용 샘플 설명입니다.", { offline: true }],
   // 다른 여행자의 사진을 보는 모습은 실제 게시물이 없어 "기획 검토용 샘플"로 서버의 대답을 바꿔 끼워 찍는다(실제 서버에는 아무것도 보내지 않는다).
   ["17-forest-browse-sample-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
   ["17-forest-browse-sample-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
@@ -139,7 +139,7 @@ const SHOTS = [
   // 15차: 나의 돌탑. 아래 메뉴로 가서 소원을 적고 돌을 올리면 날다람쥐가 곁에 와서 말풍선으로 한마디 건넨다.
   ["18-cairn-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1800"],
   ["18-cairn-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:1800"],
-  ["18-cairn-stone-squirrel-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,fill:나의 소원 (적지 않아도 돼요)=기획 검토용 샘플 소원,click:돌 하나 올리기,wait:4300"],
+  ["18-cairn-stone-squirrel-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,fill:마음속 소원 (선택)=기획 검토용 샘플 소원,click:돌 하나 올리기,wait:4300"],
   ["18-cairn-stone-squirrel-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,click:돌 하나 올리기,wait:4300"],
   ["18-cairn-stones-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,E,E,E,E,E,E,wait:4300"],
   ["18-cairn-reset-pc", PC, "space=dullegil&quality=high", "click:나의 돌탑,wait:1500,E,E,E,wait:800,click:허물고 새로 올리기,wait:500"],
@@ -148,7 +148,6 @@ const SHOTS = [
   ["18-meditation-running-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:3분,click:명상 시작하기,wait:1500"],
   // 시간이 다 된 모습: 3분을 실제로 기다리지 않고, 시작한 뒤 기기의 시계를 3분 앞으로 돌려 찍는다(끝나는 처리는 실제와 같은 길을 탄다).
   ["18-meditation-done-pc", PC, "space=dullegil&quality=high", "click:명상하기,wait:3000,click:3분,click:명상 시작하기,wait:800,skiptime:181,wait:1500"],
-  ["18-meditation-sounds-pc", PC, "space=dullegil&quality=high&server=on", "click:명상하기,wait:3000,text:오늘은 어떤 숲에 머물까요?,wait:700", { offline: true }],
   ["18-menus-library-pc", PC, "space=library&quality=high", ""],
   ["18-menus-library-phone", PHONE, "space=library&quality=high", ""],
   ["18-menus-summit-pc", PC, "space=summit&quality=high", ""],
@@ -266,8 +265,21 @@ const SHOTS = [
   ["84-traveler-donkatsu-heart-phone", PHONE, "open=traveler", "wait:1500", { seed: VISITED_ALL, profile: { outfit: "white", hat: "donkatsu", heart: "#2F80ED" } }],
   ["84-donkatsu-walking-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: VISITED_ALL, profile: { outfit: "white", hat: "donkatsu", heart: "#2F80ED" } }],
 
-  ["85-snapshot-pc", PC, "space=summit&spawn=view&quality=high", "click:순간 담기,click:여행자와 함께 담기,wait:1800"],
-  ["85-snapshot-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "click:순간 담기,click:풍경만 담기,wait:1800"],
+  // 16차: 고르기 → 촬영 모드 → 엽서.
+  ["85-snapshot-pc", PC, "space=summit&spawn=view&quality=high", "click:순간 담기,click:여행자와 함께,wait:900,click:촬영하기,wait:2200"],
+  ["85-snapshot-phone", PHONE, "space=dullegil&spawn=bed&quality=high", "click:순간 담기,click:풍경만 담기,wait:900,click:촬영하기,wait:2200"],
+  ["85-snapshot-frame-pc", PC, "space=library&quality=high&squirrel=home", "click:순간 담기,click:여행자와 함께,wait:600,click:구도 보조선,wait:900"],
+  ["85-snapshot-frame-phone", PHONE, "space=cablecar&quality=high&squirrel=home", "click:순간 담기,click:여행자와 함께,wait:600,click:구도 보조선,wait:900"],
+  // 16차: 자유 명상의 자세, 숲의 침대의 휴식 넷.
+  ["16-meditate-lotus-peek-pc", PC, "space=dullegil&quality=high&squirrel=home&peek=1.6,1.1,2.4", "click:명상하기,wait:800,click:가부좌 앉기,click:명상 시작하기,wait:3000"],
+  ["16-meditate-hug-peek-phone", PHONE, "space=dullegil&quality=high&squirrel=home&peek=1.4,1.0,2.2", "click:명상하기,wait:800,click:무릎 감싸 안기,click:명상 시작하기,wait:3000"],
+  ["16-bed-menu-phone", PHONE, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:2200"],
+  ["16-bed-sky-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:하늘 바라보기,wait:3200"],
+  ["16-bed-sky-phone", PHONE, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:하늘 바라보기,wait:3200"],
+  ["16-bed-trees-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:나무 바라보기,wait:3200"],
+  ["16-bed-eyes-phone", PHONE, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:눈 감고 쉬기,wait:3800"],
+  ["16-bed-gallery-sample-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home&server=on", "W:1550,E,wait:1800,text:누워서 만나는 숲,wait:2500", { sampleForest: true }],
+  ["16-cairn-squirrel-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:9000,click:펼치기,click:돌 하나 올리기,wait:900"],
 
   ["90-webgl-fallback-pc", PC, "webgl=off", ""],
   ["91-text-tour-phone", PHONE, "view=text", ""],

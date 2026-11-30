@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { live, useGame } from "@/game/core/store";
 import { Cover } from "@/features/seoullo/SeoulloFlow";
@@ -31,7 +31,13 @@ interface KindText {
   place: string;
   title: string;
   headline: string;
+  /** 제목 아래의 핵심 문장(16차, 숲의 관찰소). */
+  copy?: string;
+  /** 소개. "\n" 에서 줄을 바꾼다. */
   lead: string;
+  /** 둘러보기와 남기기 화면의 작은 제목(16차, 숲의 관찰소). */
+  browseTitle?: string;
+  composeTitle?: string;
   browse: string;
   compose: string;
   composeLead: string[];
@@ -44,17 +50,20 @@ const KEEP_WEEK = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L
 const KEEP_COPY = `관리자가 확인한 뒤 공개되고, 건넨 때부터 ${L.keepDays}일 뒤에 서버에서 지워집니다. 내 기기에 함께 남긴 기록은 그대로 있습니다.`;
 
 const TEXT: Record<TravelKind, KindText> = {
+  // 16차: 여행자들이 함께 만드는 작은 자연 관찰일지. 문구는 기획자 확정안 그대로다("이번 주, 숲에서 만난 것들."은 내렸다).
   forest: {
-    place: "남산둘레길, 숲의 관찰소",
+    place: "남산둘레길",
     title: "숲의 발견",
-    headline: "이번 주, 숲에서 만난 것들.",
-    lead: "무심코 지나쳤던 작은 생명들. 누군가 발견한 남산의 자연을 만나보세요.",
+    headline: "숲의 관찰소",
+    copy: "오늘, 숲에서 무엇을 만났나요?",
+    lead: "무심코 지나쳤던 작은 생명들.\n여행자들이 발견한 남산의 자연을 만나보세요.",
+    browseTitle: "여행자들의 발견",
+    composeTitle: "나의 발견 남기기",
     browse: "발견 둘러보기",
-    compose: "발견 건네기",
-    // 소리를 전해 달라던 문장(5차)은 사진만 받게 되면서 내렸다. 둘째 문장은 5차의 원문 그대로다.
-    composeLead: ["남산에서 발견한 자연의 모습을 사진 한 장으로 건네주세요.", "새의 이름을 몰라도 괜찮아요. 당신의 발견이면 충분합니다."],
-    empty: "아직 공개된 발견이 없어요. 남산에서 만난 것을 처음으로 건네 보세요.",
-    send: "발견 건네기",
+    compose: "발견 남기기",
+    composeLead: ["이름을 몰라도 괜찮아요.\n당신이 발견한 자연의 모습을 보여주세요."],
+    empty: "아직 숲의 이야기가 도착하지 않았어요. 당신의 발견이 첫 이야기가 될 수 있어요.",
+    send: "발견 남기기",
     promises: ["직접 찍은 사진입니다.", "다른 사람의 얼굴, 개인정보, 사적인 대화가 담겨 있지 않습니다.", "둥지나 굴처럼 야생동물이 사는 정확한 자리를 드러내지 않았습니다.", KEEP_WEEK],
   },
   bookmark: {
@@ -98,6 +107,27 @@ const TEXT: Record<TravelKind, KindText> = {
 const REPORT_REASONS = ["다른 사람의 얼굴이나 개인정보가 보여요", "남산과 관계없거나 불편한 내용이에요", "다른 사람의 사진이나 글을 가져온 것 같아요", "야생동물이 사는 자리가 드러나요"];
 
 const STATUS_LABEL = { pending: "확인을 기다리는 중", approved: "공개 중", hidden: "공개가 멈췄어요" } as const;
+
+/** "\n" 에서 줄을 바꿔 그린다(확정 문구의 줄바꿈을 지키기 위함). */
+function Lines({ text }: { text: string }) {
+  const parts = text.split("\n");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {/* 띄어쓰기를 함께 두어, 글자로 읽을 때(화면 낭독기 등) 두 줄의 낱말이 붙지 않게 한다. */}
+          {i > 0 && (
+            <>
+              {" "}
+              <br />
+            </>
+          )}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 function day(iso: string | null): string {
   return iso ? iso.slice(0, 10).replaceAll("-", ".") : "";
@@ -387,7 +417,8 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
   const id = useId();
   const nickname = useGame((s) => s.profile.nickname).trim().slice(0, L.nickname) || "여행자";
   const [body, setBody] = useState("");
-  const [category, setCategory] = useState<string>("bird");
+  // 16차: 숲의 발견은 분류를 미리 골라 두지 않는다(고르지 않고 건네 엉뚱한 분류로 공개되지 않게).
+  const [category, setCategory] = useState<string>(kind === "forest" ? "" : "bird");
   const [visitedOn, setVisitedOn] = useState(todayLocal);
   const [bookTitle, setBookTitle] = useState("");
   const [bookAuthor, setBookAuthor] = useState("");
@@ -405,7 +436,8 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
     e.preventDefault();
     if (busy) return;
     // 무엇이 빠졌는지 서버에 보내기 전에 먼저 알려 준다.
-    if (withMedia && !photo) return setError("건넬 사진을 골라 주세요.");
+    if (withMedia && !photo) return setError(kind === "forest" ? "남길 사진을 한 장 골라 주세요." : "건넬 사진을 골라 주세요.");
+    if (kind === "forest" && !category) return setError("무엇을 발견했는지 하나를 골라 주세요.");
     if (kind === "bookmark" && (!bookTitle.trim() || !bookAuthor.trim() || !quote.trim())) return setError("책 제목, 저자, 옮긴 문장을 모두 적어 주세요.");
     if (kind === "lock" && !body.trim()) return setError("자물쇠에 적을 마음을 한 줄 남겨 주세요.");
     if (!consent) return setError(TRAVEL_ERRORS.consent);
@@ -452,20 +484,30 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
 
   return (
     <form className="shared-form" onSubmit={submit} noValidate>
+      {t.composeTitle && <h2 className="shared-subtitle">{t.composeTitle}</h2>}
       {t.composeLead.map((line) => (
-        <p key={line}>{line}</p>
+        <p key={line}>
+          <Lines text={line} />
+        </p>
       ))}
 
       {withMedia && (
         <div className="shared-field">
-          <span className="shared-label">{kind === "forest" ? "남산에서 직접 찍은 자연 사진 (한 장)" : "남산에서 직접 찍은 사진"}</span>
+          {kind === "forest" ? (
+            <>
+              <span className="shared-label">사진 한 장 고르기</span>
+              <span className="note">남산에서 직접 찍은 자연 사진</span>
+            </>
+          ) : (
+            <span className="shared-label">남산에서 직접 찍은 사진</span>
+          )}
           <PhotoPick value={photo} onChange={setPhoto} required />
         </div>
       )}
 
       {kind === "forest" && (
         <fieldset className="shared-field shared-choices">
-          <legend className="shared-label">어떤 사진인가요?</legend>
+          <legend className="shared-label">무엇을 발견했나요?</legend>
           <div className="choice-row">
             {FOREST_PHOTO_KINDS.map((c) => (
               <button key={c.id} type="button" className="choice" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
@@ -516,22 +558,50 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
       )}
 
       <label className="field shared-field">
-        <span>{kind === "lock" ? `자물쇠에 적을 마음 (${bodyMax}자까지)` : kind === "bookmark" ? "이 문장을 고른 까닭 (선택)" : kind === "forest" ? "짧은 설명 (선택)" : "짧은 이야기 (선택)"}</span>
-        <textarea value={body} maxLength={bodyMax} rows={kind === "lock" ? 2 : 3} onChange={(e) => setBody(e.target.value)} />
+        <span>{kind === "lock" ? `자물쇠에 적을 마음 (${bodyMax}자까지)` : kind === "bookmark" ? "이 문장을 고른 까닭 (선택)" : kind === "forest" ? "발견 이야기 (선택)" : "짧은 이야기 (선택)"}</span>
+        <textarea
+          value={body}
+          maxLength={bodyMax}
+          rows={kind === "lock" ? 2 : 3}
+          placeholder={kind === "forest" ? "어떤 순간에 발견했나요?\n짧은 이야기를 남겨주세요." : undefined}
+          onChange={(e) => setBody(e.target.value)}
+        />
       </label>
 
-      <p className="shared-name">
-        건네는 이름: <strong>{nickname}</strong> <span className="note">(더보기의 나의 여행자에서 바꿀 수 있어요)</span>
-      </p>
+      {kind === "forest" ? (
+        // 16차: 지금의 여행자 이름을 그대로 붙인다. 이름을 바꾸는 방법에 관한 긴 설명은 두지 않는다.
+        <p className="shared-name">
+          발견한 여행자 <strong>{nickname}</strong>
+        </p>
+      ) : (
+        <p className="shared-name">
+          건네는 이름: <strong>{nickname}</strong> <span className="note">(더보기의 나의 여행자에서 바꿀 수 있어요)</span>
+        </p>
+      )}
 
-      <ul className="shared-promises">
-        {t.promises.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+      {kind === "forest" ? (
+        // 16차: 긴 안내를 펼쳐 두지 않고 접어 둔다. 내용(직접 찍은 사진, 얼굴·개인정보, 야생동물의 자리, 확인 뒤 공개, 7일)은 그대로다.
+        <>
+          <p className="note">사진은 확인을 거쳐 공개되며, 등록한 날부터 {L.keepDays}일간 보관됩니다.</p>
+          <details className="shared-fold">
+            <summary>사진 등록 안내</summary>
+            <ul className="shared-promises">
+              {t.promises.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
+        </>
+      ) : (
+        <ul className="shared-promises">
+          {t.promises.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>위 내용을 확인했고, 다른 여행자에게 공개하는 데 동의합니다.</span>
+        <span>{kind === "forest" ? "사진 등록 안내를 확인하고 공개에 동의합니다." : "위 내용을 확인했고, 다른 여행자에게 공개하는 데 동의합니다."}</span>
       </label>
 
       {error && (
@@ -540,7 +610,7 @@ function Compose({ kind, onSent }: { kind: TravelKind; onSent: (post: TravelPost
         </p>
       )}
       <button type="submit" className="button-primary" disabled={busy}>
-        {busy ? "건네는 중" : t.send}
+        {busy ? (kind === "forest" ? "남기는 중" : "건네는 중") : t.send}
       </button>
     </form>
   );
@@ -557,10 +627,13 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
   const [view, setView] = useState<"browse" | "compose">("browse");
   const [opened, setOpened] = useState<TravelPost | null>(null);
   const [notice, setNotice] = useState("");
+  // 숲의 발견의 분류 고르기(16차). null 이면 전체.
+  const [only, setOnly] = useState<string | null>(null);
+  const shown = only ? posts.filter((p) => p.category === only) : posts;
 
   const onSent = (post: TravelPost) => {
     setPosts((list) => [post, ...list]);
-    setNotice("건넸어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다.");
+    setNotice(kind === "forest" ? "발견을 남겼어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다." : "건넸어요. 관리자가 확인한 뒤 다른 여행자에게 보입니다.");
     setView("browse");
   };
   const onRemoved = (id: string) => {
@@ -573,7 +646,10 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
       {/* 이 표시가 있으면 둘러보기 목록이 넓게 펼쳐진다(shared.css). */}
       <span className="shared-wide" hidden />
       <h1>{t.headline}</h1>
-      <p className="page-lead">{t.lead}</p>
+      {t.copy && <p className="shared-copy">{t.copy}</p>}
+      <p className="page-lead">
+        <Lines text={t.lead} />
+      </p>
 
       <div className="choice-row shared-tabs" role="group" aria-label={t.title}>
         <button type="button" className="choice" aria-pressed={view === "browse"} onClick={() => setView("browse")}>
@@ -591,7 +667,20 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
       )}
 
       {view === "browse" && (
-        <section aria-label={t.browse}>
+        <section aria-label={t.browseTitle ?? t.browse}>
+          {t.browseTitle && <h2 className="shared-subtitle">{t.browseTitle}</h2>}
+          {kind === "forest" && state === "ready" && posts.length > 0 && (
+            <div className="choice-row shared-filter" role="group" aria-label="분류">
+              <button type="button" className="choice" aria-pressed={only === null} onClick={() => setOnly(null)}>
+                전체
+              </button>
+              {FOREST_PHOTO_KINDS.map((c) => (
+                <button key={c.id} type="button" className="choice" aria-pressed={only === c.id} onClick={() => setOnly(c.id)}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
           {state === "loading" && <p className="note">불러오는 중</p>}
           {state === "offline" && (
             <div className="shared-empty">
@@ -609,9 +698,10 @@ export function SharedScreen({ kind }: { kind: TravelKind }) {
               </button>
             </div>
           )}
-          {state === "ready" && posts.length > 0 && (
+          {state === "ready" && posts.length > 0 && shown.length === 0 && <p className="note">아직 이 분류의 발견이 없어요.</p>}
+          {state === "ready" && shown.length > 0 && (
             <ul className={`shared-list is-${kind}`}>
-              {posts.map((post) => (
+              {shown.map((post) => (
                 <PostCard key={post.id} post={post} onOpen={setOpened} onRemoved={onRemoved} />
               ))}
             </ul>

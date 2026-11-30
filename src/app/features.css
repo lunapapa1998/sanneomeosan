@@ -303,6 +303,15 @@
   width: auto;
   max-width: calc(100vw - 2rem);
   padding: 0.5rem 0.95rem;
+  /* 접힌 창은 스크롤할 것이 없다. 키보드 초점 테두리가 창의 가장자리에서 잘려 네모로 보이지 않게 한다. */
+  overflow: visible;
+}
+
+/* 창 안의 키보드 초점 표시: 지우지 않고, 글자를 감싸는 둥근 녹색 테두리로 작게 그린다. */
+.activity-panel :focus-visible {
+  outline: 2px solid var(--san);
+  outline-offset: 2px;
+  border-radius: 0.35rem;
 }
 
 .activity-panel-head {

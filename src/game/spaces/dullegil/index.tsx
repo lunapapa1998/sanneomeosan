@@ -9,7 +9,7 @@ import { Backdrop } from "./Backdrop";
 import { Finds } from "./Finds";
 import { Forest } from "./Forest";
 import { ForestBed } from "./ForestBed";
-import { DullegilOverlay, DullegilTour, endMeditation } from "./Meditation";
+import { DullegilOverlay, DullegilTour, quitMeditation } from "./Meditation";
 import { Props } from "./Props";
 import { createDullegilWorld, type DullegilWorld } from "./world";
 
@@ -65,5 +65,5 @@ export const dullegil = defineSpace<DullegilWorld>({
   Overlay: DullegilOverlay,
   actions: { "shared-forest": () => openShared("forest") },
   Tour: DullegilTour,
-  onLeave: endMeditation,
+  onLeave: quitMeditation,
 });

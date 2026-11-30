@@ -11,13 +11,33 @@ import { GuideDog } from "./GuideDog";
 import { isRunning, readMove } from "./input";
 import { clamp, damp, lerp, wrapAngle } from "./math";
 import { live, useGame } from "./store";
-import type { ActivityInteractable, Anchor, SeatInteractable, SpaceRuntime, XZ } from "./types";
+import { FLOOR_POSES, type ActivityInteractable, type Anchor, type FloorPose, type SeatInteractable, type SpaceRuntime, type XZ } from "./types";
 
 const WALK_SPEED = 4.2;
 const RUN_SPEED = 6.8;
 const BODY_RADIUS = 0.35;
 /** 허벅지 두께만큼은 좌판 위로 올라온다. */
 const SEAT_OFFSET = AVATAR_HIP - 0.1;
+
+/**
+ * 이 자리에 바닥에 앉아도 되는지(16차, 자유 명상). 비탈이 가파르거나 나무·바위·시설물에 너무 붙어 있으면
+ * 앉은 몸이 땅이나 사물에 파묻힌다. 그럴 때는 다른 곳으로 옮기지 않고, 선 채로 명상하게 둔다.
+ */
+function canSitOnFloor(runtime: SpaceRuntime, x: number, z: number, heading: number): boolean {
+  const h = runtime.heightAt(x, z);
+  const fx = Math.sin(heading);
+  const fz = Math.cos(heading);
+  // 뻗은 다리가 닿는 앞쪽과 몸의 양옆, 뒤쪽의 땅 높이를 잰다.
+  const probes: [number, number][] = [
+    [fx * 0.55, fz * 0.55],
+    [fz * 0.4, -fx * 0.4],
+    [-fz * 0.4, fx * 0.4],
+    [-fx * 0.35, -fz * 0.35],
+  ];
+  for (const [dx, dz] of probes) if (Math.abs(runtime.heightAt(x + dx, z + dz) - h) > 0.16) return false;
+  for (const c of runtime.colliders) if (Math.hypot(x + fx * 0.3 - c.x, z + fz * 0.3 - c.z) < c.r + 0.42) return false;
+  return true;
+}
 
 type Pose = ActivityInteractable["pose"];
 
@@ -27,7 +47,9 @@ type Pose = ActivityInteractable["pose"];
  */
 export function Player({ runtime, companion }: { runtime: SpaceRuntime; companion?: Companion | null }) {
   const group = useRef<THREE.Group>(null);
-  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0 });
+  const motion = useRef<AvatarMotion>({ phase: 0, moving: 0, sit: 0, lie: 0, recline: 0, floor: 0 });
+  /** 바닥 명상 자세를 이 자리에서 그대로 쓸 수 있는지(자리를 잡을 때 한 번 잰다). */
+  const floorOk = useRef<{ id: string; x: number; z: number; ok: boolean } | null>(null);
   const body = useRef({ x: 0, y: 0, z: 0, heading: 0, vx: 0, vz: 0, heldFor: 0, recline: 0 });
   const move = useRef({ x: 0, y: 0 });
   const spot = useRef<XZ>({ x: 0, z: 0 });
@@ -81,7 +103,16 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     const seat = held?.kind === "seat" ? (held as SeatInteractable) : undefined;
     const activity = held?.kind === "activity" ? (held as ActivityInteractable) : undefined;
     const anchor: Anchor | undefined = seat?.seat ?? activity?.anchor;
-    const pose: Pose | undefined = seat ? "sit" : activity?.pose;
+    let pose: Pose | undefined = seat ? "sit" : activity?.pose;
+    if (activity && anchor && FLOOR_POSES.includes(pose as FloorPose)) {
+      const f = floorOk.current;
+      if (!f || f.id !== activity.id || f.x !== anchor.x || f.z !== anchor.z) {
+        floorOk.current = { id: activity.id, x: anchor.x, z: anchor.z, ok: canSitOnFloor(runtime, anchor.x, anchor.z, anchor.heading) };
+      }
+      // 앉기 어려운 자리에서는 선 채로 명상한다(자리를 옮기지 않는다).
+      if (!floorOk.current?.ok) pose = "stand";
+    }
+    const floorPose = FLOOR_POSES.includes(pose as FloorPose) ? (pose as FloorPose) : null;
 
     readMove(move.current);
     let speed = 0;
@@ -151,6 +182,9 @@ export function Player({ runtime, companion }: { runtime: SpaceRuntime; companio
     m.prop = live.holding ?? activity?.prop ?? null;
     m.sit = lerp(m.sit, pose === "sit" ? 1 : 0, damp(8, dt));
     m.lie = lerp(m.lie, pose === "lie" ? 1 : 0, damp(5, dt));
+    if (floorPose) m.floorPose = floorPose;
+    // 천천히 앉고, 일어날 때도 천천히 일어난다.
+    m.floor = lerp(m.floor ?? 0, floorPose ? 1 : 0, damp(4.5, dt));
     m.moving = lerp(m.moving, clamp(speed / WALK_SPEED, 0, 1.4), damp(10, dt));
     m.phase += speed * dt * 2.3;
 

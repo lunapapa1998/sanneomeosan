@@ -88,8 +88,11 @@ for (const [space, actions] of Object.entries(SPACE_ACTIONS)) {
 }
 
 test("공통 메뉴와 공간별 메뉴는 따로 움직인다: 공간별 행동을 하는 중에도 공통 메뉴를 쓸 수 있다 @all", async ({ page }) => {
-  await openSpace(page, "dullegil", "&squirrel=home");
-  await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
+  await openSpace(page, "dullegil", "&spawn=bed&squirrel=home");
+  await page.keyboard.down("KeyW");
+  await expect(page.getByRole("button", { name: "침대의자에 눕기" })).toBeVisible();
+  await page.keyboard.up("KeyW");
+  await page.getByRole("button", { name: "침대의자에 눕기" }).click();
   await expect(page.getByRole("button", { name: /일어나기/ })).toBeVisible();
   // 누워 있는 채로 더보기를 열고 닫는다. 누운 자리는 그대로다.
   const seat = (await held(page)).seatedId;
@@ -133,49 +136,72 @@ test("쉬어가기 버튼은 없다. 벤치와 평상은 그대로 있고 다가
   expect(meditations).toBe(0);
 });
 
-test("명상하기는 숲의 침대의 침대의자 세 개 가운데 하나로 간다. 3분·5분·10분·자유를 고를 수 있다 @all", async ({ page }) => {
+test("명상하기는 숲의 침대로 옮겨 가지 않고 지금 선 자리에서 고른 자세로 앉는다. 3분·5분·10분·자유 @all", async ({ page }) => {
   await openSpace(page, "dullegil", "&squirrel=home");
-  // 침대의자는 세 개이고, 벤치와 평상과는 다른 대상이다.
+  // 침대의자 세 개는 그대로 있다(명상과 떨어진 독립 휴식).
   const list = await things(page);
   expect(list.filter((t) => t.id.startsWith("forest-bed-")).map((t) => t.kind)).toEqual(["activity", "activity", "activity"]);
-  expect(list.filter((t) => t.kind === "seat").map((t) => t.id).sort()).toEqual(["bench-peak", "bench-sun", "bench-view-a", "bench-view-b", "deck-rest"]);
+  const before = await player(page);
 
   await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
-  const panel = page.getByRole("region", { name: "숲의 침대" });
+  const panel = page.getByRole("region", { name: "숲에 머물기" });
   await expect(panel).toBeVisible();
-  const now = await held(page);
-  expect(now.seatedId).toMatch(/^forest-bed-[123]$/);
-  expect(now.activity).toBe("forest-bed");
+  await expect(panel).toContainText("잠시, 숲에 마음을 누이세요.");
+  expect((await held(page)).seatedId).toBeNull();
+  await expect(panel.getByRole("group", { name: "어떤 자세로 명상할까요?" }).getByRole("button")).toHaveText(["편하게 앉기", "가부좌 앉기", "무릎 감싸 안기"]);
   await expect(panel.getByRole("group", { name: "명상 시간" }).getByRole("button")).toHaveText(["3분", "5분", "10분", "자유"]);
-  // 시간을 골라 시작하면 타이머가 가고, 언제든 일어날 수 있다.
+  await expect(panel).toContainText("숲의 소리");
+  await expect(panel).toContainText("실제 남산의 현장음이 아닙니다.");
+  await expect(panel.getByText("오늘은 어떤 숲에 머물까요?")).toHaveCount(0);
+  await expect(panel.getByText(/여행자가 건넨 숲의 소리/)).toHaveCount(0);
+
+  await panel.getByRole("button", { name: "가부좌 앉기" }).click();
   await panel.getByRole("button", { name: "10분", exact: true }).click();
   await panel.getByRole("button", { name: "명상 시작하기" }).click();
-  await expect(panel.getByRole("timer")).toContainText(/^(10:00|09:5\d)$/);
-  await page.getByRole("button", { name: /일어나기/ }).click();
-  await expect(panel).toBeHidden();
+  // 몰입 화면: 남은 시간만 작게, 위아래 메뉴는 거둔다.
+  await expect(page.getByRole("timer")).toContainText(/(10:00|09:5\d)$/);
+  await expect(common(page)).toHaveCount(0);
+  await expect(bar(page)).toHaveCount(0);
+  const now = await held(page);
+  expect(now.seatedId).toBe("meditate-here");
+  expect(now.activity).toBe("meditate");
+  expect(await page.evaluate(() => (window as unknown as { __live: { pose: string } }).__live.pose)).toBe("lotus");
+  expect(far(await player(page), before)).toBeLessThan(0.4);
+  // 고른 자세는 이 기기에 남는다.
+  expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:profile") ?? "{}").meditationPose)).toBe("lotus");
+
+  await page.getByRole("button", { name: "일어나기" }).click();
   expect((await held(page)).seatedId).toBeNull();
+  await expect(common(page)).toBeVisible();
+  expect((await things(page)).some((t) => t.id === "meditate-here")).toBe(false);
 });
 
-test("정해 둔 명상 시간이 다 되면 명상이 끝났다고 알리고 개인 기록에 남는다", async ({ page }) => {
+test("정해 둔 명상 시간이 다 되면 일으키지 않고 마무리 인사를 띄우며, 기록은 한 번만 남는다", async ({ page }) => {
   await openSpace(page, "dullegil", "&squirrel=home");
   const meditations = () => page.evaluate(() => (JSON.parse(window.localStorage.getItem("sanneomeosan:v1:journal") ?? "{}").meditations ?? []) as { seconds: number; completed?: boolean }[]);
   expect(await meditations()).toHaveLength(0);
 
   await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
-  const panel = page.getByRole("region", { name: "숲의 침대" });
+  const panel = page.getByRole("region", { name: "숲에 머물기" });
   await panel.getByRole("button", { name: "3분", exact: true }).click();
   await panel.getByRole("button", { name: "명상 시작하기" }).click();
-  await expect(panel.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("timer")).toBeVisible();
   // 3분을 기다리지 않고 기기의 시계를 앞으로 돌린다. 끝나는 처리는 실제와 같은 길을 탄다(종소리는 귀로 확인해야 한다).
   await page.evaluate(() => {
     const real = Date.now.bind(Date);
     Date.now = () => real() + 181_000;
   });
-  await expect(panel).toContainText("3분의 명상을 마쳤습니다.");
-  await expect(panel).toContainText("지금까지 명상 1번");
+  await expect(page.getByText("조금은 가벼워졌나요?")).toBeVisible();
+  expect((await held(page)).seatedId).toBe("meditate-here");
   const logs = await meditations();
   expect(logs).toHaveLength(1);
   expect(logs[0].seconds).toBe(180);
+  // 더 머물기: 그 자리와 자세 그대로. 기록은 늘지 않는다.
+  await page.getByRole("button", { name: "더 머물기" }).click();
+  expect((await held(page)).seatedId).toBe("meditate-here");
+  await page.getByRole("button", { name: "일어나기" }).click();
+  expect((await held(page)).seatedId).toBeNull();
+  expect(await meditations()).toHaveLength(1);
 });
 
 test("숲의 관찰소는 들머리 안내판의 맞은편에 있다(길을 사이에 두고 마주 본다)", async ({ page }) => {
@@ -206,7 +232,7 @@ test("숲의 발견 버튼을 누르면 관찰소 앞으로 가서 숲의 발견
   await page.route(/supabase\.co/, (route) => route.abort());
   await openSpace(page, "dullegil", "&squirrel=home&server=on");
   await bar(page).getByRole("button", { name: "숲의 발견", exact: true }).click();
-  await expect(page.getByText("이번 주, 숲에서 만난 것들.", { exact: true })).toBeVisible();
+  await expect(page.getByText("오늘, 숲에서 무엇을 만났나요?", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "돌아가기" }).first().click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
   const watch = (await things(page)).find((t) => t.id === "forest-watch")!;
@@ -217,30 +243,36 @@ test("숲의 발견 버튼을 누르면 관찰소 앞으로 가서 숲의 발견
   await expect(page.getByRole("button", { name: /숲의 관찰소 둘러보기/ }).first()).toBeVisible();
 });
 
-test("숲의 발견을 건네는 양식은 사진 한 장, 사진의 종류 네 가지, 짧은 설명뿐이다 @all", async ({ page }) => {
+test("숲의 발견을 남기는 양식: 사진 한 장, 분류 일곱, 발견 이야기(선택), 접어 둔 사진 등록 안내 @all", async ({ page }) => {
   await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
   await page.route(/supabase\.co/, (route) => route.abort());
   await page.goto("/?quality=low&server=on&view=text&open=shared:forest");
-  await expect(page.getByRole("heading", { name: "이번 주, 숲에서 만난 것들." })).toBeVisible();
-  await page.getByRole("button", { name: "발견 건네기" }).first().click();
+  await expect(page.getByRole("heading", { name: "숲의 관찰소" })).toBeVisible();
+  await expect(page.getByText("아직 숲의 이야기가 도착하지 않았어요. 당신의 발견이 첫 이야기가 될 수 있어요.")).toBeVisible();
+  await page.getByRole("button", { name: "발견 남기기" }).first().click();
 
+  await expect(page.getByRole("heading", { name: "나의 발견 남기기" })).toBeVisible();
   await expect(page.locator('input[type="file"][accept="image/*"]')).toHaveCount(1);
-  await expect(page.getByRole("group", { name: "어떤 사진인가요?" }).getByRole("button")).toHaveText(["새", "나무", "꽃", "숲길"]);
-  await expect(page.getByLabel("짧은 설명 (선택)")).toBeVisible();
-  await expect(page.getByText(/건네는 이름:/)).toBeVisible();
+  await expect(page.getByText("사진 한 장 고르기")).toBeVisible();
+  await expect(page.getByRole("group", { name: "무엇을 발견했나요?" }).getByRole("button")).toHaveText(["새", "곤충", "나무", "꽃", "하늘", "숲길", "그 밖의 발견"]);
+  await expect(page.getByLabel("발견 이야기 (선택)")).toBeVisible();
+  await expect(page.getByText("발견한 여행자")).toBeVisible();
+  await expect(page.getByText(/나의 여행자에서 바꿀 수 있어요/)).toHaveCount(0);
   // 녹음, 장소, 날짜는 묻지 않는다.
   await expect(page.locator('input[type="file"][accept="audio/*"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /녹음/ })).toHaveCount(0);
   await expect(page.locator("select")).toHaveCount(0);
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
-  // 건네기 전에 확인할 것.
+  // 사진 등록 안내는 접혀 있고, 펴면 약속이 그대로 있다.
+  await expect(page.locator(".shared-promises")).toBeHidden();
+  await page.getByText("사진 등록 안내", { exact: true }).click();
   await expect(page.locator(".shared-promises")).toContainText("다른 사람의 얼굴, 개인정보, 사적인 대화가 담겨 있지 않습니다.");
   await expect(page.locator(".shared-promises")).toContainText("둥지나 굴처럼 야생동물이 사는 정확한 자리를 드러내지 않았습니다.");
   await expect(page.locator(".shared-promises")).toContainText("관리자가 확인한 뒤 공개되고, 건넨 때부터 7일 뒤에 사진과 함께 지워집니다.");
-  // 사진이 없으면 건넬 수 없다.
-  await page.getByLabel(/공개하는 데 동의/).check();
-  await page.getByRole("button", { name: "발견 건네기" }).last().click();
-  await expect(page.locator(".shared-error")).toContainText("건넬 사진을 골라 주세요.");
+  await expect(page.getByText("사진은 확인을 거쳐 공개되며, 등록한 날부터 7일간 보관됩니다.")).toBeVisible();
+  // 사진이 없으면 남길 수 없다.
+  await page.getByLabel("사진 등록 안내를 확인하고 공개에 동의합니다.").check();
+  await page.getByRole("button", { name: "발견 남기기" }).last().click();
+  await expect(page.locator(".shared-error")).toContainText("남길 사진을 한 장 골라 주세요.");
 });
 
 const stonesNow = (page: Page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:profile") ?? "{}").cairnStones as number);
@@ -262,11 +294,11 @@ test("나의 돌탑: 아래 메뉴로 돌탑 앞에 가서 소원을 적고 돌�
   const cairn = (await things(page)).find((t) => t.id === "cairn")!;
   expect(far(await player(page), cairn)).toBeLessThan(3);
 
-  await panel.getByLabel(/나의 소원/).fill("점검용 소원");
+  await panel.getByLabel(/마음속 소원/).fill("점검용 소원");
   const before = await page.evaluate(() => document.querySelectorAll("[data-squirrel-says]").length);
   expect(before).toBe(0);
   await panel.getByRole("button", { name: "돌 하나 올리기" }).click();
-  await expect(panel).toContainText("지금까지 1개를 올렸어요.");
+  await expect(panel).toContainText("마음을 담은 돌 1개");
   // 날다람쥐의 한마디(말풍선의 글. 화면 낭독기에도 같은 글이 전해진다). 대화 창이나 가운데 알림은 뜨지 않는다.
   await expect(page.locator("[data-squirrel-says]")).toHaveText("날다람쥐: 차곡차곡 쌓아 올린 마음이 높아졌어요!");
   await expect(page.locator(".toast")).toHaveCount(0);
@@ -277,7 +309,7 @@ test("나의 돌탑: 아래 메뉴로 돌탑 앞에 가서 소원을 적고 돌�
 
   // E로 올려도 같다(다가가서 누르는 기존 방식).
   await page.locator(".action-button", { hasText: "돌 하나 올리기" }).click();
-  await expect(panel).toContainText("지금까지 2개를 올렸어요.");
+  await expect(panel).toContainText("마음을 담은 돌 2개");
   expect(await stonesNow(page)).toBe(2);
   const profile = await page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:profile") ?? "{}"));
   expect(profile.cairnWish).toBe("점검용 소원");
@@ -293,8 +325,8 @@ test("나의 돌탑: 허물고 새로 올리기는 확인을 거치고, 이전 �
   await seed(page, KEYS.profile, { nickname: "점검", visits: 1, cairnStones: 3, cairnWish: "첫 번째 소원" });
   await openSpace(page, "dullegil", "&spawn=cairn&squirrel=home");
   const panel = cairnPanel(page);
-  await expect(panel).toContainText("지금까지 3개를 올렸어요.");
-  await expect(panel.getByLabel(/나의 소원/)).toHaveValue("첫 번째 소원");
+  await expect(panel).toContainText("마음을 담은 돌 3개");
+  await expect(panel.getByLabel(/마음속 소원/)).toHaveValue("첫 번째 소원");
 
   // 그만두면 그대로다.
   await panel.getByRole("button", { name: "허물고 새로 올리기" }).click();
@@ -306,14 +338,14 @@ test("나의 돌탑: 허물고 새로 올리기는 확인을 거치고, 이전 �
   // 확인하면 돌탑이 비고 새 소원을 적을 수 있다.
   await panel.getByRole("button", { name: "허물고 새로 올리기" }).click();
   await panel.getByRole("button", { name: "허물고 새로 시작하기" }).click();
-  await expect(panel).toContainText("아직 올린 돌이 없어요.");
-  await expect(panel.getByLabel(/나의 소원/)).toHaveValue("");
+  await expect(panel).toContainText("마음을 담은 돌 0개");
+  await expect(panel.getByLabel(/마음속 소원/)).toHaveValue("");
   expect(await stonesNow(page)).toBe(0);
   const wishes = await page.evaluate(() => JSON.parse(window.localStorage.getItem("sanneomeosan:v1:journal") ?? "{}").wishes as { wish: string; stones: number }[]);
   expect(wishes).toHaveLength(1);
   expect(wishes[0]).toMatchObject({ wish: "첫 번째 소원", stones: 3 });
 
-  await panel.getByLabel(/나의 소원/).fill("두 번째 소원");
+  await panel.getByLabel(/마음속 소원/).fill("두 번째 소원");
   await panel.getByRole("button", { name: "돌 하나 올리기" }).click();
   expect(await stonesNow(page)).toBe(1);
 

@@ -1,6 +1,7 @@
 import type { SpaceId } from "@/game/core/types";
 import type { TravelKind } from "@/lib/travel";
 import { useStudyUi } from "./library/study";
+import { openMeditation } from "./dullegil/meditate";
 
 /**
  * 화면 아래 행동 메뉴. 공간 속의 사물에 다가가 누르는 것과 같은 일을, 어디에 서 있든 한 번에 한다.
@@ -15,6 +16,8 @@ export interface QuickAction {
   needsShared?: boolean;
   /** 자리로 가기 전에 할 일(같은 자리에서 하는 일이 둘일 때 어느 쪽인지 알려 준다). */
   before?: () => void;
+  /** 자리를 옮기지 않고 지금 선 곳에서 여는 일(16차: 자유 명상). 있으면 ids 대신 이것을 부른다. */
+  open?: () => void;
 }
 
 export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
@@ -22,7 +25,8 @@ export const QUICK_ACTIONS: Record<SpaceId, QuickAction[]> = {
     // 15차(기획자 확정): 둘레길의 메인 기능은 나의 돌탑, 명상하기, 숲의 발견 셋이다.
     // "쉬어가기"는 명상하기와 겹쳐 메뉴에서 뺐다. 벤치와 평상은 그대로 있고, 다가가서 E로 앉는다.
     { label: "나의 돌탑", ids: ["cairn"] },
-    { label: "명상하기", ids: ["forest-bed-2", "forest-bed-1", "forest-bed-3"] },
+    // 16차: 명상하기는 숲의 침대에서 떼어 냈다. 어디서든 지금 선 자리에서 명상 설정창을 연다(침대로 옮겨 가지 않는다).
+    { label: "명상하기", ids: [], open: () => openMeditation() },
     { label: "숲의 발견", ids: ["forest-watch"], needsShared: true },
   ],
   library: [

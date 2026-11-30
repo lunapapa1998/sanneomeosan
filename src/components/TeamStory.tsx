@@ -7,9 +7,18 @@ import { BRAND } from "@/lib/brand";
  */
 export function TeamStory() {
   const s = BRAND.teamStory;
+  // "일상에서 발견한 이야기를 / 콘텐츠로 만드는 창작집단": 원고의 문장은 그대로 두고 줄만 나눈다.
+  const cut = s.head.indexOf("이야기를") + "이야기를".length;
+  const headLines = [s.head.slice(0, cut), s.head.slice(cut).trim()];
   return (
     <div className="team-story">
-      <p className="team-story-head">{s.head}</p>
+      {/* 16차: 소개 문구는 본문과 떨어진 독립된 머리글이다. 본문보다 한 단계 크게, 의도적으로 두 줄로 나눈다.
+          아래의 얇은 선이 머리글과 본문을 가른다(테두리나 바탕색은 쓰지 않는다). */}
+      <p className="team-story-head">
+        {headLines[0]}{" "}
+        <br />
+        {headLines[1]}
+      </p>
       <p>{s.team}</p>
       {/* 15차: 굵은 글씨로 강조하지 않고 소개 글처럼 차분하게 적는다(문장은 원고 그대로). */}
       <p>

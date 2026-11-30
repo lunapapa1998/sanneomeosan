@@ -19,22 +19,19 @@ test("첫 화면에 입장 문구와 장소 질문이 원문 그대로 보인다
   await expect(panel.locator(".entry2-body")).toContainText("숲길을 걷고, 창가에서 책을 읽고, 서울의 밤을 바라보세요. 케이블카를 타고 여행자들이 남긴 풍경도 만나보세요.");
   await expect(panel.locator(".entry2-body-last")).toHaveText("마음에 드는 공간에서 원하는 만큼 머물다 가세요.");
   await expect(panel).toContainText("오늘은 어디에 머물까요?");
-  // 장소 카드에는 이름과 오늘 날짜만 있다. 공간의 동사와 설명은 없다.
-  const now = await page.evaluate(() => {
-    const d = new Date();
-    return `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
-  });
+  // 16차: 장소 카드에는 그림과 이름만 있다. 날짜·시간·공간의 동사와 설명은 없다.
   const cards = panel.locator(".place-card2-text");
   await expect(cards).toHaveCount(4);
-  await expect(cards.locator(".place-card2-name")).toHaveText(["남산둘레길", "남산도서관", "남산 전망대", "남산케이블카"]);
-  await expect(cards.locator(".place-card2-date")).toHaveText([now, now, now, now]);
-  for (const gone of ["비우다", "채우다", "만나다", "남기다", "산책과 명상", "독서와 몰입", "야경과 마음", "풍경과 기록", "오전"]) {
+  await expect(cards).toHaveText(["남산둘레길", "남산도서관", "남산 전망대", "남산케이블카"]);
+  await expect(panel.locator(".place-card2-date")).toHaveCount(0);
+  for (const gone of ["비우다", "채우다", "만나다", "남기다", "산책과 명상", "독서와 몰입", "야경과 마음", "풍경과 기록", "오전", "요일"]) {
     await expect(panel.locator(".picker")).not.toContainText(gone);
   }
-  // 서울로로 들어가는 카드: 제목 아래에 브랜드 철학 한 문장.
+  // 서울로로 들어가는 카드(16차): 제목 아래에 "아직 만나지 못한 서울 이야기". 철학 문장은 내렸다.
   const beyond = panel.locator(".region-card2.is-beyond");
   await expect(beyond.locator(".region-card2-name")).toHaveText("남산 너머의 서울로");
-  await expect(beyond.locator(".region-card2-state")).toHaveText("발밑의 길을 살피면, 남산 너머의 길이 보입니다.");
+  await expect(beyond.locator(".region-card2-state")).toHaveText("아직 만나지 못한 서울 이야기");
+  await expect(panel).not.toContainText("발밑의 길을 살피면");
   await expect(panel).not.toContainText("더 넓은 서울 둘러보기");
 });
 
@@ -112,8 +109,8 @@ test("둘레길의 숲의 관찰소는 가까이에서 열 수 있고, 제목은
   await openSpace(page, "dullegil", "&spawn=watch&squirrel=home&server=on");
   await expect(page.getByRole("button", { name: /숲의 관찰소 둘러보기/ }).first()).toBeVisible();
   await page.keyboard.press("KeyE");
-  await expect(page.getByText("이번 주, 숲에서 만난 것들.", { exact: true })).toBeVisible();
-  await expect(page.getByText(/무심코 지나쳤던 작은 생명들\.\s*누군가 발견한 남산의 자연을 만나보세요\./)).toBeVisible();
+  await expect(page.getByText("오늘, 숲에서 무엇을 만났나요?", { exact: true })).toBeVisible();
+  await expect(page.getByText(/무심코 지나쳤던 작은 생명들\.\s*여행자들이 발견한 남산의 자연을 만나보세요\./)).toBeVisible();
 });
 
 for (const space of ["dullegil", "library", "summit", "cablecar"]) {

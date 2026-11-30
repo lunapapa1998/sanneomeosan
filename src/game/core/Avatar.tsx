@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { DEFAULT_HEART, type EyeStage, type HatId } from "@/lib/traveler";
 import { lerp } from "./math";
+import type { FloorPose } from "./types";
 
 /**
  * 작은 여행자(LITTLE TRAVELER). 산넘어산의 모든 방문객이 쓰는 하나의 모델이다.
@@ -25,6 +26,10 @@ export interface AvatarMotion {
   lie: number;
   /** 누울 때 등이 세워진 각도. 다리는 이만큼 접혀 수평으로 놓인다. */
   recline: number;
+  /** 0 = 서 있음, 1 = 바닥에 앉음(명상 자세, 16차). */
+  floor?: number;
+  /** 바닥에 앉는 자세. floor 가 0보다 클 때만 쓴다. */
+  floorPose?: FloorPose;
   /** 지금 손에 든 행동 소품. 없으면 빈손. */
   prop?: HandProp | null;
 }
@@ -44,6 +49,21 @@ export const AVATAR_HIP = 0.36;
 const LIE_SHIFT = 0.7 - AVATAR_HIP;
 /** 누웠을 때 다리가 수평보다 아래로 처지는 각도. */
 const LIE_LEG_DROOP = 0.17;
+/** 바닥에 앉을 때 몸을 내리는 높이: 엉덩이가 땅에 닿을 만큼(다리 두께는 남긴다). */
+const FLOOR_DROP = AVATAR_HIP - 0.13;
+/**
+ * 바닥 명상 자세의 관절 각도(라디안, 16차). 무릎과 팔꿈치가 없는 몸이라 다리와 팔 한 마디의 방향으로 자세를 그린다.
+ * legX: 다리를 앞으로 드는 각(-π/2 이 수평), legZ: 다리를 안쪽으로 모으는 각(왼다리 기준, 오른다리는 반대),
+ * armX: 팔을 앞(-)·뒤(+)로, armZ: 팔을 바깥으로 벌리는 각(왼팔 기준), lean: 몸을 앞(+)·뒤(-)로, head: 고개(+ 숙임, - 듦).
+ */
+const FLOOR_SHAPE: Record<FloorPose, { legX: number; legZ: number; legFwd: number; armX: number; armZ: number; lean: number; head: number }> = {
+  // 편하게 앉기: 두 다리를 앞으로 나란히 쭉(벌리지 않는다), 팔은 몸 뒤의 바닥을 짚고, 상체를 살짝 뒤로.
+  relax: { legX: -1.5, legZ: 0, legFwd: 0.05, armX: 0.62, armZ: 0.42, lean: -0.2, head: -0.04 },
+  // 가부좌: 무릎을 양옆으로 내고 발을 앞에 모은 실루엣. 손은 무릎 위에, 상체는 편하게 세운다.
+  lotus: { legX: -1.48, legZ: 0.5, legFwd: 0.1, armX: -0.5, armZ: 0.2, lean: 0, head: 0.03 },
+  // 무릎 감싸 안기: 다리를 앞으로 비스듬히 세우고 두 팔을 앞으로 모아 감싼다. 등을 웅크리지 않고 고개는 살짝 든다.
+  hug: { legX: -1.95, legZ: -0.05, legFwd: 0.17, armX: -1.28, armZ: -0.3, lean: -0.04, head: -0.12 },
+};
 
 const BODY = "#F6F1E6";
 const EYE = "#3B3D36";
@@ -300,7 +320,7 @@ function isDark(hex: string): boolean {
 }
 
 /**
- * 티셔츠 앞의 글자 "I ♥ 남산". 한 줄로 적는다(뒤에는 여행자의 이름이 적힌다: useNamePrint).
+ * 티셔츠 등의 글자 "I ♥ 남산"(16차에 앞에서 등으로 옮김). 한 줄로 적는다(앞가슴에는 여행자의 이름: useNamePrint).
  * 글자는 화면 글꼴로 그리고, 하트는 여행자가 고른 색으로 직접 그린다(글꼴의 하트 기호는 기기마다 모양이 달라 쓰지 않는다).
  * 기기 안에서 작은 그림 한 장을 그릴 뿐이고, 서버나 그림 생성 기능을 쓰지 않는다.
  */
@@ -349,8 +369,8 @@ function useShirtPrint(word: string, heart: string, outfit: string): { map: THRE
 }
 
 /**
- * 티셔츠 뒷면의 여행자 이름(15차). 나의 여행자에서 적은 이름을 그대로 한 줄로 적는다.
- * 이름이 길면 띠가 길어지고, 옆구리를 넘을 만큼 길면 띠의 높이가 줄어 글자가 작아진다(잘리지 않는다).
+ * 티셔츠 앞가슴의 여행자 이름(15차에는 등, 16차에 앞으로). 나의 여행자에서 적은 이름을 그대로 한 줄로 적는다.
+ * 이름이 길면 띠가 길어지고, 가슴 폭을 넘을 만큼 길면 띠의 높이가 줄어 글자가 작아진다(잘리지 않는다).
  */
 function useNamePrint(name: string, outfit: string): { map: THREE.CanvasTexture; aspect: number } | null {
   const print = useMemo(() => {
@@ -379,14 +399,28 @@ function useNamePrint(name: string, outfit: string): { map: THREE.CanvasTexture;
   return print;
 }
 
-/** 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. turn 이 0이면 앞, Math.PI 면 뒤다. */
-function PrintBand({ print, turn }: { print: { map: THREE.CanvasTexture; aspect: number }; turn: number }) {
+/**
+ * 글자가 놓이는 면: 티셔츠의 둥근 면을 따라 살짝 감싼 띠. turn 이 0이면 앞, Math.PI 면 뒤다.
+ * size 는 글자 띠의 높이, maxArc 는 띠가 감쌀 수 있는 가장 넓은 각, y 는 띠의 높이 자리.
+ */
+function PrintBand({
+  print,
+  turn,
+  size,
+  maxArc,
+  y,
+}: {
+  print: { map: THREE.CanvasTexture; aspect: number };
+  turn: number;
+  size: number;
+  maxArc: number;
+  y: number;
+}) {
   const aspect = print.aspect;
   const band = useMemo(() => {
-    // 띠의 길이를 글자에 맞춘다. 너무 길어 옆구리로 넘어가면 높이를 줄여 한 줄을 지킨다.
-    const maxArc = 1.75;
+    // 띠의 길이를 글자에 맞춘다. 너무 길어 정한 폭을 넘으면 높이를 줄여 한 줄을 지킨다.
     const radius = 0.385;
-    let height = 0.17;
+    let height = size;
     let arc = (aspect * height) / radius;
     if (arc > maxArc) {
       height *= maxArc / arc;
@@ -396,23 +430,27 @@ function PrintBand({ print, turn }: { print: { map: THREE.CanvasTexture; aspect:
     // 티셔츠 몸통과 같은 비율로 눌러 겉면에 붙인다.
     geometry.scale(1.1, 1, 0.95);
     return geometry;
-  }, [aspect]);
+  }, [aspect, size, maxArc]);
   useEffect(() => () => band.dispose(), [band]);
   return (
-    <mesh geometry={band} position={[0, 0.655, 0]} rotation={[0, turn, 0]}>
+    <mesh geometry={band} position={[0, y, 0]} rotation={[0, turn, 0]}>
       <meshLambertMaterial map={print.map} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
     </mesh>
   );
 }
 
-/** 앞에는 "I ♥ 지역", 뒤에는 여행자의 이름. 이름이 없으면 뒤는 비워 둔다. */
+/**
+ * 16차: 앞가슴에는 여행자의 이름을 작고 단정하게, 등에는 "I ♥ 지역"을 크고 또렷하게.
+ * 걷는 동안 여행자의 뒷모습을 보는 시간이 길어, 지역에 대한 애정을 담은 글자를 등에 둔다. 이름이 없으면 앞은 비워 둔다.
+ * 꾸미기 화면, 걷는 화면, 다른 여행자의 모습, 순간 담기의 사진이 모두 이 한 곳을 쓴다.
+ */
 function ShirtPrint({ word, heart, outfit, name }: { word: string; heart: string; outfit: string; name: string }) {
-  const front = useShirtPrint(word, heart, outfit);
-  const back = useNamePrint(name, outfit);
+  const love = useShirtPrint(word, heart, outfit);
+  const tag = useNamePrint(name, outfit);
   return (
     <>
-      {front && <PrintBand print={front} turn={0} />}
-      {back && <PrintBand print={back} turn={Math.PI} />}
+      {tag && <PrintBand print={tag} turn={0} size={0.072} maxArc={0.9} y={0.7} />}
+      {love && <PrintBand print={love} turn={Math.PI} size={0.2} maxArc={2.0} y={0.645} />}
     </>
   );
 }
@@ -447,30 +485,45 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
   const postcard = useRef<THREE.Group>(null);
   /** 소품을 드는 정도(0 = 빈손, 1 = 두 손으로 듦)와 마지막으로 든 소품. */
   const hold = useRef({ amount: 0, last: null as HandProp | null });
+  const eyesRef = useRef<THREE.Group>(null);
+  // 눈 깜빡임(16차): 몇 초에 한 번, 0.14초 동안 눈을 감았다 뜬다. 여행자마다 박자가 조금씩 다르다.
+  const blink = useRef({ next: 2.5 });
 
   useFrame(({ clock }) => {
     const m = motion.current;
     if (!m) return;
     const t = clock.elapsedTime;
-    const walk = Math.min(m.moving, 1.3) * (1 - m.lie) * (1 - m.sit);
+    const floor = m.floor ?? 0;
+    const walk = Math.min(m.moving, 1.3) * (1 - m.lie) * (1 - m.sit) * (1 - floor);
     const sit = m.sit;
     const lie = m.lie;
     const sin = Math.sin(m.phase);
     const swing = sin * 0.7 * walk;
+    const fp = FLOOR_SHAPE[m.floorPose ?? "relax"];
 
-    if (root.current) root.current.position.y = LIE_SHIFT * lie;
+    // 바닥에 앉으면 엉덩이가 땅에 닿을 만큼 몸 전체를 내린다.
+    if (root.current) root.current.position.y = LIE_SHIFT * lie - FLOOR_DROP * floor;
     // 누우면 다리를 앞으로 뻗어 발받침에 얹는다(수평에서 살짝 아래로). 팔은 힘을 빼고 몸 옆에 둔다.
     const lieLeg = -m.recline + LIE_LEG_DROOP;
-    if (legL.current) legL.current.rotation.x = lerp(lerp(swing, SIT_LEG, sit), lieLeg, lie);
-    if (legR.current) legR.current.rotation.x = lerp(lerp(-swing, SIT_LEG, sit), lieLeg, lie);
+    if (legL.current) {
+      legL.current.rotation.x = lerp(lerp(lerp(swing, SIT_LEG, sit), lieLeg, lie), fp.legX, floor);
+      legL.current.rotation.z = fp.legZ * floor;
+      // 둥근 몸통에 다리가 묻히지 않게, 바닥에 앉을 때는 다리의 뿌리를 조금 앞으로 낸다.
+      legL.current.position.z = fp.legFwd * floor;
+    }
+    if (legR.current) {
+      legR.current.rotation.x = lerp(lerp(lerp(-swing, SIT_LEG, sit), lieLeg, lie), fp.legX, floor);
+      legR.current.rotation.z = -fp.legZ * floor;
+      legR.current.position.z = fp.legFwd * floor;
+    }
     if (armL.current) {
-      armL.current.rotation.x = lerp(lerp(-swing * 0.9, -0.5, sit), -0.3, lie);
-      armL.current.rotation.z = 0.26 + lie * 0.1;
+      armL.current.rotation.x = lerp(lerp(lerp(-swing * 0.9, -0.5, sit), -0.3, lie), fp.armX, floor);
+      armL.current.rotation.z = lerp(0.26 + lie * 0.1, fp.armZ, floor);
     }
     if (armR.current) {
       // 흰지팡이를 든 팔은 앞으로 내밀고, 걸을 때 지팡이 끝이 좌우로 길을 살핀다.
-      armR.current.rotation.x = lerp(lerp(cane ? -0.35 : swing * 0.9, -0.5, sit), -0.3, lie);
-      armR.current.rotation.z = -0.26 - lie * 0.1;
+      armR.current.rotation.x = lerp(lerp(lerp(cane ? -0.35 : swing * 0.9, -0.5, sit), -0.3, lie), fp.armX, floor);
+      armR.current.rotation.z = lerp(-0.26 - lie * 0.1, -fp.armZ, floor);
     }
     // 소품을 들면 두 팔을 앞으로 모아 올린다. 내려놓을 때는 작아지며 사라진다.
     const h = hold.current;
@@ -497,17 +550,22 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
       item.scale.setScalar(Math.max(h.amount, 0.001));
     }
     if (caneSwing.current) caneSwing.current.rotation.z = sin * 0.26 * walk;
+    if (eyesRef.current) {
+      const b = blink.current;
+      if (t > b.next + 0.14) b.next = t + 2.6 + Math.random() * 3.4;
+      eyesRef.current.scale.y = t > b.next ? 0.12 : 1;
+    }
     if (body.current) {
       // 통통 튀는 걸음: 발을 디딜 때마다 몸이 살짝 떠오르고 눌린다.
       const bounce = Math.abs(sin);
       body.current.position.y = bounce * 0.075 * walk;
       // 가만히 있을 때는 숨 쉬듯 아주 조금 움직이고, 누우면 그 숨이 느리고 깊어진다.
       body.current.scale.y = 1 + (bounce - 0.5) * 0.045 * walk + Math.sin(t * lerp(1.7, 1.1, lie)) * lerp(0.008, 0.014, lie);
-      body.current.rotation.x = lerp(0.06 * walk, -0.04, sit);
+      body.current.rotation.x = lerp(lerp(0.06 * walk, -0.04, sit), fp.lean, floor);
       body.current.rotation.z = Math.cos(m.phase) * 0.045 * walk;
     }
     if (head.current) {
-      head.current.rotation.x = Math.sin(t * 0.6) * 0.02 - sit * 0.05;
+      head.current.rotation.x = Math.sin(t * 0.6) * 0.02 - sit * 0.05 + fp.head * floor;
       head.current.rotation.y = Math.sin(t * 0.23) * 0.06 * (1 - walk * 0.8);
     }
   });
@@ -540,7 +598,9 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
             <sphereGeometry args={[HEAD_R, 40, 28]} />
             <Matte color={BODY} glow={0.16} />
           </mesh>
-          <Eyes stage={eyes} />
+          <group ref={eyesRef}>
+            <Eyes stage={eyes} />
+          </group>
           {hat && <Hat id={hat} />}
         </group>
 

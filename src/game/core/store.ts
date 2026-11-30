@@ -2,8 +2,9 @@ import { create } from "zustand";
 import {CAIRN_MAX, DEFAULT_PROFILE, loadProfile, saveProfile, type Profile } from "@/lib/profile";
 import { randomNickname } from "@/lib/traveler";
 import { ambience } from "./ambience";
-import { cheerSquirrel } from "./squirrelState";
-import type { ActivityInteractable, EnvironmentPreset, Interactable, SignInteractable, SpaceId } from "./types";
+import { attendSquirrel, cheerSquirrel, useSquirrel } from "./squirrelState";
+import { peerSpots } from "./together";
+import type { ActivityInteractable, CameraShot, EnvironmentPreset, FloorPose, Interactable, SignInteractable, SpaceId } from "./types";
 
 export type Phase = "entry" | "playing";
 export type Quality = "high" | "low";
@@ -41,6 +42,11 @@ interface GameState {
   toast: { text: string; key: number } | null;
   /** 풍경만 보이도록 화면 UI를 숨긴 상태. */
   uiHidden: boolean;
+  /**
+   * 몰입 상태(16차): 명상하거나 사진을 찍는 동안 위의 공통 메뉴와 아래 메뉴, 행동 안내, 날다람쥐를 잠시 거둔다.
+   * "화면 UI 숨기기"와 달리 그 활동의 작은 조작만 남긴다. 활동이 끝나면 공간이 되돌린다.
+   */
+  immersive: boolean;
   /** 공간이 기본 하늘과 빛을 덮어쓸 때(계절 등). */
   environment: EnvironmentPreset | null;
   /** 현재 공간이 등록한 action 함수들. */
@@ -76,6 +82,12 @@ interface GameState {
   setQuality: (quality: Quality) => void;
   showToast: (text: string) => void;
   setUiHidden: (hidden: boolean) => void;
+  setImmersive: (on: boolean) => void;
+  /**
+   * 16차: 지금 선 자리에서 바닥에 앉는다(자유 명상). 이 자리에만 잠깐 있는 자리(MEDITATE_SPOT)를 만들어
+   * 앉기·눕기와 같은 방식으로 다룬다. 걷거나 일어나면 그 자리는 사라진다. 이미 벤치·평상·침대에 있으면 아무것도 바꾸지 않는다.
+   */
+  sitHere: (pose: FloorPose) => void;
   setEnvironment: (preset: EnvironmentPreset | null) => void;
   /** Esc 한 번으로 가장 위에 열린 것부터 닫는다. */
   dismiss: () => void;
@@ -83,7 +95,26 @@ interface GameState {
 
 let toastKey = 0;
 
-const CLEARED = { nearbyId: null, seatedId: null, activity: null, sign: null, uiHidden: false } as const;
+const CLEARED = { nearbyId: null, seatedId: null, activity: null, sign: null, uiHidden: false, immersive: false } as const;
+
+/** 자유 명상의 자리(그 자리에만 잠깐 있는 상호작용 대상)의 이름. */
+export const MEDITATE_SPOT = "meditate-here";
+const withoutSpot = (list: Interactable[]) => list.filter((i) => i.id !== MEDITATE_SPOT);
+
+/**
+ * 16차: 다른 여행자가 이미 앉거나 누워 있는 자리인지. 함께 걷기로 받은 자리와 자세만 본다(서버에 저장하지 않는 값).
+ * 동시에 같은 자리를 고르면 서로의 소식이 닿기 전이라 겹칠 수 있다(예약 제도는 두지 않는다, docs/DECISIONS.md B180).
+ */
+export function takenByOther(target: Interactable): boolean {
+  const spot = target.kind === "seat" ? target.seat : target.kind === "activity" ? target.anchor : null;
+  if (!spot || target.id === MEDITATE_SPOT) return false;
+  for (const peer of peerSpots.values()) {
+    if (peer.pose === "stand" || peer.pose === "hidden") continue;
+    if (Math.hypot(peer.x - spot.x, peer.z - spot.z) < 0.45) return true;
+  }
+  return false;
+}
+const TAKEN = "다른 여행자가 쉬고 있는 자리예요. 다른 자리를 찾아보세요.";
 
 export const useGame = create<GameState>((set, get) => ({
   phase: "entry",
@@ -104,6 +135,7 @@ export const useGame = create<GameState>((set, get) => ({
   quality: "high",
   toast: null,
   uiHidden: false,
+  immersive: false,
   environment: null,
   actions: {},
 
@@ -147,11 +179,19 @@ export const useGame = create<GameState>((set, get) => ({
     // 타고 있는 케이블카처럼 잠긴 활동 중에는 옮겨 가지 않는다.
     const held = s.interactables.find((i) => i.id === s.seatedId);
     if (held?.kind === "activity" && held.locked) return;
-    const candidates = s.interactables.filter((i) => ids.includes(i.id) && i.enabled !== false);
-    if (candidates.length === 0) {
+    const all = s.interactables.filter((i) => ids.includes(i.id) && i.enabled !== false);
+    if (all.length === 0) {
       s.showToast("지금은 갈 수 없어요. 잠시 뒤에 다시 눌러 주세요.");
       return;
     }
+    // 16차: 다른 여행자가 쉬고 있는 자리에는 겹쳐 앉지 않는다. 비어 있는 자리 가운데에서 고른다.
+    const candidates = all.filter((i) => !takenByOther(i));
+    if (candidates.length === 0) {
+      s.showToast(TAKEN);
+      return;
+    }
+    // 바닥 명상 중에 다른 곳으로 옮겨 가면, 그 자리에만 있던 명상 자리를 거둔다.
+    if (s.seatedId === MEDITATE_SPOT) set({ interactables: withoutSpot(s.interactables) });
     // 여러 곳이면 지금 서 있는 곳에서 가장 가까운 자리로 간다.
     const target = candidates.reduce((best, i) => (Math.hypot(i.x - live.playerX, i.z - live.playerZ) < Math.hypot(best.x - live.playerX, best.z - live.playerZ) ? i : best));
     const spot = target.kind === "activity" ? target.anchor : target.kind === "seat" ? target.seat : target.kind === "action" || target.kind === "cairn" ? (target.stand ?? null) : null;
@@ -205,6 +245,10 @@ export const useGame = create<GameState>((set, get) => ({
     }
     const target = s.interactables.find((i) => i.id === s.nearbyId);
     if (!target || target.enabled === false) return;
+    if ((target.kind === "seat" || target.kind === "activity") && takenByOther(target)) {
+      s.showToast(TAKEN);
+      return;
+    }
     if (target.kind === "seat") {
       set({ seatedId: target.id, activity: null, sign: null });
     } else if (target.kind === "activity") {
@@ -224,12 +268,12 @@ export const useGame = create<GameState>((set, get) => ({
     const current = s.interactables.find((i) => i.id === s.seatedId) as ActivityInteractable | undefined;
     if (current?.kind === "activity" && current.locked) return;
     goBack();
-    set({ seatedId: null, activity: null, uiHidden: false });
+    set({ seatedId: null, activity: null, uiHidden: false, immersive: false, interactables: withoutSpot(s.interactables) });
   },
   // 탈것에서 내리는 등 공간이 직접 끝내는 활동은 그 자리(내린 곳)에 그대로 선다.
   leaveActivity: () => {
     live.returnTo = null;
-    set({ seatedId: null, activity: null, uiHidden: false });
+    set({ seatedId: null, activity: null, uiHidden: false, immersive: false, interactables: withoutSpot(get().interactables) });
   },
   closeSign: () => set({ sign: null }),
   setMenuOpen: (open) => set({ menuOpen: open }),
@@ -244,6 +288,27 @@ export const useGame = create<GameState>((set, get) => ({
   },
   showToast: (text) => set({ toast: { text, key: ++toastKey } }),
   setUiHidden: (hidden) => set({ uiHidden: hidden }),
+  setImmersive: (on) => {
+    if (get().immersive !== on) set({ immersive: on });
+  },
+  sitHere: (pose) => {
+    const s = get();
+    if (s.phase !== "playing" || s.seatedId) return;
+    const spot: ActivityInteractable = {
+      id: MEDITATE_SPOT,
+      kind: "activity",
+      activity: "meditate",
+      label: "명상하기",
+      exitLabel: "일어나기",
+      pose,
+      x: live.playerX,
+      z: live.playerZ,
+      radius: 0.1,
+      anchor: { x: live.playerX, y: live.playerY, z: live.playerZ, heading: live.heading },
+    };
+    live.returnTo = null;
+    set({ interactables: [...withoutSpot(s.interactables), spot], nearbyId: MEDITATE_SPOT, seatedId: MEDITATE_SPOT, activity: "meditate", sign: null });
+  },
   setEnvironment: (preset) => set({ environment: preset }),
 
   dismiss: () => {
@@ -292,30 +357,18 @@ export const live = {
   cameraReturn: null as { yaw: number; frames: number } | null,
   /** 풍경만 찍을 때 캐릭터를 잠시 그리지 않는다. */
   hideAvatar: false,
+  /** 활동 중에 잠시 바꿔 쓰는 카메라 구도(16차, 숲의 침대에서 하늘이나 나무를 바라볼 때). 없으면 활동의 구도. */
+  gaze: null as CameraShot | null,
   /** 활동과 상관없이 지금 손에 든 소품(순간 담기 창을 열면 카메라). */
   holding: null as "book" | "camera" | "postcard" | null,
   /** 지금의 자세와 손에 든 것. 함께 걷는 여행자에게 알려 주는 값이다. */
-  pose: "stand" as "stand" | "sit" | "lie" | "hidden",
+  pose: "stand" as "stand" | "sit" | "lie" | "hidden" | FloorPose,
   recline: 0,
   prop: null as "book" | "camera" | "postcard" | null,
 };
 
-// 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
-/**
- * 돌탑에 돌을 하나 올린다(다가가서 E, 또는 돌탑 창의 버튼). 돌의 수는 이 기기에만 저장한다.
- * 올릴 때마다 화면 가운데에 알림을 띄우지 않는다(15차). 날다람쥐가 곁으로 와서 작은 말풍선으로 한마디 건넨다.
- * 다 쌓였을 때만 한 번 알려 준다.
- */
-export function addCairnStone(): void {
-  const s = useGame.getState();
-  const cairn = s.interactables.find((i) => i.kind === "cairn");
-  if (s.profile.cairnStones >= CAIRN_MAX) {
-    s.showToast("돌탑이 충분히 높아졌어요.");
-    return;
-  }
-  s.updateProfile({ cairnStones: s.profile.cairnStones + 1 });
-  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
-  // 날다람쥐는 돌탑 곁, 여행자의 옆쪽에 와서 돌탑을 바라본다(여행자와 돌탑 사이를 막지 않는다).
+/** 돌탑 곁, 여행자의 옆쪽에 날다람쥐가 설 자리. 돌탑을 바라보고, 여행자와 돌탑 사이를 막지 않는다. */
+function cairnSide(cairn: { x: number; z: number }): { x: number; z: number; lookX: number; lookZ: number } {
   let dx = live.playerX - cairn.x;
   let dz = live.playerZ - cairn.z;
   const l = Math.hypot(dx, dz);
@@ -329,11 +382,48 @@ export function addCairnStone(): void {
   const turn = 1.15;
   const sx = dx * Math.cos(turn) - dz * Math.sin(turn);
   const sz = dx * Math.sin(turn) + dz * Math.cos(turn);
-  cheerSquirrel(cairn.cheer, { x: cairn.x + sx * 1.35, z: cairn.z + sz * 1.35, lookX: cairn.x, lookZ: cairn.z });
+  return { x: cairn.x + sx * 1.35, z: cairn.z + sz * 1.35, lookX: cairn.x, lookZ: cairn.z };
 }
 
+/**
+ * 16차: 여행자가 돌탑을 쓰기 시작하면(돌탑 창이 뜨면) 날다람쥐가 원래 자리에서 돌탑 곁으로 찾아와 머문다.
+ * 돌을 올릴 때마다 먼 길을 오가지 않고, 곁에서 고개를 끄덕이며 말풍선으로 응원한다. 창이 사라지면(떠나면) 돌아간다.
+ */
+export function attendCairn(on: boolean): void {
+  if (!on) {
+    attendSquirrel(null);
+    return;
+  }
+  const cairn = useGame.getState().interactables.find((i) => i.kind === "cairn");
+  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
+  attendSquirrel(cairnSide(cairn));
+}
+
+/**
+ * 돌탑에 돌을 하나 올린다(다가가서 E, 또는 돌탑 창의 버튼). 돌의 수는 이 기기에만 저장한다.
+ * 올릴 때마다 화면 가운데에 알림을 띄우지 않는다(15차). 곁에 와 있는 날다람쥐가 작은 말풍선으로 한마디 건넨다.
+ * 다 쌓였을 때만 한 번 알려 준다.
+ */
+export function addCairnStone(): void {
+  const s = useGame.getState();
+  const cairn = s.interactables.find((i) => i.kind === "cairn");
+  if (s.profile.cairnStones >= CAIRN_MAX) {
+    s.showToast("돌탑이 충분히 높아졌어요.");
+    return;
+  }
+  s.updateProfile({ cairnStones: s.profile.cairnStones + 1 });
+  if (!cairn || cairn.kind !== "cairn" || !cairn.cheer) return;
+  // 아직 곁에 오지 않았다면(창 없이 E로 올린 경우) 지금 부른다.
+  if (!useSquirrel.getState().attend) attendSquirrel(cairnSide(cairn));
+  cheerSquirrel(cairn.cheer);
+}
+
+// 자동 점검에서만: 여행자가 서 있는 자리를 읽어 "창을 닫아도 자리가 그대로인지"를 확인한다. 값을 바꾸는 데에는 쓰지 않는다.
 if (typeof navigator !== "undefined" && navigator.webdriver) {
   (window as unknown as { __live?: typeof live }).__live = live;
   // 자동 점검이 시설의 자리(안내판, 관찰소, 벤치)를 읽을 때 쓴다.
   (window as unknown as { __game?: typeof useGame }).__game = useGame;
+  // 16차: 다른 여행자의 자리(함께 걷기로 받은 값)와 날다람쥐의 상태를 점검이 읽고, 겹쳐 앉기 막기를 확인할 때 자리를 하나 넣어 본다.
+  (window as unknown as { __peerSpots?: typeof peerSpots }).__peerSpots = peerSpots;
+  (window as unknown as { __squirrel?: typeof useSquirrel }).__squirrel = useSquirrel;
 }

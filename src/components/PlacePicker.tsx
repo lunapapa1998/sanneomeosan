@@ -1,16 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import type { SpaceId } from "@/game/core/types";
 import { PUBLIC_SPACES } from "@/game/spaces/info";
 import { BRAND } from "@/lib/brand";
-
-const noSubscribe = () => () => undefined;
-/** "11월 30일 월요일" 꼴의 오늘 날짜. */
-function todayLabel(): string {
-  const now = new Date();
-  return `${now.getMonth() + 1}월 ${now.getDate()}일 ${"일월화수목금토"[now.getDay()]}요일`;
-}
 
 /** 고른 곳: 온라인 남산의 공간, 또는 남산 너머의 서울. */
 export type PlaceChoice = { kind: "space"; id: SpaceId } | { kind: "beyond" };
@@ -36,8 +28,6 @@ export function PlacePicker({
   name: string;
 }) {
   const beyond = value.kind === "beyond";
-  // 오늘 날짜(이 기기의 날짜). 시간은 적지 않는다. 서버가 미리 그린 화면에는 비워 두고, 기기에서 뜬 뒤에 채운다.
-  const today = useSyncExternalStore(noSubscribe, todayLabel, () => "");
   return (
     <div className="picker">
       <fieldset className="picker-group">
@@ -51,10 +41,9 @@ export function PlacePicker({
                 {/* 장소 그림은 그 공간을 직접 찍은 화면이다. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/places/${space.id}.jpg`} alt="" loading="lazy" />
-                {/* 15차: 카드에는 그림과 이름, 오늘 날짜만 둔다. 공간의 성격은 들어가서 겪는다. */}
+                {/* 16차: 카드에는 그림과 이름만 둔다. 날짜와 시각은 공간에 들어간 뒤 왼쪽 위에만 보인다. */}
                 <span className="place-card2-text">
                   <span className="place-card2-name">{space.name}</span>
-                  <span className="place-card2-date">{today || "\u00a0"}</span>
                 </span>
                 {current === space.id && <span className="place-card2-here">지금 여기</span>}
               </label>
@@ -66,7 +55,7 @@ export function PlacePicker({
           <input type="radio" name={name} checked={beyond} onChange={() => onChange({ kind: "beyond" })} />
           {/* 14차: 이 카드는 지역을 고르는 다음 화면으로 들어가는 문이다. 동네 이름은 여기에 늘어놓지 않는다. */}
           <span className="region-card2-name">{BRAND.beyondCard}</span>
-          <span className="region-card2-state">{BRAND.seoulloPhilosophy}</span>
+          <span className="region-card2-state">{BRAND.beyondCardSub}</span>
         </label>
       </fieldset>
     </div>

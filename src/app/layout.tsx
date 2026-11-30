@@ -14,7 +14,8 @@ import "./shared.css";
 // 서울알림체는 서울특별시가 배포한 원본 파일(SeoulAlrim-Bold.otf)을 고치지 않고 그대로 싣는다(README의 "외부 자원").
 const sansKr = Noto_Sans_KR({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  // 300: 얇은 본문(16차의 선넘어선 본문, 걷는 화면의 시각), 500: 본문보다 한 단계 굵은 머리글.
+  weight: ["300", "400", "500", "700"],
   variable: "--font-sans-kr",
   display: "swap",
 });

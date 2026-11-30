@@ -26,19 +26,52 @@ interface SquirrelState {
   /** 여행자가 날다람쥐를 불렀다. 멀리 있으면 날아와서, 곁에 있으면 그 자리에서 이야기한다. */
   called: boolean;
   /**
-   * 곁에 와서 건네는 짧은 한마디(15차: 돌탑에 돌을 올릴 때). 대화 창을 띄우지 않고 날다람쥐 머리 위의 작은 말풍선으로만 보인다.
-   * key 가 바뀔 때마다 새로 반응한다. x, z 는 날다람쥐가 와서 설 자리, lookX, lookZ 는 바라볼 곳(돌탑)이다.
+   * 곁에 머무는 자리(16차). 여행자가 돌탑을 쓰는 동안(돌탑 창이 떠 있는 동안) 날다람쥐가 와서 지켜보는 곳이다.
+   * x, z 는 설 자리, lookX, lookZ 는 바라볼 곳(돌탑). null 이 되면 제자리로 돌아간다.
    */
-  cheer: { key: number; text: string; x: number; z: number; lookX: number; lookZ: number } | null;
+  attend: { x: number; z: number; lookX: number; lookZ: number } | null;
+  /**
+   * 곁에서 건네는 짧은 한마디(돌탑에 돌을 올릴 때). 대화 창을 띄우지 않고 날다람쥐 머리 위의 작은 말풍선으로만 보인다.
+   * key 가 바뀔 때마다 새로 반응한다. 말풍선이 사라질 즈음이나 돌탑을 떠날 때 비워, 다음 화면에 남지 않게 한다.
+   */
+  cheer: { key: number; text: string } | null;
+  /** 말풍선 그림에 쓰는 마지막 한마디. cheer 를 비운 뒤에도 말풍선이 부드럽게 사라지도록 남겨 둔다. */
+  bubbleText: string;
 }
 
-export const useSquirrel = create<SquirrelState>(() => ({ count: 0, spaceId: null, open: false, lines: [], index: 0, near: false, called: false, cheer: null }));
+export const useSquirrel = create<SquirrelState>(() => ({
+  count: 0,
+  spaceId: null,
+  open: false,
+  lines: [],
+  index: 0,
+  near: false,
+  called: false,
+  attend: null,
+  cheer: null,
+  bubbleText: "",
+}));
 
 let cheerKey = 0;
-/** 날다람쥐가 곁으로 와서 한마디 건넨다. 평가하거나 점수를 주는 것이 아니라, 옆에서 지켜보고 응원하는 것이다. */
-export function cheerSquirrel(text: string, spot: { x: number; z: number; lookX: number; lookZ: number }): void {
+let cheerTimer: ReturnType<typeof setTimeout> | null = null;
+/** 말풍선이 떠 있는 시간(초). 날다람쥐의 그림과 화면 읽기 안내가 같은 값을 쓴다. */
+export const BUBBLE_SECONDS = 3.6;
+
+/** 날다람쥐가 곁에서 한마디 건넨다. 평가하거나 점수를 주는 것이 아니라, 옆에서 지켜보고 응원하는 것이다. */
+export function cheerSquirrel(text: string): void {
   cheerKey += 1;
-  useSquirrel.setState({ cheer: { key: cheerKey, text, ...spot } });
+  const key = cheerKey;
+  useSquirrel.setState({ cheer: { key, text }, bubbleText: text });
+  if (cheerTimer) clearTimeout(cheerTimer);
+  cheerTimer = setTimeout(() => {
+    if (useSquirrel.getState().cheer?.key === key) useSquirrel.setState({ cheer: null });
+  }, (BUBBLE_SECONDS + 0.4) * 1000);
+}
+
+/** 날다람쥐에게 곁에 와 있어 달라고 하거나(spot), 이제 돌아가도 된다고 한다(null). 돌아갈 때는 남은 한마디도 지운다. */
+export function attendSquirrel(spot: { x: number; z: number; lookX: number; lookZ: number } | null): void {
+  if (spot) useSquirrel.setState({ attend: spot });
+  else useSquirrel.setState({ attend: null, cheer: null });
 }
 
 /** 날다람쥐를 부른다. 실제로 말을 여는 일은 날다람쥐(Squirrel)가 한다. */

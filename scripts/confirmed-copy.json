@@ -640,14 +640,6 @@
  },
  {
   "group": "4 둘레길",
-  "text": "이번 주, 숲에서 만난 것들.",
-  "files": [
-   "features/shared/SharedScreen.tsx",
-   "features/shared/props3d.tsx"
-  ]
- },
- {
-  "group": "4 둘레길",
   "text": "무심코 지나쳤던 작은 생명들.",
   "files": [
    "features/shared/SharedScreen.tsx"
@@ -1790,13 +1782,6 @@
  },
  {
   "group": "15차 서울로 브랜드",
-  "text": "발밑의 길을 살피면, 남산 너머의 길이 보입니다.",
-  "files": [
-   "lib/brand.ts"
-  ]
- },
- {
-  "group": "15차 서울로 브랜드",
   "text": "한 걸음의 시선으로, 더 넓은 서울을 만나보세요.",
   "files": [
    "lib/brand.ts"
@@ -1846,7 +1831,7 @@
  },
  {
   "group": "15차 나의 여행자",
-  "text": "티셔츠 뒷면에 표시될 이름입니다.",
+  "text": "티셔츠 앞면에 표시될 이름입니다.",
   "files": [
    "features/traveler/TravelerPanel.tsx"
   ]
@@ -2087,6 +2072,468 @@
   "text": "차곡차곡 쌓아 올린 마음이 높아졌어요!",
   "files": [
    "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "16차 첫 화면",
+  "text": "아직 만나지 못한 서울 이야기",
+  "files": [
+   "lib/brand.ts"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "오늘의 남산을 한 장의 엽서로.",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "간직하고 싶은 순간을 담아보세요.",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "여행자와 함께",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "풍경만 담기",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "화면을 움직여 구도를 맞춰보세요.",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "다시 담기",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 순간 담기",
+  "text": "사진 저장",
+  "files": [
+   "components/Snapshot.tsx"
+  ]
+ },
+ {
+  "group": "16차 나의 돌탑",
+  "text": "마음속 소원 (선택)",
+  "files": [
+   "game/spaces/dullegil/Cairn.tsx"
+  ]
+ },
+ {
+  "group": "16차 나의 돌탑",
+  "text": "소원과 돌탑은 나만의 비밀로 간직돼요. 이 기기에만 저장됩니다.",
+  "files": [
+   "game/spaces/dullegil/Cairn.tsx"
+  ]
+ },
+ {
+  "group": "16차 나의 돌탑",
+  "text": "돌 하나를 올려보세요.",
+  "files": [
+   "game/spaces/dullegil/content.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "오늘, 숲에서 무엇을 만났나요?",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "여행자들이 발견한 남산의 자연을 만나보세요.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "발견 둘러보기",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "발견 남기기",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "나의 발견 남기기",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "이름을 몰라도 괜찮아요.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "당신이 발견한 자연의 모습을 보여주세요.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "사진 한 장 고르기",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "남산에서 직접 찍은 자연 사진",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "무엇을 발견했나요?",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "발견 이야기 (선택)",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "발견한 여행자",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "여행자들의 발견",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "아직 숲의 이야기가 도착하지 않았어요. 당신의 발견이 첫 이야기가 될 수 있어요.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "사진 등록 안내",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "사진은 확인을 거쳐 공개되며, 등록한 날부터 7일간 보관됩니다.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 관찰소",
+  "text": "사진 등록 안내를 확인하고 공개에 동의합니다.",
+  "files": [
+   "features/shared/SharedScreen.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "숲에 머물기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "잠시, 숲에 마음을 누이세요.",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "아무것도 하지 않아도 괜찮은 시간.",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "어떤 자세로 명상할까요?",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "편하게 앉기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "가부좌 앉기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "무릎 감싸 안기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "얼마나 머물까요?",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "시간을 정하지 않고 자유롭게 머물러요.",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "숲의 소리",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "명상 시작하기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "조금은 가벼워졌나요?",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "서두르지 않아도 괜찮아요.",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "조금 더 머물다 가도 좋습니다.",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 명상하기",
+  "text": "더 머물기",
+  "files": [
+   "game/spaces/dullegil/Meditation.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "오늘은 나무와 하늘 사이에 누워보세요.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "잠시 모든 것을 내려놓고,",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "당신만의 방식으로 숲을 느껴보세요.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "하늘 바라보기",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "나뭇잎 사이로 보이는 남산의 하늘.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "나무 바라보기",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "바람에 흔들리는 나뭇잎과 숲의 풍경.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "눈 감고 쉬기",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "눈을 감고 숲의 소리에 귀 기울이는 시간.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "누워서 만나는 숲",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "다른 여행자들이 발견한 남산의 자연 이야기.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "하루에 한 번쯤, 하늘을 올려다보세요.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "해가 지기 전 30분부터 해가 진 뒤 20분까지, 하늘의 색이 어떻게 달라지는지 살펴보세요.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "지금 계절에 만나기 좋은 남산의 나무를 소개합니다.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "다음에 남산을 걷게 된다면, 오늘 알게 된 나무를 찾아보는 건 어떨까요?",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "잠시 눈을 감아보세요.",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "눈 뜨기",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대",
+  "text": "아직 여행자들의 발견이 도착하지 않았어요. 잠시 남산의 하늘을 바라보는 건 어떨까요?",
+  "files": [
+   "game/spaces/dullegil/BedRest.tsx"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대(가을)",
+  "text": "가을, 색으로 물드는 남산.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대(가을)",
+  "text": "숲을 붉고 따뜻한 색으로 물들이는 가을의 주인공.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대(가을)",
+  "text": "부채 모양의 황금빛 잎으로 산책길을 물들이는 나무.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대(가을)",
+  "text": "이름처럼 유난히 붉게 물드는 잎이 아름다운 나무.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
+  ]
+ },
+ {
+  "group": "16차 숲의 침대(가을)",
+  "text": "도토리와 황갈색 잎으로 깊어가는 가을을 전하는 나무.",
+  "files": [
+   "game/spaces/dullegil/trees.ts"
   ]
  }
 ]

@@ -59,6 +59,10 @@ export function InputBridge() {
       input.keys.delete(e.code);
     };
     const onBlur = () => resetInput();
+    // 16차: 글을 적기 시작하면(돌탑의 소원 등) 누르고 있던 걷기 키를 놓은 것으로 친다. 적는 동안 여행자가 걸어가지 않게.
+    const onFocusIn = (e: FocusEvent) => {
+      if (isTyping(e.target)) resetInput();
+    };
     const onVisibility = () => {
       if (document.hidden) resetInput();
     };
@@ -102,6 +106,7 @@ export function InputBridge() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
+    document.addEventListener("focusin", onFocusIn);
     document.addEventListener("visibilitychange", onVisibility);
     dom.addEventListener("pointerdown", onPointerDown);
     dom.addEventListener("pointermove", onPointerMove);
@@ -112,6 +117,7 @@ export function InputBridge() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("visibilitychange", onVisibility);
       dom.removeEventListener("pointerdown", onPointerDown);
       dom.removeEventListener("pointermove", onPointerMove);

@@ -24,6 +24,8 @@ export interface Profile {
   visits: number;
   /** 함께 걷기: 같은 공간의 다른 여행자와 서로 보인다. 끄면 혼자 걷는다. */
   together: boolean;
+  /** 마지막으로 고른 명상 자세(16차). 이 기기에만 저장한다. */
+  meditationPose: "relax" | "lotus" | "hug";
 }
 
 export const DEFAULT_PROFILE: Profile = {
@@ -37,12 +39,14 @@ export const DEFAULT_PROFILE: Profile = {
   cairnWish: "",
   visits: 0,
   together: true,
+  meditationPose: "relax",
 };
 
 const KEY = "sanneomeosan:v1:profile";
 export const NICKNAME_MAX = 10;
 export const CAIRN_MAX = 9;
-export const WISH_MAX = 40;
+// 16차: 소원을 여러 줄로 편히 적도록 늘렸다(예전 40자 이하의 소원은 그대로 읽힌다).
+export const WISH_MAX = 200;
 
 function sanitize(raw: unknown): Profile {
   const p = { ...DEFAULT_PROFILE };
@@ -60,6 +64,7 @@ function sanitize(raw: unknown): Profile {
   }
   if (typeof r.cairnWish === "string") p.cairnWish = r.cairnWish.slice(0, WISH_MAX);
   if (typeof r.together === "boolean") p.together = r.together;
+  if (r.meditationPose === "relax" || r.meditationPose === "lotus" || r.meditationPose === "hug") p.meditationPose = r.meditationPose;
   if (typeof r.visits === "number" && Number.isFinite(r.visits)) {
     p.visits = Math.max(0, Math.floor(r.visits));
   }

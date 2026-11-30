@@ -86,7 +86,8 @@ export function WatchPost({ x, y, z, heading }: { x: number; y: number; z: numbe
   const board = useBoardTexture(
     [
       { text: "숲의 관찰소", size: 84, y: 98, title: true },
-      { text: "이번 주, 숲에서 만난 것들.", size: 31, y: 182, color: "#4E6A58" },
+      // 16차: 판의 둘째 줄도 관찰소의 핵심 문장으로 바꿨다("이번 주, 숲에서 만난 것들."은 내렸다).
+      { text: "오늘, 숲에서 무엇을 만났나요?", size: 31, y: 182, color: "#4E6A58" },
     ],
     648,
     248,

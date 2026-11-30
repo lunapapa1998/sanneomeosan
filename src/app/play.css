@@ -161,15 +161,26 @@
 }
 
 .team-story p {
-  margin: 0.7rem 0 0;
-  font-size: 0.9rem;
-  line-height: 1.8;
+  margin: 0.75rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 300;
+  line-height: 1.85;
   color: #3d4f44;
 }
 
+/* 16차: 독립 문화잡지의 창작집단 소개처럼. 머리글은 본문보다 한 단계 크고 알맞은 굵기, 아래에 얇고 연한 선. */
 .team-story .team-story-head {
-  font-size: 0.86rem;
-  color: #586b5f;
+  margin: 0.4rem 0 1.15rem;
+  padding-bottom: 1.05rem;
+  border-bottom: 1px solid rgba(52, 84, 67, 0.16);
+  font-size: 1.06rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #2b4034;
+}
+
+.team-story .team-story-head + p {
+  margin-top: 0;
 }
 
 /* 글꼴의 출처: 오른쪽 아래에 작게. */
@@ -405,13 +416,6 @@
   color: #22382d;
 }
 
-/* 장소 이름 아래의 오늘 날짜(15차). 네 장소 모두 같은 글꼴과 크기다. */
-.place-card2-date {
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: #586b5f;
-}
-
 .place-card2-here {
   position: absolute;
   top: 0.55rem;
@@ -476,10 +480,9 @@
   color: #586b5f;
 }
 
-/* 15차: "남산 너머의 서울로" 아래에 브랜드 철학 한 문장을 작고 얇은 글씨로, 자연스럽게 두 줄로 둔다. */
+/* 16차: "남산 너머의 서울로" 아래의 짧은 한 줄. 제목보다 작고 가벼운 고딕으로, 휴대전화에서도 한 줄에 든다. */
 .region-card2.is-beyond .region-card2-state {
   grid-column: 1 / -1;
-  max-width: 15.5em;
   font-family: var(--plain);
   font-weight: 400;
   letter-spacing: 0;
@@ -534,6 +537,16 @@
   font-family: var(--round);
   font-weight: 400;
   color: var(--san);
+}
+
+/* 16차: 날짜·요일·시각은 작고 얇은 고딕으로. 숫자 폭을 고정해 분이 바뀔 때 글자가 흔들리지 않게 한다. */
+.hud-place-time {
+  font-family: var(--plain);
+  font-weight: 300;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: #4d5d53;
 }
 
 .hud-bar {
@@ -691,6 +704,14 @@
   /* 왼쪽 위의 공간 이름이 오른쪽 위의 공통 메뉴와 닿지 않게 한다. */
   .hud-place {
     max-width: calc(100vw - 14.6rem - var(--safe-left) - var(--safe-right));
+    padding: 0.4rem 0.7rem 0.45rem;
+  }
+
+  /* 16차: 좁은 화면에서도 날짜·요일·시각을 한 줄에 둔다(두 줄로 꺾이면 아래의 창과 겹친다). */
+  .hud-place-time {
+    font-size: 0.7rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
 
   .entry2 {
@@ -895,7 +916,11 @@
 
 .snap-preview {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  /* 16차: 세로로 긴 휴대전화의 엽서도 아래의 버튼과 한 화면에 보이게 높이를 제한한다(엽서 파일은 그대로). */
+  max-height: min(56dvh, 34rem);
+  margin: 0 auto;
   height: auto;
   border-radius: 0.8rem;
   box-shadow: 0 0.4rem 1.2rem rgba(34, 56, 45, 0.16);
@@ -1176,4 +1201,614 @@
 
 .squirrel-call:hover {
   background: #ffffff;
+}
+
+/* ---------- 나의 돌탑(16차) ----------
+ * 핵심 카피를 제목 아래 따로 두고, 소원 칸 → 돌 올리기 → 허물기(보조) 순으로 무게를 낮춘다.
+ * 창은 돌탑을 가리지 않게 좁게 둔다(3D 돌탑이 실제로 높아지는 것을 보여 주는 것이 먼저다).
+ */
+.cairn {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.activity-panel-body .cairn-copy {
+  font-family: var(--round);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--san);
+}
+
+.cairn-wish textarea {
+  width: 100%;
+  min-height: 4.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fffdf8;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.cairn-act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.activity-panel-body .cairn-count {
+  font-size: 0.88rem;
+  color: #3d4f44;
+}
+
+.cairn-reset {
+  justify-self: start;
+  font-size: 0.84rem;
+  color: #586b5f;
+}
+
+/* ---------- 자유 명상(16차): 숲에 머물기 ---------- */
+.meditate {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.activity-panel-body .meditate-copy,
+.meditate-end .meditate-copy,
+.activity-panel-body .bed-copy,
+.bed-gallery .bed-copy {
+  font-family: var(--round);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--san);
+}
+
+.meditate-step {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.meditate-step legend,
+.activity-panel-body .meditate-legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #22382d;
+}
+
+.pose-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.pose-choice {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.3rem 0.45rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: #fffdf8;
+  color: #3d4f44;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.pose-choice[aria-pressed="true"] {
+  border-color: var(--san);
+  background: rgba(52, 84, 67, 0.1);
+  color: var(--san);
+}
+
+/* 설정창은 시작 버튼까지 한 번에 보이도록 조금 더 높이 쓴다. */
+.activity-panel:has(.meditate) {
+  max-height: min(calc(100dvh - 8rem), 44rem);
+}
+
+/* 명상하는 동안: 여행자와 풍경을 가리지 않는 오른쪽 아래의 작은 띠(휴대전화에서는 아래 가운데). */
+.meditate-overlay {
+  position: absolute;
+  right: calc(1.2rem + var(--safe-right));
+  bottom: calc(1.2rem + var(--safe-bottom));
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.7rem 1rem 0.8rem;
+  border-radius: 1.1rem;
+  background: rgba(244, 240, 231, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+@media (max-width: 34rem) {
+  .meditate-overlay {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.meditate-run,
+.meditate-end {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.meditate-end p {
+  margin: 0;
+}
+
+.meditate-clock {
+  margin: 0;
+  font-family: var(--plain);
+  font-weight: 300;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--san);
+}
+
+/* ---------- 숲의 침대(16차): 독립 휴식 ---------- */
+.bed-modes {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bed-mode {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.85rem;
+  background: #fffdf8;
+  font: inherit;
+  text-align: left;
+}
+
+.bed-mode:hover {
+  border-color: var(--san);
+}
+
+.bed-mode-name {
+  font-family: var(--round);
+  font-size: 0.98rem;
+  color: var(--san);
+}
+
+.bed-mode-line {
+  font-size: 0.82rem;
+  color: #586b5f;
+}
+
+.bed-sky,
+.bed-trees {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.activity-panel-body .bed-sky-line {
+  font-size: 0.95rem;
+  color: #22382d;
+}
+
+.activity-panel-body .bed-sky-date {
+  font-size: 0.84rem;
+  color: #586b5f;
+}
+
+.bed-sky-times {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.bed-sky-times div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bed-sky-times dt {
+  font-size: 0.86rem;
+  color: #3d4f44;
+}
+
+.bed-sky-times dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  color: var(--san);
+}
+
+.activity-panel-body .bed-season {
+  font-family: var(--round);
+  font-size: 1rem;
+  color: var(--san);
+}
+
+.bed-tree-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bed-tree-list li {
+  display: grid;
+  gap: 0.1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.activity-panel-body .bed-tree-name {
+  font-weight: 500;
+  color: #22382d;
+}
+
+.activity-panel-body .bed-tree-when {
+  font-size: 0.8rem;
+  color: #586b5f;
+}
+
+.activity-panel-body .bed-outro {
+  font-size: 0.9rem;
+  color: var(--san);
+}
+
+/* 눈 감고 쉬기: 화면이 천천히 어두워진다. 글자와 버튼은 밝게 남겨 조작을 잃지 않게 한다. */
+.bed-eyes {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.4rem;
+  padding: 1.5rem;
+  background: rgba(10, 16, 13, 0.9);
+  color: #f4f0e7;
+  animation: bed-eyes-close 3.2s ease-out both;
+  pointer-events: auto;
+}
+
+@keyframes bed-eyes-close {
+  from {
+    background: rgba(10, 16, 13, 0);
+  }
+  to {
+    background: rgba(10, 16, 13, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bed-eyes {
+    animation: none;
+  }
+}
+
+.bed-eyes-line {
+  margin: 0;
+  font-family: var(--round);
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.bed-eyes-tools {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+}
+
+.bed-eyes .volume,
+.bed-eyes .volume label,
+.bed-eyes .link-button {
+  color: #f4f0e7;
+}
+
+.bed-eyes .button-quiet {
+  border-color: rgba(244, 240, 231, 0.6);
+  background: transparent;
+  color: #f4f0e7;
+}
+
+/* 누워서 만나는 숲: 한 장씩 크게 보는 사진 화보. */
+.bed-gallery {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 0.55rem;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 1.2rem;
+  background: rgba(244, 240, 231, 0.95);
+  box-shadow: 0 12px 34px rgba(var(--ink-rgb), 0.22);
+  pointer-events: auto;
+}
+
+.bed-gallery p {
+  margin: 0;
+}
+
+.bed-photo {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.bed-photo img {
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  border-radius: 0.8rem;
+  background: #e8e2d4;
+}
+
+.bed-photo figcaption {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.bed-photo-kind {
+  justify-self: start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(52, 84, 67, 0.1);
+  font-size: 0.82rem;
+}
+
+.bed-photo-from {
+  font-size: 0.84rem;
+  color: #586b5f;
+}
+
+.bed-photo-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bed-empty {
+  padding: 1.2rem 0.4rem;
+  color: #3d4f44;
+}
+
+/* ---------- 순간 담기(16차): 엽서를 만드는 촬영 모드 ---------- */
+.snap-panel .snap-copy {
+  font-family: var(--round);
+  font-size: 1.15rem;
+  color: var(--san);
+}
+
+.snap-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.snap-mode {
+  padding: 1rem 0.8rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.95rem;
+  background: #fffdf8;
+  font: inherit;
+}
+
+.snap-mode:hover {
+  border-color: var(--san);
+}
+
+.snap-mode-name {
+  font-family: var(--round);
+  font-size: 1rem;
+  color: var(--san);
+}
+
+/* 촬영 모드: 화면 전체를 덮지만 가운데는 비워 둔다. 끌어서 구도를 맞추는 손짓은 아래의 3D 화면이 받는다. */
+.snap-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.snap-frame > * {
+  pointer-events: auto;
+}
+
+.snap-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.snap-grid span {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.snap-grid span:nth-child(1),
+.snap-grid span:nth-child(2) {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.snap-grid span:nth-child(1) {
+  left: 33.33%;
+}
+
+.snap-grid span:nth-child(2) {
+  left: 66.66%;
+}
+
+.snap-grid span:nth-child(3),
+.snap-grid span:nth-child(4) {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.snap-grid span:nth-child(3) {
+  top: 33.33%;
+}
+
+.snap-grid span:nth-child(4) {
+  top: 66.66%;
+}
+
+.snap-frame-top {
+  position: absolute;
+  top: calc(1rem + var(--safe-top));
+  left: calc(1rem + var(--safe-left));
+  right: calc(1rem + var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+.snap-frame-top > * {
+  pointer-events: auto;
+}
+
+.snap-chip {
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(34, 56, 45, 0.55);
+  color: #f4f0e7;
+  font: inherit;
+  font-size: 0.86rem;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.snap-chip[aria-pressed="true"] {
+  background: rgba(244, 240, 231, 0.9);
+  color: var(--san);
+}
+
+.snap-frame-hint {
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(34, 56, 45, 0.45);
+  color: #f4f0e7;
+  font-size: 0.86rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.snap-frame-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(1.4rem + var(--safe-bottom));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.2rem;
+  pointer-events: none;
+}
+
+.snap-frame-bottom > * {
+  pointer-events: auto;
+}
+
+.snap-frame-mode {
+  justify-self: end;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(34, 56, 45, 0.45);
+  color: #f4f0e7;
+  font-size: 0.82rem;
+}
+
+.snap-frame-status {
+  justify-self: start;
+  color: #f4f0e7;
+  font-size: 0.84rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* 스마트폰 카메라처럼 둥근 흰 촬영 버튼. */
+.snap-shutter {
+  width: 4.4rem;
+  height: 4.4rem;
+  border: 4px solid rgba(244, 240, 231, 0.95);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 3px rgba(34, 56, 45, 0.25), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.snap-shutter:active {
+  transform: scale(0.94);
+}
+
+.snap-shutter:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 34rem) {
+  .snap-frame-hint {
+    position: absolute;
+    top: 3rem;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+}
+
+/* 16차: 휴대전화에서 펼친 돌탑 창이 돌탑과 날다람쥐의 말풍선을 덮지 않도록 촘촘하게 줄인다(캡처에서 찾음). */
+@media (max-width: 34rem) {
+  .activity-panel:has(.cairn) {
+    padding: 0.6rem 0.85rem 0.7rem;
+    max-height: 40dvh;
+  }
+
+  .cairn {
+    gap: 0.4rem;
+  }
+
+  .activity-panel-body .cairn-copy {
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+
+  .cairn-wish textarea {
+    min-height: 2.9rem;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.86rem;
+  }
+
+  .cairn .note,
+  .activity-panel-body .cairn-count,
+  .cairn-reset {
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
 }

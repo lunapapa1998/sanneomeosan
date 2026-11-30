@@ -190,6 +190,15 @@ try {
   const findId = find.body?.post?.id;
   if (findId) made.push(findId);
   check("사진 한 장으로 숲의 발견을 건넬 수 있다(등록 화면이 보내는 값 그대로)", find.status === 200 && !!find.body?.post?.photoUrl && find.body?.post?.category === "other" && !find.body?.post?.audioUrl, `status ${find.status} ${find.body?.error ?? ""}`);
+  // 16차: 분류가 일곱으로 늘었다. 데이터베이스의 값은 그대로이고(B175), 새로 고를 수 있게 된 곤충·하늘·그 밖의 발견이 서버를 그대로 통과하는지 본다.
+  // 하루에 건넬 수 있는 수를 넘지 않도록 따로 만든 여행자로 건넨다(끝나면 함께 지운다).
+  const c = await anonymous();
+  users.push(c.id);
+  for (const [category, name] of [["insect", "곤충"], ["nature_sound", "하늘"], ["animal", "그 밖의 발견"]]) {
+    const sent = await api("/api/travel/posts", c.token, { method: "POST", body: form({ kind: "forest", visitedOn: today, category, area: "그 밖의 남산", body: `점검용 ${name}` }, { photo: [TINY_JPEG, "photo.jpg", "image/jpeg"], thumb: [TINY_JPEG, "thumb.jpg", "image/jpeg"] }) });
+    if (sent.body?.post?.id) made.push(sent.body.post.id);
+    check(`새 분류 "${name}"(${category})도 사진 한 장으로 건넬 수 있고, 검수를 기다린다`, sent.status === 200 && sent.body?.post?.category === category && sent.body?.post?.status === "pending", `status ${sent.status} ${sent.body?.error ?? ""}`);
+  }
 
   console.log("\n[5] 지우기와 만료 정리(보관 기간 7일 = 168시간)");
   const folder = async (id) => ((await service.storage.from("travel-media").list(id)).data ?? []).length;

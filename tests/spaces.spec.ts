@@ -22,50 +22,56 @@ test("장소 이동은 언제든 열 수 있고, 남산 너머의 지역은 늘�
   await expect(page.locator(".hud-place-name")).toHaveText("남산도서관");
 });
 
-test("아래 행동 메뉴를 누르면 그 자리로 가서 바로 시작한다", async ({ page }) => {
+test("아래 행동 메뉴: 명상하기는 그 자리에서 설정창을 열고, 나의 돌탑은 돌탑 앞으로 간다", async ({ page }) => {
   await openSpace(page, "dullegil");
+  // 16차: 명상하기는 숲의 침대로 옮겨 가지 않는다. 지금 선 자리에서 설정창이 열린다.
   await page.getByRole("button", { name: "명상하기" }).click();
-  await expect(page.getByRole("region", { name: "숲의 침대" })).toBeVisible();
-  await page.getByRole("button", { name: "일어나기" }).click();
-  // 15차: 쉬어가기 대신 나의 돌탑이 메인 기능이다. 누르면 돌탑 앞으로 가고 돌탑 창이 뜬다.
+  await expect(page.getByRole("region", { name: "숲에 머물기" })).toBeVisible();
+  await page.getByRole("button", { name: "닫기" }).click();
   await page.getByRole("button", { name: "나의 돌탑" }).click();
   await expect(page.getByRole("region", { name: "나의 돌탑" })).toBeVisible();
 });
 
-test("침대의자에 누웠다가 일어나고, 화면 UI를 숨겼다가 되돌린다", async ({ page }) => {
-  await openSpace(page, "dullegil", "&spawn=bed");
-  await hold(page, "KeyW", 1700);
+test("침대의자에 누우면 숲의 침대의 휴식 넷이 뜨고, 하나를 고르면 위아래 메뉴가 잠시 거둬진다", async ({ page }) => {
+  await openSpace(page, "dullegil", "&spawn=bed&squirrel=home");
+  await hold(page, "KeyW", 1550);
   await expect(page.getByRole("button", { name: "침대의자에 눕기" })).toBeVisible();
   await page.keyboard.press("KeyE");
   const panel = page.getByRole("region", { name: "숲의 침대" });
   await expect(panel).toBeVisible();
-  await expect(panel).toContainText("천천히 몸과 마음을 누이는 시간.");
-  await expect(panel).toContainText("타이머 없이 그냥 누워 있어도 좋습니다.");
-
-  await page.getByRole("button", { name: "화면 UI 숨기기" }).click();
-  await expect(panel).toBeHidden();
-  await page.getByRole("button", { name: "화면 UI 다시 보기" }).click();
+  await expect(panel).toContainText("오늘은 나무와 하늘 사이에 누워보세요.");
+  // 16차: 명상 타이머는 여기에 없다(명상하기와 떨어진 독립 휴식).
+  await expect(panel.getByRole("button", { name: "명상 시작하기" })).toHaveCount(0);
+  await panel.getByRole("button", { name: /하늘 바라보기/ }).click();
+  await expect(page.getByRole("region", { name: "하늘 바라보기" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "공통 메뉴" })).toHaveCount(0);
+  await page.getByRole("button", { name: "다른 휴식 고르기" }).click();
   await expect(panel).toBeVisible();
-
-  await page.getByRole("button", { name: "일어나기" }).click();
+  await expect(page.getByRole("navigation", { name: "공통 메뉴" })).toBeVisible();
+  await page.getByRole("button", { name: /일어나기/ }).first().click();
   await expect(panel).toBeHidden();
   await expect(page.getByRole("button", { name: "침대의자에 눕기" })).toBeVisible();
 });
 
-test("명상 타이머를 시작하고 마치면 기록이 남는다", async ({ page }) => {
-  await openSpace(page, "dullegil", "&spawn=bed");
-  await hold(page, "KeyW", 1700);
-  await page.keyboard.press("KeyE");
+test("자유 명상을 시작하고 마치면 기록이 한 번 남고, 자유 명상에는 시계가 없다", async ({ page }) => {
+  await openSpace(page, "dullegil", "&squirrel=home");
+  await page.getByRole("button", { name: "명상하기" }).click();
   await page.getByRole("button", { name: "자유", exact: true }).click();
+  await expect(page.getByText("시간을 정하지 않고 자유롭게 머물러요.")).toBeVisible();
   await page.getByRole("button", { name: "명상 시작하기" }).click();
-  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("button", { name: "명상 마치기" })).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveCount(0);
   await page.waitForTimeout(6200);
   await page.getByRole("button", { name: "명상 마치기" }).click();
-  await expect(page.getByText(/지금까지 명상 1번/)).toBeVisible();
+  await expect(page.getByText("조금은 가벼워졌나요?")).toBeVisible();
   const saved = await readStore<{ meditations: { seconds: number; planned: number | null }[] }>(page, KEYS.journal);
   expect(saved?.meditations).toHaveLength(1);
   expect(saved?.meditations[0].seconds).toBeGreaterThanOrEqual(5);
   expect(saved?.meditations[0].planned).toBeNull();
+  await page.getByRole("button", { name: "일어나기" }).click();
+  await expect(page.getByRole("navigation", { name: "공통 메뉴" })).toBeVisible();
+  const again = await readStore<{ meditations: unknown[] }>(page, KEYS.journal);
+  expect(again?.meditations).toHaveLength(1);
 });
 
 test("3D 없이 글로 둘러보기에서도 명상 타이머를 쓸 수 있다 @all", async ({ page }) => {

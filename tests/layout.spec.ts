@@ -40,15 +40,13 @@ test("도서관: 펼친 책 읽기·집중하기 창이 일어나기 버튼과 �
   await expectApart(panel, bar(page), "집중하기 창과 아래 메뉴");
 });
 
-test("둘레길: 펼친 숲의 침대 창이 일어나기 버튼과 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {
+test("둘레길: 명상 설정창(숲에 머물기)이 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {
   await openSpace(page, "dullegil", "&squirrel=home");
   await bar(page).getByRole("button", { name: "명상하기", exact: true }).click();
   const panel = page.locator(".activity-panel");
   await expect(panel).toContainText("명상 시작하기");
-  const stand = page.getByRole("button", { name: /일어나기/ });
   await page.waitForTimeout(600);
-  await expectApart(panel, stand, "숲의 침대 창과 일어나기");
-  await expectApart(panel, bar(page), "숲의 침대 창과 아래 메뉴");
+  await expectApart(panel, bar(page), "숲에 머물기 창과 아래 메뉴");
 });
 
 test("전망대: 펼친 야경 창과 자물쇠 창이 돌아가기 버튼과 아래 메뉴에 겹치지 않는다 @mobile", async ({ page }) => {

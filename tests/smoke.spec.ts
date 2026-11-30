@@ -98,7 +98,7 @@ test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다"
   const add = page.locator(".action-button", { hasText: "돌 하나 올리기" });
   await expect(add).toBeVisible();
   await add.click();
-  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("지금까지 1개를 올렸어요.");
+  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("마음을 담은 돌 1개");
   // 15차: 돌을 올릴 때마다 가운데에 알림을 띄우지 않는다.
   await expect(page.locator(".toast")).toHaveCount(0);
   const saved = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "{}"), PROFILE_KEY);
@@ -108,7 +108,7 @@ test("돌탑에 올린 돌은 기기에 저장되어 다시 열어도 남는다"
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await page.waitForTimeout(1500);
   await page.locator(".action-button", { hasText: "돌 하나 올리기" }).click();
-  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("지금까지 2개를 올렸어요.");
+  await expect(page.getByRole("region", { name: "나의 돌탑" })).toContainText("마음을 담은 돌 2개");
 });
 
 

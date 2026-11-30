@@ -1,10 +1,30 @@
 # 5차 진행 기록 (체크포인트)
 
-**현재 상태: 15차(서울로 후속 통합)를 로컬에서 마침. 운영 배포는 하지 않았다. 실제 휴대전화 검수도 하지 않았다.**
+**현재 상태: 16차(통합 작업지시문 1차분)를 로컬에서 마침. 운영 배포는 하지 않았다. 실제 휴대전화 검수도 하지 않았다.**
 
-**다음 작업: 기획자가 로컬(http://localhost:3000)이나 캡처로 확인 → C61~C63과 남은 질문에 답 → 실제 휴대전화 검수(`docs/DEVICE_TEST.md` 13~15) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
+**다음 작업: 기획자가 로컬(http://localhost:3000)이나 캡처로 확인 → C64~C68과 남은 질문에 답 → 실제 휴대전화 검수(`docs/DEVICE_TEST.md` 13~16) → 승인 뒤 `bash scripts/deploy-committed.sh` 로 배포.**
 
-기준 지시는 `prompts/15_seoullo_followup.md`(15차)다. 그 바탕은 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+기준 지시는 `prompts/16_trail_common_v1.md`(16차)다. 그 바탕은 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
+
+## 16차: 통합 작업지시문 1차분 (2026-11-30)
+
+| 지시서의 절 | 한 일 | 주요 파일 |
+|---|---|---|
+| 1 첫 화면 | 장소 카드의 날짜를 뺌(그림과 이름만). 서울로 카드 아래 "아직 만나지 못한 서울 이야기". 새 철학 후보 문장은 어디에도 넣지 않음 | `components/PlacePicker.tsx`, `lib/brand.ts`, `app/play.css` |
+| 2 공통 시각 | 네 공간 왼쪽 위의 "오전, 비우다"를 "11월 30일 월요일 · 14:30"(24시간제, 분이 바뀔 때마다, 자정에 날짜도)으로. 3D 조명은 그대로 | `lib/clock.ts`, `components/Hud.tsx`, `app/play.css` |
+| 3 선넘어선 이야기 | 소개 문구를 두 줄의 머리글로, 아래 얇은 선, 본문은 얇은 고딕 | `components/TeamStory.tsx`, `app/play.css`, `app/layout.tsx`(본문 글꼴의 300·500 굵기) |
+| 4 티셔츠 | 앞가슴에 이름(작게), 등에 I ♥ 지역(크게). 꾸미기·걷기·다른 여행자·사진 모두 같은 곳을 씀 | `game/core/Avatar.tsx`, `features/traveler/TravelerPanel.tsx` |
+| 5 지역 도장 | 받은 지역 카드에 스탬프 티켓과 같은 작은 도장과 읽어 주는 글 | `features/seoullo/SeoulloFlow.tsx`, `app/seoullo.css` |
+| 6 순간 담기 | 고르기 → 전용 촬영 모드(위아래 메뉴를 거두고 구도 보조선·촬영 버튼) → 엽서(장소·날짜·로고) → 다시 담기·사진 저장·공유하기. 끝나면 그 자리 그대로. 서버로 보내지 않음 | `components/Snapshot.tsx`, `components/Hud.tsx`, `app/play.css` |
+| 7 나의 돌탑 | 확정 문구, 여러 줄 소원(200자), 적는 동안 걷지 않음, 접힌 창의 검은 상자(초점 테두리) 수정 | `dullegil/Cairn.tsx`, `components/ActivityPanel.tsx`, `game/core/InputBridge.tsx`, `lib/profile.ts` |
+| 8 날다람쥐 | 돌탑 창이 뜨면 곁으로 와 머물고, 돌마다 끄덕이며 말풍선(겹치지 않음), 떠나면 돌아감. 말풍선은 두 줄, 휴대전화에서 크게 | `game/core/Squirrel.tsx`, `game/core/squirrelState.ts`, `game/core/store.ts` |
+| 9 숲의 관찰소 | 제목·핵심 문장·소개, 발견 둘러보기/남기기, 분류 일곱(전체 고르기), 발견 이야기, 발견한 여행자, 접은 사진 등록 안내와 동의. 3D 판의 둘째 줄도 바꿈 | `features/shared/SharedScreen.tsx`, `lib/travel.ts`, `features/shared/props3d.tsx`, `app/shared.css` |
+| 10 자유 명상 | 숲의 침대와 떼어 냄. 지금 자리에서 세 자세(바닥에 앉기 어려운 자리는 선 채로), 시간 넷, 숲의 소리, 몰입 화면, 마무리 인사(더 머물기·일어나기). 고른 자세는 기기에 저장, 함께 걷기에 자세 전달 | `dullegil/Meditation.tsx`, `dullegil/meditate.ts`, `game/core/store.ts`, `game/core/Player.tsx`, `game/core/Avatar.tsx`, `game/core/together.ts`, `game/core/RemoteTravelers.tsx`, `game/core/types.ts`, `game/spaces/quick.ts` |
+| 11~15 숲의 침대 | 하늘 바라보기(서울의 일출·일몰·노을 시간, 시간대 문구, 올려다보는 구도), 나무 바라보기(지금 계절 넷), 눈 감고 쉬기, 누워서 만나는 숲(승인된 사진 한 장씩). 기록·타이머 없음 | `dullegil/BedRest.tsx`, `dullegil/trees.ts`, `lib/sun.ts`, `game/core/FollowCamera.tsx` |
+| 16 다중 접속 | 다른 여행자가 앉거나 누운 자리에는 겹쳐 앉지 않음(함께 걷기로 받는 자리만 봄, 예약 없음) | `game/core/store.ts` |
+| 17 잔여 상태 | 돌탑을 떠나면 말풍선과 읽어 주는 글도 지움. "할 수 있습니다"를 붙이지 않음 | `components/Hud.tsx`, `game/core/types.ts`, `dullegil/content.ts` |
+
+검증: 타입·규칙 검사와 빌드 통과. 전체 자동 점검 177건(18개 파일, PC와 휴대전화 크기)을 한 번에 돌려 171건 통과, 6건 실패. 실패 6건은 모두 실행 도중에 줄바꿈 앞의 띄어쓰기를 고쳐 예전 코드와 새 코드가 섞인 것이라, 그 세 파일(51건)을 다시 돌려 모두 통과. 그 뒤 휴대전화의 돌탑 창을 줄이고 돌탑 점검 9건을 다시 통과. 16차의 새 점검은 `tests/sixteen.spec.ts`. 확정 문구의 화면 대조: 화면 70곳에서 334개 가운데 295개를 봄. 16차에 받은 문구 66개는 모두 화면에서 확인. 보지 못한 39개는 15차까지의 38개와, 16차에 바뀐 관찰소 소개의 옛 둘째 문장 1개. 서버 검증: 57건 모두 통과(새 분류 곤충·하늘·그 밖의 발견 3건을 더함. 로컬 서버가 실제 서버에 붙어서. 만든 시험 계정과 게시물은 끝나고 지움). 두 브라우저 세션: `tests/together16.spec.ts` 1건 통과. 실제 실시간 연결에 익명 여행자 둘이 접속해, 가부좌·무릎 감싸 안기가 상대 화면에 같은 자세로 오고, 남이 누운 침대는 거절되고 빈 침대로 가며, 사진 화보를 보는 동안 누운 자세가 유지되고, 한 명이 떠나면 그 침대가 풀리는 것을 확인. 두 사람이 거의 동시에 같은 자리를 고르는 경우와 명상 중인 여행자 곁을 지나가는 모습은 점검하지 않았다(C68). 사람이 두 기기로 직접 해 보지는 않았다. 서버 코드·데이터베이스·관리자·만료 정책은 바꾸지 않았다(서버 검증 스크립트에 새 분류의 점검 3건만 더함). 실제 휴대전화는 미실시.
 
 ## 15차: 서울로 후속 통합 (2026-11-30)
 

@@ -139,7 +139,7 @@ export function TravelerPanel() {
       <p className="page-lead">스탬프를 모을수록 옷과 장식이 하나씩 열려요!</p>
 
       <div className="traveler-stage">
-        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠 앞에 I 하트 ${look.word}, 뒤에 ${profile.nickname.trim() || "이름 없음"}`}>
+        <Canvas flat shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 0.35, 5.4] }} gl={{ antialias: true }} aria-label={`여행자 미리보기, 티셔츠 앞에 ${profile.nickname.trim() || "이름 없음"}, 뒤에 I 하트 ${look.word}`}>
           <color attach="background" args={["#EFE9DC"]} />
           <hemisphereLight args={["#FFFFFF", "#D9D2C2", 1.25]} />
           <directionalLight position={[2.5, 4.5, 3.5]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
@@ -202,7 +202,7 @@ export function TravelerPanel() {
       <section className="home-section" aria-labelledby="t-name">
         <h2 id="t-name">여행자 이름</h2>
         <label className="field">
-          <span>티셔츠 뒷면에 표시될 이름입니다.</span>
+          <span>티셔츠 앞면에 표시될 이름입니다.</span>
           <input
             type="text"
             aria-label="여행자 이름"

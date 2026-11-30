@@ -12,6 +12,8 @@ import { useSquirrel } from "@/game/core/squirrelState";
 import { QUICK_ACTIONS } from "@/game/spaces/quick";
 import { BRAND } from "@/lib/brand";
 import { sharedContentOn } from "@/lib/travel";
+import { useClockLabel } from "@/lib/clock";
+import { useSnap } from "./Snapshot";
 
 type IconName = "sound-on" | "sound-off" | "menu" | "close" | "map" | "camera";
 
@@ -125,6 +127,10 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const cheer = useSquirrel((s) => s.cheer);
   const signRef = useFocusOnOpen(!!sign);
   const menuRef = useFocusOnOpen(menuOpen);
+  const clock = useClockLabel();
+  const immersive = useGame((s) => s.immersive);
+  // 순간 담기의 촬영 모드에서는 공간의 작은 창(돌탑·침대 등)도 거둔다. 사진의 구도를 가리지 않게.
+  const framing = useSnap((s) => s.phase === "frame");
 
   const target = interactables.find((i) => i.id === (seatedId ?? nearbyId));
   const held = target && seatedId === target.id && (target.kind === "seat" || target.kind === "activity") ? target : null;
@@ -144,6 +150,23 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
     );
   }
 
+  // 16차: 명상과 사진 찍기에 몰입하는 동안에는 공통 메뉴, 아래 메뉴, 행동 안내, 날다람쥐의 대화를 거두고
+  // 그 활동의 작은 조작(공간의 화면)과 화면 읽기 프로그램을 위한 알림만 남긴다.
+  if (immersive) {
+    return (
+      <div className={`hud is-immersive${touch ? " is-touch" : ""}`}>
+        {SpaceOverlay && !framing && <SpaceOverlay />}
+        <div className="hud-live" role="status" aria-live="polite">
+          {toast && (
+            <p key={toast.key} className="toast">
+              {toast.text}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const hint = touch ? "왼쪽 동그라미를 밀면 걷고, 화면을 밀면 둘러봅니다." : "W A S D 또는 방향키로 걷고, 화면을 끌어 둘러봅니다.";
   // 공동 콘텐츠가 닫혀 있으면 그쪽으로 가는 버튼은 보이지 않는다.
   const quick = (QUICK_ACTIONS[space.id] ?? []).filter((q) => sharedContentOn() || !(q.shared || q.needsShared));
@@ -155,10 +178,21 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
   const showBar = quick.length > 0 && !locked;
 
   return (
-    <div className={`hud${showBar ? " has-bar" : ""}${touch ? " is-touch" : ""}`} data-squirrels={squirrels}>
+    <div
+      className={`hud${showBar ? " has-bar" : ""}${touch ? " is-touch" : ""}`}
+      data-squirrels={squirrels}
+      onClick={(e) => {
+        // 16차: 마우스나 터치로 누른 버튼은 초점을 내려놓는다. 초점이 남은 채 걷기 키를 누르면 브라우저가 그 버튼에
+        // 키보드 초점 테두리를 그린다(접힌 창의 검은 상자와 같은 까닭). 키보드로 누른 경우(detail 0)는 그대로 둔다.
+        if (e.detail === 0) return;
+        const button = (e.target as HTMLElement).closest("button");
+        if (button && document.activeElement === button) button.blur();
+      }}
+    >
       <header className="hud-place">
         <p className="hud-place-name">{space.name}</p>
-        <p className="hud-place-time">{space.timeOfDay ? `${space.timeOfDay}, ${space.verb}` : space.verb}</p>
+        {/* 16차: 시간대와 동사("오전, 비우다") 대신 이 기기의 날짜와 시각. 네 공간 모두 같은 모양이다. */}
+        <p className="hud-place-time" data-clock>{clock || " "}</p>
         {/* 실제로 연결된 여행자가 있을 때에만 보인다. */}
         {together === "online" && peers.length > 0 && <p className="hud-together">함께 {peers.length + 1}명</p>}
       </header>
@@ -219,7 +253,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
                 className="bar-button is-space"
                 onClick={() => {
                   q.before?.();
-                  if (q.shared) openOverlay("shared", q.shared);
+                  if (q.open) q.open();
+                  else if (q.shared) openOverlay("shared", q.shared);
                   else visit(q.ids);
                 }}
               >
@@ -236,7 +271,8 @@ export function Hud({ space, SpaceOverlay, onTextTour, onSnapshot }: Props) {
             {toast.text}
           </p>
         )}
-        <span className="visually-hidden">{actionLabel ? `${actionLabel} 할 수 있습니다.` : ""}</span>
+        {/* 16차: 행동 이름에 "할 수 있습니다"를 덧붙이지 않는다. 문장이 따로 있으면 그것을, 없으면 이름만 전한다. */}
+        <span className="visually-hidden">{actionLabel ? (!held && target?.kind !== "sign" && target?.invite ? target.invite : actionLabel) : ""}</span>
         {cheer && (
           <span key={cheer.key} className="visually-hidden" data-squirrel-says>
             날다람쥐: {cheer.text}

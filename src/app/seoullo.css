@@ -695,7 +695,24 @@ a.button-quiet,
 }
 
 .region-card.is-stamped {
+  position: relative;
   border-color: var(--tone, var(--san));
+}
+
+/* 오른쪽의 도장이 제목과 글을 가리지 않게 자리를 비워 둔다(잡지 화면의 카드 여백보다 앞서도록 범위를 좁힌다). */
+.region-card.is-stamped,
+.page.is-cover .region-card.is-stamped {
+  padding-right: 6.4rem;
+}
+
+/* 16차: 받은 지역 카드의 작은 도장. 스탬프 티켓의 도장(.stamp-mark)을 줄여 오른쪽 가운데에 비스듬히 찍는다. */
+.region-card .stamp-mark.is-card {
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  width: 4.9rem;
+  margin-top: -2.45rem;
+  pointer-events: none;
 }
 
 /* 미션 화면 맨 위: 어느 지역을 향한 미션인지. */

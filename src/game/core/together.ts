@@ -24,7 +24,7 @@ const KEEPALIVE = 2500;
 export const MAX_VISIBLE_PEERS = 16;
 
 export type TogetherStatus = "off" | "connecting" | "online" | "offline";
-export type PeerPose = "stand" | "sit" | "lie" | "hidden";
+export type PeerPose = "stand" | "sit" | "lie" | "hidden" | "relax" | "lotus" | "hug";
 
 export interface Me {
   nickname: string;
@@ -67,7 +67,8 @@ interface TogetherState {
 export const useTogether = create<TogetherState>(() => ({ status: "off", spaceId: null, peers: [] }));
 export const peerSpots = new Map<string, PeerSpot>();
 
-const POSES: PeerPose[] = ["stand", "sit", "lie", "hidden"];
+// 16차: 명상 자세 셋을 뒤에 더했다. 앞의 번호는 그대로라, 이전 화면은 모르는 번호를 서 있는 것으로 본다.
+const POSES: PeerPose[] = ["stand", "sit", "lie", "hidden", "relax", "lotus", "hug"];
 const PROPS = [null, "book", "camera", "postcard"] as const;
 
 let channel: RealtimeChannel | null = null;
@@ -121,7 +122,7 @@ function onSpot(payload: unknown): void {
     y: py,
     z: pz,
     heading: ph,
-    pose: POSES[finite(pose, 0, 3) ?? 0] ?? "stand",
+    pose: POSES[finite(pose, 0, POSES.length - 1) ?? 0] ?? "stand",
     recline: finite(recline, 0, 1.6) ?? 0,
     prop: PROPS[finite(prop, 0, 3) ?? 0] ?? null,
   });

@@ -72,8 +72,15 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
     const game = useGame.getState();
     const playing = game.phase === "playing";
     const held = !!game.seatedId;
-    const peeking = live.shot ? peekOffset() : null;
-    const shot = live.shot ? (peeking ? { offset: peeking, look: [0, 0.7, -0.5] as [number, number, number], fov: 50 } : live.shot.shot) : null;
+    // 점검용 ?peek 는 바닥에 앉은 명상 자세(16차)에도 쓴다. 이때의 기준점은 여행자가 앉은 자리다.
+    const onFloor = live.pose === "relax" || live.pose === "lotus" || live.pose === "hug";
+    const peeking = live.shot || onFloor ? peekOffset() : null;
+    // 16차: 활동 중에 잠시 다른 곳을 바라보는 구도(숲의 침대의 하늘·나무 바라보기)가 있으면 그것을 쓴다.
+    const shot = peeking
+      ? { offset: peeking, look: (onFloor && !live.shot ? [0, 0.45, 0] : [0, 0.7, -0.5]) as [number, number, number], fov: 50 }
+      : live.shot
+        ? (live.gaze ?? live.shot.shot)
+        : null;
     const now = state.clock.elapsedTime;
     const camera = state.camera as THREE.PerspectiveCamera;
 
@@ -167,8 +174,8 @@ export function FollowCamera({ runtime }: { runtime: SpaceRuntime }) {
 
     // 활동 구도: 기준점의 [오른쪽, 위, 앞] 좌표를 세계 좌표로 옮긴다.
     c.blend = lerp(c.blend, shot ? 1 : 0, damp(shot ? 2.6 : 4, dt));
-    if (shot && live.shot) {
-      const a = live.shot.anchor;
+    if (shot) {
+      const a = live.shot?.anchor ?? { x: live.playerX, y: live.playerY, z: live.playerZ, heading: live.heading };
       const sin = Math.sin(a.heading);
       const cos = Math.cos(a.heading);
       const place = (v: [number, number, number], out: THREE.Vector3) =>

@@ -38,7 +38,17 @@ export function ActivityPanel({
     >
       <div className="activity-panel-head">
         <h2>{open ? title : (collapsedLabel ?? title)}</h2>
-        <button type="button" className="link-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {/* 16차: 마우스나 터치로 누른 뒤에는 초점을 내려놓는다. 초점이 남으면 걷기 키를 누르는 순간 브라우저가
+            키보드 초점 테두리를 그려, 접힌 창의 "펼치기"에 검은 상자가 생겼다. 키보드(Enter·Space)로 누르면 초점을 그대로 둔다. */}
+        <button
+          type="button"
+          className="link-button"
+          onClick={(e) => {
+            setOpen(!open);
+            if (e.detail > 0) e.currentTarget.blur();
+          }}
+          aria-expanded={open}
+        >
           {open ? "접기" : "펼치기"}
         </button>
       </div>

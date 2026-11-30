@@ -18,27 +18,32 @@ export type TravelKind = (typeof TRAVEL_KINDS)[number];
 
 /**
  * 숲의 발견의 종류. 데이터베이스가 받는 값은 이 일곱 가지로 정해져 있다(서버 이력의 검사 조건. 바꾸지 않는다).
- * 13차부터 새로 건넬 때 고르는 것은 아래 FOREST_PHOTO_KINDS 의 네 가지뿐이다.
- * 나머지(동물, 곤충, 바람·빗소리)는 그 전에 건넨 것이 지워질 때까지 이름을 보여 주려고 남겨 둔다.
- * "숲길"은 데이터베이스에 따로 값이 없어 other 로 저장한다. 그래서 other 의 이름을 "숲길"로 보여 준다.
+ * 16차에 고르는 분류가 일곱 개(새·곤충·나무·꽃·하늘·숲길·그 밖의 발견)로 늘었다. 데이터베이스에 "하늘"과 "그 밖의 발견"의
+ * 값이 따로 없어, 서버와 데이터베이스를 바꾸지 않고 남아 있던 두 값에 짝지어 담는다(docs/DECISIONS.md B175).
+ * - other: 13차부터 "숲길"을 담아 온 값. 그대로 숲길이다.
+ * - nature_sound: 예전의 "바람·빗소리". 이제 "하늘"을 담는다(사진 없이 소리만 건넨 예전 것은 그대로 "바람·빗소리"라고 보여 준다).
+ * - animal: 예전의 "동물". 이제 "그 밖의 발견"을 담는다(다람쥐·거미 같은 동물도 여기에 든다).
  */
 export const FOREST_CATEGORIES = [
   { id: "bird", name: "새" },
-  { id: "animal", name: "동물" },
+  { id: "animal", name: "그 밖의 발견" },
   { id: "flower", name: "꽃" },
   { id: "tree", name: "나무" },
   { id: "insect", name: "곤충" },
-  { id: "nature_sound", name: "바람·빗소리" },
+  { id: "nature_sound", name: "하늘" },
   { id: "other", name: "숲길" },
 ] as const;
 export type ForestCategory = (typeof FOREST_CATEGORIES)[number]["id"];
 
-/** 숲의 발견에 사진을 건넬 때 고르는 사진의 종류(13차, 기획자 확정): 새, 나무, 꽃, 숲길. */
+/** 숲의 발견에서 고르는 분류(16차, 기획자 확정). 건네는 화면과 둘러보는 화면이 같은 순서를 쓴다. */
 export const FOREST_PHOTO_KINDS: readonly { id: ForestCategory; name: string }[] = [
   { id: "bird", name: "새" },
+  { id: "insect", name: "곤충" },
   { id: "tree", name: "나무" },
   { id: "flower", name: "꽃" },
+  { id: "nature_sound", name: "하늘" },
   { id: "other", name: "숲길" },
+  { id: "animal", name: "그 밖의 발견" },
 ];
 
 /**
@@ -137,8 +142,11 @@ export function categoryName(id: string | null): string {
 }
 
 /** 숲의 발견 한 건에 붙이는 이름표: 종류, 그리고 예전에 장소를 골라 건넨 것이면 그 장소. */
-export function forestLabel(post: { category: string | null; area: string | null }): string {
-  return [categoryName(post.category), post.area === FOREST_NO_AREA ? null : post.area].filter(Boolean).join(", ");
+export function forestLabel(post: { category: string | null; area: string | null; thumbUrl?: string | null; photoUrl?: string | null }): string {
+  // 사진 없이 소리만 건넨 예전 발견(15차 이전)은 그때의 이름 그대로 보여 준다.
+  const soundOnly = post.category === "nature_sound" && !post.thumbUrl && !post.photoUrl;
+  const name = soundOnly ? "바람·빗소리" : categoryName(post.category);
+  return [name, post.area === FOREST_NO_AREA ? null : post.area].filter(Boolean).join(", ");
 }
 
 /** 서버가 돌려주는 실패 사유를 방문자의 말로 바꾼다. */

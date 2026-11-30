@@ -23,6 +23,11 @@ interface InteractableBase {
   id: string;
   /** 다가갔을 때 보이는 행동 이름. 버튼과 안내 문구에 그대로 쓴다. */
   label: string;
+  /**
+   * 다가갔을 때 화면 읽기 프로그램에 전하는 한 문장(16차). 없으면 행동 이름만 전한다.
+   * "돌 하나 올리기 할 수 있습니다."처럼 이름에 말을 덧붙여 어색해지지 않게, 필요한 곳만 문장을 따로 둔다.
+   */
+  invite?: string;
   x: number;
   z: number;
   /** 이 거리 안으로 들어오면 행동할 수 있다. */
@@ -96,8 +101,8 @@ export interface ActivityInteractable extends InteractableBase {
   exitLabel: string;
   /** 활동 중 화면 아래에 보이는 한 줄(없어도 된다). */
   restingLine?: string;
-  /** 캐릭터 자세. hidden은 캐릭터를 그리지 않는다(1인칭 구도일 때). */
-  pose: "sit" | "lie" | "stand" | "hidden";
+  /** 캐릭터 자세. hidden은 캐릭터를 그리지 않는다(1인칭 구도일 때). relax·lotus·hug 는 바닥에 앉는 명상 자세다. */
+  pose: "sit" | "lie" | "stand" | "hidden" | FloorPose;
   /** 누울 때 등받이가 세워진 각도(라디안). 0이면 완전히 눕는다. */
   recline?: number;
   /** 이 활동을 하는 동안 손에 드는 행동 소품. */
@@ -115,6 +120,13 @@ export interface ActivityInteractable extends InteractableBase {
    */
   returnAfter?: boolean;
 }
+
+/**
+ * 바닥에 앉는 명상 자세(16차). relax 편하게 앉기(다리를 앞으로 나란히 뻗고 손으로 뒤를 짚음),
+ * lotus 가부좌(다리를 앞에서 포개고 손은 무릎 위), hug 무릎 감싸 안기(무릎을 세우고 두 팔로 감쌈, 고개는 살짝 들어 풍경을 봄).
+ */
+export type FloorPose = "relax" | "lotus" | "hug";
+export const FLOOR_POSES: readonly FloorPose[] = ["relax", "lotus", "hug"];
 
 /** 다가가서 누르면 공간이 등록한 함수(SpaceModule.actions)를 부르는 대상. */
 export interface ActionInteractable extends InteractableBase {

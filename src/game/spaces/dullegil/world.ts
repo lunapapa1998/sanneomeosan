@@ -926,6 +926,7 @@ export function createDullegilWorld(): DullegilWorld {
       id: "cairn",
       kind: "cairn",
       label: T.cairn.label,
+      invite: T.cairn.invite,
       doneLabel: T.cairn.label,
       x: cairn.x,
       z: cairn.z,
