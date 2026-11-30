@@ -3,6 +3,7 @@
 - 지시: `prompts/18g_final_wrapup_and_submission.md` 9절(제출자료의 15개 항목)
 - 기준: **2026-12-01 최종 커밋의 실제 구현.** 운영 주소(https://sanneomeosan.vercel.app)에는 아직 9차까지만 올라가 있고, 그 뒤의 변경은 기획자의 배포 승인 뒤에 올린다.
 - 이 원고가 발표 슬라이드(Slides 아티팩트 https://claude.ai/artifact/D3kXjduMvYyHzbqb2WdRVK, 22장, 기획자 계정에서만 열림)의 바탕이다. 화면 그림은 `docs/screenshots/18-final/`(최종 화면)과 `docs/screenshots/18-design/`(디자인 전후).
+- **2026-12-01 제출 준비: 18차 후속을 반영한 최종본은 https://claude.ai/artifact/TbN7dgV6ieYrdaeWbnEzGS (22장, 기획자 계정에서만 열림). 위의 원본 슬라이드는 그대로 보존했다. 이 원고의 본문은 18차 최종 기준이라 '남산탈출기'(지금 화면 이름은 '남산 이야기'), 예전 사진 우체통 설명, 18차 검증 수치가 남아 있다. 최신 내용은 최종본과 `docs/QA.md` 27·28절을 따른다.**
 - 브랜드 문장은 `src/lib/brand.ts` 의 확정 문장을 그대로 옮겼다. 새 카피를 짓지 않았다. 참여 수치나 이용자 반응은 없으므로 적지 않았다.
 
 ---

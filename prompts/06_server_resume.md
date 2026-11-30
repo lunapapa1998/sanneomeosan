@@ -14,6 +14,7 @@ Supabase 외부 의존성이 해결되었습니다. ChatGPT가 실제 서버에 
 프로젝트: sanneomeosan
 Project ID: lrugxexfyaipwmnwjsdq
 Project URL: https://lrugxexfyaipwmnwjsdq.supabase.co
+(2026-12-01 GitHub 공개 준비 주석: 위 Project ID·Project URL 은 앱이 브라우저에 싣는 공개 값이고 비밀 키가 아니다. 비밀 키·정리용 비밀 값·관리자 비밀번호는 저장소와 커밋 이력 어디에도 없다.)
 Publishable Key: (공개 키. 저장소에는 적지 않고 `.env.local` 과 Vercel 환경 변수에 둠)
 
 익명 로그인 활성화 및 Realtime의 Allow public access 비활성화도 기획자가 완료했습니다.

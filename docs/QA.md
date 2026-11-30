@@ -906,3 +906,34 @@ C93(엽서 전시 7일), C100(프롤로그 뒤 이야기 9장면의 순서), C10
 ### 기존 데이터 보존
 
 기존 표·저장소(travel_posts, travel-media)와 예전 게시물은 그대로이고, 사진첩은 새 표·새 비공개 저장소다. 기기의 저장 열쇠와 형식, 매거진 원고·데이터는 바꾸지 않았다. 기획자 확정 문장(`BRAND.escapeScenes` 등)은 지우지 않았다.
+
+## 28. 제출 준비: GitHub 공개 준비와 운영 SQL 검토 (2026-12-01)
+
+지시는 `prompts/18i_submission_prep.md`. 운영 SQL 실행, 운영 배포, 저장소 공개 전환은 하지 않았다(모두 승인 사항).
+
+### GitHub 공개 준비
+
+| 확인 | 결과 |
+|---|---|
+| 비밀 값(Supabase 비밀 키, 정리용 비밀 값, 관리자 비밀번호, GitHub·Vercel 토큰, 개인 이메일) | 지금 파일과 전체 커밋 이력에 0건. `sb_secret_` 로 잡힌 2건은 빈 자리표시(값 없음) |
+| `.env.local`, `.admin-login.txt` | 커밋된 적 없음 |
+| 운영 익명 계정 번호 | 없음(UUID 는 점검용 가짜 값뿐) |
+| 기획 대화의 ChatGPT 공유 링크 | 지금 파일 3곳(`prompts/01_initial_setup.md`, `prompts/03_helper_briefs.md`, `docs/위임로그/이채로운.md`)에서 "[기획 대화 공유 링크: 공개 저장소에는 싣지 않음(기획자 보관)]"으로 바꿈. **예전 커밋 이력에는 남아 있다**(이력을 고쳐 쓰는 것은 되돌릴 수 없는 일이라 하지 않음). 링크 자체를 ChatGPT 에서 공유 해제하면 주소가 열리지 않는다 |
+| Supabase 주소 | `prompts/06_server_resume.md` 의 Project ID·Project URL 은 앱이 브라우저에 싣는 공개 값이고 비밀 키가 아니라는 주석을 달았다 |
+| 관리자 로그인 캡처(`docs/screenshots/95-admin-login-pc.jpg`) | 빈 칸(계정 정보 없음) |
+
+### 운영 SQL 검토(`supabase/migrations/20261201090000_sanneomeosan_travel_album.sql`, 실행하지 않음)
+
+| 항목 | 검토 결과 |
+|---|---|
+| 기존 운영 데이터와 충돌 | 새 표 2개(travel_album, travel_album_reports), 새 함수·트리거(travel_album_guard), 새 저장소(travel-album)만 만든다. update·delete·truncate 문이 없고 기존 표·저장소(travel_posts, travel_reports, travel_admins, travel-media)를 건드리지 않는다. 전체가 begin…commit 이라 오류가 나면 아무것도 남지 않는다. 같은 이름이 이미 있으면 건너뛰므로(if not exists), 실행 전에 아래 사전 확인으로 이름이 비어 있는지 본다 |
+| RLS 와 접근 권한 | 두 표 모두 RLS 를 켜고 anon·authenticated 의 권한을 모두 거둔다. 서버 전용 키(service_role)만 읽고 쓴다. 저장소는 비공개이고 브라우저용 정책이 없다. 사진은 서버가 1시간짜리 서명 주소로만 내어 주며, 파일 경로에 주인 번호가 없다 |
+| 사진 저장·삭제 | 파일 경로는 `<사진 번호>/photo.jpg`, `thumb.jpg` 로 고정(검사 조건). 사진 1MB·JPEG 만. 지우면 서버가 파일과 줄을 함께 지우고, 신고는 사진과 함께 지워진다(cascade). 주인 계정은 사진이 남아 있으면 지워지지 않는다(restrict): 나중에 익명 계정을 정리할 때는 사진첩 줄과 파일을 먼저 지워야 한다. 지금의 운영 익명 계정 7개에는 사진첩 줄이 없으므로 영향이 없다 |
+| 1인당 10장 | 넣기 전 트리거가 센다(올린 사진 + 올리는 중인 10분 안의 줄). 11장째는 travel_album_full 로 거절. 오래된 사진을 저절로 지우지 않는다 |
+| 동시 저장 | 같은 사람의 넣기를 트랜잭션 잠금(pg_advisory_xact_lock)으로 줄 세워 센다. 로컬 시험: 8장 있을 때 동시에 5장 → 2장 보관, 3장 거절 |
+| 기존 기능과 호환 | 예전에 승인된 엽서는 새 엽서와 한 목록에 그대로 보인다. SQL 없이 새 코드를 배포하면 사진첩은 "지금은 사진첩을 열 수 없어요"로 쉬고, 매일 정리 작업은 사진첩만 건너뛰고 기존 7일 정리를 계속한다(코드로 확인, 표가 없는 상태의 실행 시험은 안 함). 새 엽서는 사진첩 사진으로만 넣으므로 SQL 전에는 넣을 수 없다 |
+| 필요한 운영 환경 | PostgreSQL 13 이상의 gen_random_uuid, hashtextextended(Supabase 기본), 17차의 travel_admins 표(운영에 적용됨, C69) |
+
+**적용 순서(승인 뒤):** ① 사전 확인(읽기만): `select to_regclass('public.travel_album'), to_regclass('public.travel_album_reports'), to_regclass('public.travel_admins');` 와 `select id from storage.buckets where id = 'travel-album';` → 앞의 둘과 저장소는 비어 있고 travel_admins 는 있어야 한다. ② SQL Editor 에 파일 내용을 붙여 넣고 Run. ③ 사후 확인: `select count(*) from public.travel_album;`(0), `select relrowsecurity from pg_class where relname in ('travel_album','travel_album_reports');`(true 둘), `select public, file_size_limit from storage.buckets where id = 'travel-album';`(false, 1048576). ④ 그 뒤 배포.
+
+**되돌리기(이용자 사진이 생기기 전에만):** `begin; drop table if exists public.travel_album_reports; drop table if exists public.travel_album; drop function if exists public.travel_album_guard(); commit;` 저장소 travel-album 은 SQL 로 지울 수 없게 막혀 있어(storage.protect_delete, 로컬에서 확인) Supabase 화면의 Storage 에서 비운 뒤 지운다. 되돌린 뒤의 앱은 사진첩을 쉬는 상태로 보여 준다.
