@@ -3,23 +3,34 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildInstanced, enhanceFoliage, swayClock } from "@/game/core/instancing";
 import { mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
+import { faceted, paint } from "@/game/core/shapes";
 import { live } from "@/game/core/store";
-import { buildLightPoints, disposeObject, type LightPoint } from "./glow";
 import {
-  BENCH_SEAT,
+  benchGeometry,
+  binocularsGeometry,
+  footRailGeometry,
+  handrailGeometry,
+  LAMP_HEAD,
+  lampGeometry,
+  planterGeometry,
+  railPostGeometry,
+} from "./furniture";
+import { buildLightPoints, disposeObject, type LightPoint } from "./glow";
+import { buildPavilion } from "./pavilion";
+import { pavingGeometry } from "./paving";
+import {
   BINOCULARS,
   CITY_Y,
   FLOOR,
   FLOOR_CENTER,
-  PAVILION,
+  HEART,
+  POST_GAP,
   RAIL_TOP,
   RAIL_Z,
   floorRadius,
   groundAt,
-  type Pose,
   type SummitWorld,
   type TreeSpec,
 } from "./world";
@@ -27,12 +38,11 @@ import {
 /**
  * 걸어 다니는 광장과 그 둘레: 바닥, 화단, 난간, 가로등, 벤치, 망원경, 팔각정, 비탈의 숲.
  * 밤이라 색은 낮의 색으로 정해 두고, 달빛과 가로등이 어둡게 물들이도록 둔다.
+ * 18차 보완(실제 조형 개선): 시설물의 모양은 furniture.ts(가로등·난간·벤치·망원경·화단), paving.ts(바닥 돌), pavilion.ts(팔각정)에서 빚는다.
+ * 나무와 덤불은 이 파일의 예전 코드 그대로다(숲은 공통 도구로 따로 바꾼다).
  */
 
-const METAL = "#8E97AC";
-const STONE = "#858CA0";
-const WOOD = "#B08A66";
-const WOOD_DARK = "#7A5E48";
+const STEEL = "#8E97AC";
 const LAMP_WARM = "#FFCF94";
 
 // ---------- 땅 ----------
@@ -100,61 +110,19 @@ function buildTerrain(): THREE.BufferGeometry {
   return g;
 }
 
-function buildPavers(): THREE.BufferGeometry {
-  // 바닥 돌: 난간 기둥 간격과 맞춘 격자. 가운데에는 옅은 고리 무늬를 둔다.
-  const NX = 20;
-  const NZ = 15;
-  const w = (FLOOR.maxX - FLOOR.minX) / NX;
-  const d = (FLOOR.maxZ - FLOOR.minZ) / NZ;
-  const rng = mulberry32(17);
-  const A = new THREE.Color("#8B93A8");
-  const B = new THREE.Color("#7A8399");
-  const RING = new THREE.Color("#A4A9B8");
-  const pos: number[] = [];
-  const col: number[] = [];
-  const color = new THREE.Color();
-  for (let iz = 0; iz < NZ; iz++) {
-    for (let ix = 0; ix < NX; ix++) {
-      const x0 = FLOOR.minX + ix * w;
-      const z0 = FLOOR.minZ + iz * d;
-      const cx = x0 + w / 2;
-      const cz = z0 + d / 2;
-      color.copy((ix + iz) % 2 ? A : B);
-      const ring = Math.hypot(cx, cz - 0.4);
-      if (ring > 5.2 && ring < 7) color.lerp(RING, 0.7);
-      color.multiplyScalar(0.95 + rng() * 0.1);
-      // 돌 사이의 줄눈이 보이도록 살짝 작게 깐다.
-      const g = 0.03;
-      const quad = [
-        [x0 + g, z0 + g],
-        [x0 + g, z0 + d - g],
-        [x0 + w - g, z0 + g],
-        [x0 + w - g, z0 + g],
-        [x0 + g, z0 + d - g],
-        [x0 + w - g, z0 + d - g],
-      ];
-      for (const [x, z] of quad) {
-        pos.push(x, 0, z);
-        col.push(color.r, color.g, color.b);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
 function Ground({ world }: { world: SummitWorld }) {
   const terrain = useMemo(() => buildTerrain(), []);
-  const pavers = useMemo(() => buildPavers(), []);
+  // 18차 보완: 1.7m 네모 판 대신, 모서리를 깎은 사고석을 어긋나게 깔고 밝은 테두리 돌을 둘렀다(paving.ts).
+  const pavers = useMemo(() => pavingGeometry(world.planters), [world]);
+  // 화단: 통짜 상자 대신 돌을 이어 쌓은 몸통과 갓돌, 흙(furniture.ts). 윗면 높이는 그대로 0.5다.
+  const planters = useMemo(() => planterGeometry(world.planters), [world]);
   useEffect(
     () => () => {
       terrain.dispose();
       pavers.dispose();
+      planters.dispose();
     },
-    [terrain, pavers],
+    [terrain, pavers, planters],
   );
   const w = FLOOR.maxX - FLOOR.minX;
   const d = FLOOR.maxZ - FLOOR.minZ;
@@ -171,12 +139,9 @@ function Ground({ world }: { world: SummitWorld }) {
       <mesh geometry={pavers} receiveShadow>
         <meshLambertMaterial vertexColors flatShading />
       </mesh>
-      {world.planters.map((p) => (
-        <mesh key={`${p.x}:${p.z}`} position={[p.x, 0.25, p.z]} castShadow receiveShadow>
-          <boxGeometry args={[p.w, 0.5, p.d]} />
-          <meshLambertMaterial color={STONE} flatShading />
-        </mesh>
-      ))}
+      <mesh geometry={planters} castShadow receiveShadow>
+        <meshLambertMaterial vertexColors flatShading />
+      </mesh>
     </group>
   );
 }
@@ -185,32 +150,39 @@ function Ground({ world }: { world: SummitWorld }) {
 
 function buildFixtures(world: SummitWorld): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
-  const metal = new THREE.MeshLambertMaterial({ color: METAL, flatShading: true });
+  // 시설물의 색은 도형의 꼭짓점에 칠해 두었다(furniture.ts). 재질은 흰 바탕에 그 색을 곱한다.
+  const metal = faceted();
 
-  const post = new THREE.BoxGeometry(0.1, RAIL_TOP + 0.05, 0.1);
-  post.translate(0, (RAIL_TOP + 0.05) / 2, 0);
-  out.push(buildInstanced(post, metal, world.railPosts, (x, _i, d) => d.position.set(x, 0, RAIL_Z), { castShadow: true }));
+  // --- 난간: 바닥 판·목 띠·갓이 있는 기둥, 둥근 살, 두 겹의 손잡이, 아래 가로대 ---
+  // 하트 틀 양옆의 기둥은 하트 틀이 더 키 큰 기둥으로 그린다(Locks.tsx). 같은 자리에 둘을 겹쳐 그리지 않는다.
+  const posts = world.railPosts.filter((x) => Math.abs(Math.abs(x - HEART.x) - POST_GAP) > 0.05);
+  out.push(buildInstanced(railPostGeometry(RAIL_TOP + 0.03, 0.11), metal, posts, (x, _i, d) => d.position.set(x, 0, RAIL_Z), { castShadow: true }));
 
-  const bar = new THREE.BoxGeometry(0.022, RAIL_TOP - 0.16, 0.022);
-  bar.translate(0, 0.12 + (RAIL_TOP - 0.16) / 2, 0);
-  out.push(buildInstanced(bar, metal, world.railBars, (x, _i, d) => d.position.set(x, 0, RAIL_Z)));
+  // 살: 예전과 같은 자리와 높이(아래 가로대에서 손잡이 밑까지). 네모 각재 대신 둥근 쇠막대라 자물쇠가 걸린 모습이 자연스럽다.
+  const barLength = RAIL_TOP - 0.16;
+  const bar = new THREE.CylinderGeometry(0.0115, 0.0115, barLength, 6, 1, true);
+  bar.translate(0, 0.12 + barLength / 2, 0);
+  out.push(buildInstanced(paint(bar, (_p, n) => 0.9 + 0.08 * Math.max(0, -n.z), STEEL), metal, world.railBars, (x, _i, d) => d.position.set(x, 0, RAIL_Z)));
 
-  // 손잡이와 아래 가로대. 하트 틀 자리는 손잡이를 끊는다.
-  const rails: { x: number; y: number; length: number; h: number; d: number }[] = [
-    { x: 0, y: 0.12, length: FLOOR.maxX - FLOOR.minX, h: 0.05, d: 0.05 },
-  ];
-  for (const [a, b] of world.railSpans) rails.push({ x: (a + b) / 2, y: RAIL_TOP, length: b - a + 0.1, h: 0.06, d: 0.13 });
+  // 손잡이(하트 틀 자리에서 끊긴다)와 아래 가로대.
+  const handrails = world.railSpans.map(([a, b]) => ({ x: (a + b) / 2, length: b - a + 0.1 }));
   out.push(
     buildInstanced(
-      new THREE.BoxGeometry(1, 1, 1),
+      handrailGeometry(),
       metal,
-      rails,
+      handrails,
       (r, _i, d) => {
-        d.position.set(r.x, r.y, RAIL_Z);
-        d.scale.set(r.length, r.h, r.d);
+        d.position.set(r.x, RAIL_TOP, RAIL_Z);
+        d.scale.set(r.length, 1, 1);
       },
       { castShadow: true },
     ),
+  );
+  out.push(
+    buildInstanced(footRailGeometry(), metal, [FLOOR.maxX - FLOOR.minX], (length, _i, d) => {
+      d.position.set((FLOOR.minX + FLOOR.maxX) / 2, 0.12, RAIL_Z);
+      d.scale.set(length, 1, 1);
+    }),
   );
   // 손잡이 아래의 간접등. 난간의 윤곽을 밤에도 읽히게 하고, 걸린 자물쇠를 은은하게 드러낸다.
   out.push(
@@ -221,51 +193,44 @@ function buildFixtures(world: SummitWorld): THREE.Object3D[] {
   );
 
   // --- 가로등: 화단에 서 있어 걸음을 막지 않는다. 카메라 앞을 가릴 때는 비쳐 보이게 한다 ---
-  const pole = new THREE.CylinderGeometry(0.05, 0.078, 3.75, 6, 1);
-  pole.translate(0, 1.875, 0);
-  const arm = new THREE.BoxGeometry(0.06, 0.06, 0.78);
-  arm.translate(0, 3.72, 0.33);
-  const cap = new THREE.BoxGeometry(0.46, 0.07, 0.46);
-  cap.translate(0, 3.66, 0.62);
-  const poleGeo = mergeGeometries([pole, arm, cap]);
-  const headGeo = new THREE.BoxGeometry(0.34, 0.2, 0.34);
-  headGeo.translate(0, 3.53, 0.62);
-  const poleMat = new THREE.MeshLambertMaterial({ color: "#59627A", flatShading: true });
-  const headMat = new THREE.MeshLambertMaterial({ color: "#FFF0CC", emissive: "#FFDFA6", emissiveIntensity: 0.95, flatShading: true });
+  // 18차 보완: 기둥 하나와 상자 등에서, 팔각 받침과 놋쇠 띠·가늘어지는 기둥·굽은 팔·매달린 등롱(지붕, 살, 유리)으로 바꿨다.
+  // 등이 달린 자리와 높이(LAMP_HEAD)는 예전 등의 가운데와 같아 빛무리·조명의 자리가 그대로다.
+  const lamp = lampGeometry();
+  const poleMat = faceted();
+  // 유리는 스스로 빛난다. 아래쪽 유리가 조금 더 밝다(불빛이 아래로 떨어진다).
+  const headMat = new THREE.MeshLambertMaterial({ color: "#FFF0CC", emissive: "#FFD9A0", emissiveIntensity: 1.0, vertexColors: true, flatShading: true });
   enhanceFoliage(poleMat, { fadeNear: 2.5, fadeFar: 4.5 });
   enhanceFoliage(headMat, { fadeNear: 2.5, fadeFar: 4.5 });
   const lampPlace = (l: SummitWorld["lamps"][number], _i: number, d: THREE.Object3D) => {
     d.position.set(l.x, 0.45, l.z);
     d.rotation.set(0, l.heading, 0);
   };
-  out.push(buildInstanced(poleGeo, poleMat, world.lamps, lampPlace, { castShadow: true }));
-  out.push(buildInstanced(headGeo, headMat, world.lamps, lampPlace));
-  pole.dispose();
-  arm.dispose();
-  cap.dispose();
+  out.push(buildInstanced(lamp.frame, poleMat, world.lamps, lampPlace, { castShadow: true }));
+  out.push(buildInstanced(lamp.glass, headMat, world.lamps, lampPlace));
 
   // 등 둘레에 번지는 빛무리.
   const HALO = new THREE.Color("#FFD9A0");
   const halos: LightPoint[] = world.lamps.map((l) => ({
-    x: l.x + Math.sin(l.heading) * 0.62,
-    y: 0.45 + 3.5,
-    z: l.z + Math.cos(l.heading) * 0.62,
-    size: 0.95,
+    x: l.x + Math.sin(l.heading) * LAMP_HEAD.z,
+    y: 0.45 + LAMP_HEAD.y,
+    z: l.z + Math.cos(l.heading) * LAMP_HEAD.z,
+    size: 1.05,
     color: HALO,
-    power: 0.4,
+    power: 0.42,
   }));
   out.push(buildLightPoints(halos, { soft: 0, seed: 2 }));
 
   // 실제 조명을 켜지 않는 가로등 아래에는 바닥에 빛 웅덩이만 그려 둔다.
-  const pool = new THREE.CircleGeometry(3.3, 18);
+  // 18차 보완: 가운데 한 점에서 가장자리까지 곧게 줄던 빛을, 동심원 네 겹으로 나눠 가운데가 넓게 밝고 가장자리로 부드럽게 스러지게 했다.
+  const pool = new THREE.RingGeometry(0, 3.3, 24, 5);
   pool.rotateX(-Math.PI / 2);
   {
     const p = pool.getAttribute("position");
     const colors = new Float32Array(p.count * 3);
     const warm = new THREE.Color(LAMP_WARM);
     for (let i = 0; i < p.count; i++) {
-      // 18차: 빛 웅덩이의 가운데를 조금 더 따뜻하고 밝게.
-      const k = i === 0 ? 0.27 : 0;
+      const r = Math.hypot(p.getX(i), p.getZ(i)) / 3.3;
+      const k = 0.27 * Math.pow(1 - smoothstep(0, 1, r), 1.6);
       colors[i * 3] = warm.r * k;
       colors[i * 3 + 1] = warm.g * k;
       colors[i * 3 + 2] = warm.b * k;
@@ -390,127 +355,28 @@ function buildTrees(world: SummitWorld): THREE.Object3D[] {
   ];
 }
 
-// ---------- 팔각정 ----------
-
-function tinted(geometry: THREE.BufferGeometry, hex: string, y: number, turn = 0): THREE.BufferGeometry {
-  const c = new THREE.Color(hex);
-  const n = geometry.getAttribute("position").count;
-  const colors = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  if (turn) geometry.rotateY(turn);
-  geometry.translate(0, y, 0);
-  return geometry;
-}
-
-function buildPavilion(): THREE.Object3D[] {
-  // 광장 북서쪽의 여덟 모 정자. 붉은 기둥, 푸른 단청 띠, 두 겹의 기와지붕.
-  const T8 = Math.PI / 8;
-  const RED = "#A8483F";
-  const GREEN = "#3F7F72";
-  const TILE = "#4A546A";
-  const parts: THREE.BufferGeometry[] = [
-    tinted(new THREE.CylinderGeometry(4.0, 4.2, 0.5, 8), "#8E94A4", 0.25, T8),
-    tinted(new THREE.CylinderGeometry(3.7, 3.7, 0.12, 8), "#9A8F84", 0.56, T8),
-    tinted(new THREE.CylinderGeometry(3.45, 3.45, 0.34, 8), GREEN, 3.29, T8),
-    tinted(new THREE.CylinderGeometry(2.3, 4.9, 1.05, 8), TILE, 3.98, T8),
-    tinted(new THREE.CylinderGeometry(2.1, 2.1, 0.75, 8), RED, 4.88, T8),
-    tinted(new THREE.CylinderGeometry(2.25, 2.25, 0.2, 8), GREEN, 5.35, T8),
-    tinted(new THREE.CylinderGeometry(0.2, 3.4, 1.5, 8), TILE, 6.2, T8),
-    tinted(new THREE.CylinderGeometry(0.1, 0.2, 0.55, 6), "#C9B37A", 7.2),
-  ];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const column = tinted(new THREE.CylinderGeometry(0.15, 0.15, 2.52, 6), RED, 1.86);
-    column.translate(Math.sin(a) * 3.2, 0, Math.cos(a) * 3.2);
-    parts.push(column);
-  }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  enhanceFoliage(material, { fadeNear: 4, fadeFar: 7 });
-  const mesh = new THREE.Mesh(mergeGeometries(parts), material);
-  for (const p of parts) p.dispose();
-  mesh.position.set(PAVILION.x, PAVILION.y - 0.1, PAVILION.z);
-
-  // 처마 밑에 켜 둔 등.
-  const WARM = new THREE.Color("#FFD9A0");
-  const lanterns: LightPoint[] = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    lanterns.push({ x: PAVILION.x + Math.sin(a) * 2.2, y: PAVILION.y + 2.9, z: PAVILION.z + Math.cos(a) * 2.2, size: 1.1, color: WARM, power: 0.6 });
-  }
-  return [mesh, buildLightPoints(lanterns, { soft: 0, seed: 9 })];
-}
-
 // ---------- 벤치와 망원경 ----------
 
-function Bench({ pose }: { pose: Pose }) {
-  return (
-    <group position={[pose.x, pose.y, pose.z]} rotation={[0, pose.heading, 0]}>
-      <mesh position={[0, BENCH_SEAT - 0.035, 0.02]} castShadow receiveShadow>
-        <boxGeometry args={[1.8, 0.07, 0.5]} />
-        <meshLambertMaterial color={WOOD} flatShading />
-      </mesh>
-      <mesh position={[0, 0.84, -0.25]} rotation={[-0.14, 0, 0]} castShadow>
-        <boxGeometry args={[1.8, 0.4, 0.06]} />
-        <meshLambertMaterial color={WOOD} flatShading />
-      </mesh>
-      {[-0.78, 0.78].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 0.21, 0.02]} castShadow>
-            <boxGeometry args={[0.07, 0.42, 0.44]} />
-            <meshLambertMaterial color={WOOD_DARK} flatShading />
-          </mesh>
-          <mesh position={[x, 0.52, -0.25]} rotation={[-0.14, 0, 0]} castShadow>
-            <boxGeometry args={[0.06, 1.04, 0.06]} />
-            <meshLambertMaterial color={WOOD_DARK} flatShading />
-          </mesh>
-        </group>
-      ))}
-    </group>
+/**
+ * 18차 보완: 벤치는 살을 나눈 좌판·등받이와 무쇠 옆틀·팔걸이로, 망원경은 볼트로 고정한 받침·기둥·두 갈래 받침대·쌍안 경통으로 바꿨다(furniture.ts).
+ * 좌판의 높이와 자리, 충돌·앉는 자리는 그대로다. 두 벤치는 한 번에 그린다.
+ */
+function buildSeating(world: SummitWorld): THREE.Object3D[] {
+  const material = faceted();
+  const benches = buildInstanced(
+    benchGeometry(),
+    material,
+    world.benches,
+    (b, _i, d) => {
+      d.position.set(b.x, b.y, b.z);
+      d.rotation.set(0, b.heading, 0);
+    },
+    { castShadow: true, receiveShadow: true },
   );
-}
-
-/** 난간에 놓인 망원경. 남산 너머의 서울을 바라보는 자리다. */
-function Binoculars() {
-  return (
-    <group position={[BINOCULARS.x, 0, BINOCULARS.z]}>
-      <mesh position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.2, 0.24, 0.06, 8]} />
-        <meshLambertMaterial color="#59627A" flatShading />
-      </mesh>
-      <mesh position={[0, 0.58, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.075, 1.1, 6]} />
-        <meshLambertMaterial color="#59627A" flatShading />
-      </mesh>
-      {/* 머리는 도시 쪽(남쪽)을 향해 살짝 내려다본다. */}
-      <group position={[0, 1.28, 0]} rotation={[0.2, 0, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.34, 0.3, 0.46]} />
-          <meshLambertMaterial color="#B4BED2" flatShading />
-        </mesh>
-        {[-0.09, 0.09].map((x) => (
-          <group key={x}>
-            <mesh position={[x, 0.02, 0.27]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.075, 0.075, 0.1, 8]} />
-              <meshLambertMaterial color="#39425A" flatShading />
-            </mesh>
-            <mesh position={[x, 0.02, -0.26]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.05, 0.05, 0.08, 8]} />
-              <meshLambertMaterial color="#39425A" flatShading />
-            </mesh>
-          </group>
-        ))}
-        <mesh position={[0, -0.2, 0]}>
-          <boxGeometry args={[0.1, 0.12, 0.1]} />
-          <meshLambertMaterial color="#59627A" flatShading />
-        </mesh>
-      </group>
-    </group>
-  );
+  const binoculars = new THREE.Mesh(binocularsGeometry(), faceted());
+  binoculars.position.set(BINOCULARS.x, 0, BINOCULARS.z);
+  binoculars.castShadow = true;
+  return [benches, binoculars];
 }
 
 // ---------- 빛 ----------
@@ -530,7 +396,7 @@ function PlayerFill() {
 }
 
 export function Plaza({ world }: { world: SummitWorld }) {
-  const parts = useMemo(() => [...buildFixtures(world), ...buildTrees(world), ...buildPavilion()], [world]);
+  const parts = useMemo(() => [...buildFixtures(world), ...buildTrees(world), ...buildPavilion(), ...buildSeating(world)], [world]);
 
   useEffect(() => () => parts.forEach(disposeObject), [parts]);
 
@@ -544,10 +410,6 @@ export function Plaza({ world }: { world: SummitWorld }) {
       {parts.map((p, i) => (
         <primitive key={i} object={p} />
       ))}
-      {world.benches.map((b, i) => (
-        <Bench key={i} pose={b} />
-      ))}
-      <Binoculars />
       {world.lamps
         .filter((l) => l.lit)
         .map((l) => (

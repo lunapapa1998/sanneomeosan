@@ -4,9 +4,9 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { bakeFaceColors, buildInstanced } from "@/game/core/instancing";
-import { lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
+import { fbm2, lerp, mulberry32, smoothstep, valueNoise2 } from "@/game/core/math";
 import { buildLightPoints, disposeObject, nightClock, pointFloor, pointScale, type LightPoint } from "./glow";
-import { CITY_Y, inPhoto, MOON_DIR } from "./world";
+import { CITY_Y, FLOOR_CENTER, floorRadius, groundAt, inPhoto, MOON_DIR, PAVILION, PHOTO, TOWER } from "./world";
 
 /**
  * 걸어서 닿지 않는 밤 풍경: 발아래의 도시와 강, 먼 산, 달과 별.
@@ -31,7 +31,10 @@ const RIVER: [number, number][] = [
   [780, 110],
 ];
 
-const WARM = ["#FFA94D", "#FFBC66", "#FFCE8A", "#FF9A3D"].map((c) => new THREE.Color(c));
+// 18차 보완: 불빛의 색을 기획자의 야경 사진에 맞췄다. 사진의 도시는 주황빛 나트륨등과 하얀 LED 등이 섞여 있고,
+// 차가운 푸른빛과 원색 간판은 드물다. 그래서 따뜻한 색과 하얀색의 비중을 늘리고 원색은 줄였다.
+const WARM = ["#FFA94D", "#FFBC66", "#FFCE8A", "#FF9A3D", "#FFB45A", "#FFC478"].map((c) => new THREE.Color(c));
+const WHITE = ["#FFF1DA", "#F6F0E4", "#FFE6C4"].map((c) => new THREE.Color(c));
 const COOL = ["#CFE0FF", "#E8F0FF", "#BCD3FF"].map((c) => new THREE.Color(c));
 const ACCENT = ["#FF6F61", "#7BE0B0", "#6FA8FF", "#F58BD0", "#FFE066"].map((c) => new THREE.Color(c));
 const RED = new THREE.Color("#FF5A4A");
@@ -139,30 +142,71 @@ function buildCity(): THREE.Object3D[] {
     out.push(new THREE.Mesh(g, basic({ side: THREE.DoubleSide })));
   }
 
-  // ---------- 먼 산 ----------
+  // ---------- 먼 산줄기 ----------
+  // 18차 보완: 예전에는 원뿔 열여섯 개였고, 사진 옆에서 각진 피라미드처럼 보였다. 이제 굽이치는 능선 두 겹이 도시를 두른다.
+  // 먼 능선은 도시의 빛에 물들어 옅고 높으며, 앞의 능선은 낮고 짙다. 겹겹이 멀어지는 깊이가 생긴다.
+  // 둘레를 따라 잡음을 원으로 훑어 이음매 없이 한 바퀴를 잇는다. 사진이 차지하는 방향에는 놓지 않는다.
   {
-    const cone = new THREE.ConeGeometry(1, 1, 7, 2);
-    cone.translate(0, 0.5, 0);
-    const LOW = new THREE.Color("#2A2D36");
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2 + rng() * 0.25;
-      const dist = lerp(640, 800, rng());
-      const TOP = new THREE.Color(rng() > 0.5 ? "#15171F" : "#1A1D26");
-      const g = bakeFaceColors(cone.clone(), (c, n, o) => {
-        o.copy(LOW).lerp(TOP, smoothstep(0.02, 0.6, c.y));
-        o.multiplyScalar(0.96 + Math.max(0, n.x * MOON_DIR[0] + n.z * MOON_DIR[2]) * 0.1);
-      });
-      const m = new THREE.Mesh(g, basic());
-      m.position.set(Math.sin(angle) * dist, CITY_Y - 2, Math.cos(angle) * dist);
-      m.scale.set(lerp(150, 260, rng()), lerp(38, 78, rng()), lerp(120, 200, rng()));
-      m.rotation.y = rng() * Math.PI;
-      if (inPhoto(m.position.x, m.position.z)) {
-        g.dispose();
-        continue;
+    const SEG = 132;
+    const ridges = [
+      // 발치의 색은 그 거리의 땅 색(지평선으로 갈수록 옅어진다)과 같게 해서 땅과 산 사이에 금이 생기지 않게 한다.
+      { r: 960, lo: 34, hi: 96, seed: 57, foot: "#31343D", top: "#1C1F28" },
+      { r: 840, lo: 12, hi: 52, seed: 31, foot: "#2A2D36", top: "#13151C" },
+    ];
+    const pos: number[] = [];
+    const col: number[] = [];
+    const put = (x: number, y: number, z: number, c: THREE.Color) => {
+      pos.push(x, y, z);
+      col.push(c.r, c.g, c.b);
+    };
+    for (const ridge of ridges) {
+      const foot = new THREE.Color(ridge.foot);
+      const top = new THREE.Color(ridge.top);
+      const shoulder = foot.clone().lerp(top, 0.55);
+      const height = (a: number) => {
+        const n = fbm2(Math.sin(a) * 3.1 + ridge.seed, Math.cos(a) * 3.1, ridge.seed, 4);
+        // 사진의 가장자리(하늘로 스며드는 띠)에 다가가면 능선이 지평선으로 낮아진다.
+        // 능선이 사진 뒤에서 뚝 끊기면, 반쯤 비치는 사진 너머로 세로로 잘린 산이 보였다.
+        const x = Math.sin(a) * ridge.r;
+        const z = Math.cos(a) * ridge.r;
+        const gap = z > 0 ? Math.abs(Math.atan2(x - PHOTO.x, z)) - PHOTO.span / 2 : Math.PI;
+        return lerp(ridge.lo, ridge.hi, smoothstep(-0.45, 0.5, n)) * smoothstep(-0.06, 0.3, gap);
+      };
+      for (let i = 0; i < SEG; i++) {
+        const a0 = (i / SEG) * Math.PI * 2;
+        const a1 = ((i + 1) / SEG) * Math.PI * 2;
+        if (inPhoto(Math.sin((a0 + a1) / 2) * 400, Math.cos((a0 + a1) / 2) * 400, -0.08)) continue;
+        const h0 = height(a0);
+        const h1 = height(a1);
+        // 발치 → 어깨 → 능선의 두 단. 어깨를 조금 앞으로 내밀어 산이 둥글게 솟는다.
+        // k 는 반지름의 배율, lift 는 그 자리의 능선 높이에 대한 비율.
+        const ring = [
+          { k: 1.0, lift: 0, c: foot },
+          { k: 0.985, lift: 0.55, c: shoulder },
+          { k: 1.0, lift: 1, c: top },
+        ];
+        for (let s = 0; s + 1 < ring.length; s++) {
+          const lo = ring[s];
+          const hi = ring[s + 1];
+          const y = (q: { lift: number }, h: number) => CITY_Y - 2 + h * q.lift;
+          const p = (q: { k: number }, a: number) => [Math.sin(a) * ridge.r * q.k, Math.cos(a) * ridge.r * q.k];
+          const [ax, az] = p(lo, a0);
+          const [bx, bz] = p(lo, a1);
+          const [cx, cz] = p(hi, a0);
+          const [dx, dz] = p(hi, a1);
+          put(ax, y(lo, h0), az, lo.c);
+          put(cx, y(hi, h0), cz, hi.c);
+          put(bx, y(lo, h1), bz, lo.c);
+          put(bx, y(lo, h1), bz, lo.c);
+          put(cx, y(hi, h0), cz, hi.c);
+          put(dx, y(hi, h1), dz, hi.c);
+        }
       }
-      out.push(m);
     }
-    cone.dispose();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    out.push(new THREE.Mesh(g, basic({ side: THREE.DoubleSide })));
   }
 
   const lights: LightPoint[] = [];
@@ -210,7 +254,9 @@ function buildCity(): THREE.Object3D[] {
     const d = lerp(8, 16, rng());
     const h = tall ? lerp(28, 64, rng()) : lerp(6, 24, rng());
     const r = Math.hypot(x, z);
-    if (r < 108 || riverDistance(x, z) < RIVER_HALF + 12 || inPhoto(x, z, 0.03)) continue;
+    // 18차 보완: 사진의 좌우 끝이 하늘로 스며드는 띠(약 9도)에도 건물을 세우지 않는다. 예전에는 흐려지는 사진 앞에
+    // 까만 상자가 서서 사진과 그린 풍경의 경계가 도드라졌다. 그 띠에는 불빛(가산 혼합)만 두어 사진과 섞이게 한다.
+    if (r < 108 || riverDistance(x, z) < RIVER_HALF + 12 || inPhoto(x, z, 0.16)) continue;
     buildings.push({ x, z, w, d, h, r, spin: Math.atan2(x, z) + (rng() - 0.5) * 0.5 });
   }
   {
@@ -234,7 +280,8 @@ function buildCity(): THREE.Object3D[] {
     const sin = Math.sin(b.spin);
     const cos = Math.cos(b.spin);
     const count = Math.min(26, Math.max(2, Math.round((b.w * b.h) / 46)));
-    const tone = rng() < 0.7 ? WARM : COOL;
+    const pick = rng();
+    const tone = pick < 0.55 ? WARM : pick < 0.85 ? WHITE : COOL;
     for (let k = 0; k < count; k++) {
       const u = (Math.round((rng() - 0.5) * (b.w - 2.2) / 2.2) * 2.2);
       const v = 1.6 + Math.floor(rng() * Math.max(1, (b.h - 2.4) / 2.6)) * 2.6;
@@ -249,6 +296,21 @@ function buildCity(): THREE.Object3D[] {
       });
     }
     if (b.h > 40) lights.push({ x: b.x, y: CITY_Y + b.h + 1, z: b.z, size: sizeAt(b.r) * 1.5, color: RED, power: 0.9 });
+    // 높은 건물의 옥상 테두리 조명. 서울의 밤에서 고층 건물은 꼭대기 윤곽이 빛으로 그려진다.
+    if (b.h > 30) {
+      const crown = rng() < 0.6 ? pickFrom(WHITE) : pickFrom(ACCENT);
+      for (const [cu, cv] of [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [0, -0.5],
+        [-0.5, 0.5],
+        [0.5, 0.5],
+      ]) {
+        const u = cu * b.w;
+        const v = cv * b.d;
+        lights.push({ x: b.x + u * cos + v * sin, y: CITY_Y + b.h - 0.3, z: b.z - u * sin + v * cos, size: sizeAt(b.r) * 0.8, color: crown, power: 0.7 });
+      }
+    }
   }
 
   // ---------- 집과 거리의 불빛: 동네마다 밝기가 달라 덩어리져 보인다 ----------
@@ -269,7 +331,7 @@ function buildCity(): THREE.Object3D[] {
       y: CITY_Y + 0.6 + lift * 2.6,
       z,
       size: sizeAt(r),
-      color: kind < 0.68 ? pickFrom(WARM) : kind < 0.93 ? pickFrom(COOL) : pickFrom(ACCENT),
+      color: kind < 0.6 ? pickFrom(WARM) : kind < 0.84 ? pickFrom(WHITE) : kind < 0.96 ? pickFrom(COOL) : pickFrom(ACCENT),
       power,
     });
   }
@@ -289,10 +351,13 @@ function buildCity(): THREE.Object3D[] {
     const a0 = (degrees * Math.PI) / 180;
     let first: [number, number] | null = null;
     let last: [number, number] | null = null;
-    for (let r = 114; r < 660; r += 6.5) {
+    for (let r = 114, step = 0; r < 660; r += 6.5, step++) {
       const a = a0 + Math.sin(r * 0.006 + k * 1.7) * 0.06;
       const x = Math.sin(a) * r;
       const z = Math.cos(a) * r;
+      // 18차 보완: 산 위에서 내려다보면 먼 곳의 불빛이 한 줄로 겹쳐, 다리 쪽이 하얗게 빛나는 꼬리별처럼 보였다.
+      // 먼 곳은 하나 걸러 켜고, 다리의 불빛과 물에 비친 빛을 조금 낮췄다.
+      if (r > 300 && step % 2) continue;
       if (riverDistance(x, z) < RIVER_HALF + 3) {
         if (!first) first = [x, z];
         last = [x, z];
@@ -300,11 +365,11 @@ function buildCity(): THREE.Object3D[] {
         const px = Math.cos(a) * 2.4;
         const pz = -Math.sin(a) * 2.4;
         for (const side of [-1, 1]) {
-          lights.push({ x: x + px * side, y: CITY_Y + 3.6, z: z + pz * side, size: sizeAt(r) * 1.15, color: BRIDGE });
-          lights.push({ x: x + px * side, y: CITY_Y + 0.4, z: z + pz * side, size: sizeAt(r) * 1.3, color: BRIDGE, power: 0.28 });
+          lights.push({ x: x + px * side, y: CITY_Y + 3.6, z: z + pz * side, size: sizeAt(r) * 0.95, color: BRIDGE, power: 0.75 });
+          lights.push({ x: x + px * side, y: CITY_Y + 0.4, z: z + pz * side, size: sizeAt(r) * 1.1, color: BRIDGE, power: 0.16 });
         }
       } else {
-        lights.push({ x, y: CITY_Y + 1.4, z, size: sizeAt(r) * 0.9, color: ROAD, power: 0.85 });
+        lights.push({ x, y: CITY_Y + 1.4, z, size: sizeAt(r) * 0.8, color: ROAD, power: 0.8 });
       }
     }
     if (first && last) {
@@ -329,14 +394,80 @@ function buildCity(): THREE.Object3D[] {
     const nx = -(b.z - a.z) / len;
     const nz = (b.x - a.x) / len;
     for (const side of [-1, 1]) {
-      const x = banks[i].x + nx * (RIVER_HALF + 6) * side;
-      const z = banks[i].z + nz * (RIVER_HALF + 6) * side;
-      lights.push({ x, y: CITY_Y + 1.2, z, size: sizeAt(Math.hypot(x, z)) * 0.9, color: ROAD, power: 0.8 });
+      // 18차 보완: 예전에는 빈틈없이 이어져 가까이서 꼬리 달린 빛줄기처럼 보였다. 가로등처럼 띄엄띄엄 켠다.
+      if (rng() < 0.3) continue;
+      const x = banks[i].x + nx * (RIVER_HALF + 6 + (rng() - 0.5) * 3) * side;
+      const z = banks[i].z + nz * (RIVER_HALF + 6 + (rng() - 0.5) * 3) * side;
+      lights.push({ x, y: CITY_Y + 1.2, z, size: sizeAt(Math.hypot(x, z)) * 0.8, color: rng() < 0.7 ? ROAD : pickFrom(WHITE), power: lerp(0.5, 0.8, rng()) });
     }
   }
 
+  // ---------- 산자락의 순환로: 광장과 먼 도시 사이의 가까운 불빛 ----------
+  // 남산을 감아 내려가는 길의 가로등. 광장에서 몇십 미터 아래 비탈에 있어, 걸으면 먼 도시와 다르게 움직여 깊이가 생긴다.
+  // 나무 사이로 보이다 가려지는 것도 그대로 둔다(비탈의 나무가 앞에 선다).
+  const slope: LightPoint[] = [];
+  const SLOPE_LAMP = new THREE.Color("#FFB868");
+  const roads = [
+    { from: 2.3, to: -2.5, near: 24, far: 56, wave: 7, seed: 1 },
+    { from: -2.0, to: 2.6, near: 46, far: 96, wave: 10, seed: 2 },
+  ];
+  for (const road of roads) {
+    let last: [number, number] | null = null;
+    for (let t = 0; t <= 1; t += 0.0015) {
+      const a = lerp(road.from, road.to, t);
+      const dx = Math.sin(a);
+      const dz = Math.cos(a);
+      const d = lerp(road.near, road.far, t) + Math.sin(t * Math.PI * 2 * 3 + road.seed) * road.wave;
+      const r = floorRadius(dx, dz) + d;
+      const x = FLOOR_CENTER.x + dx * r;
+      const z = FLOOR_CENTER.z + dz * r;
+      // 가로등 사이는 9m 남짓.
+      if (last && Math.hypot(x - last[0], z - last[1]) < 9) continue;
+      last = [x, z];
+      // 타워와 팔각정의 터에는 켜지 않는다(건물 벽에 빛점이 박혀 보인다).
+      if (Math.hypot(x - TOWER.x, z - TOWER.z) < 13 || Math.hypot(x - PAVILION.x, z - PAVILION.z) < 8) continue;
+      const y = groundAt(x, z);
+      if (y < CITY_Y + 4) continue;
+      slope.push({ x, y: y + 3.2, z, size: 0.85, color: SLOPE_LAMP, power: lerp(0.7, 0.95, rng()) });
+    }
+  }
+
+  // ---------- 도시 위에 번지는 빛 ----------
+  // 사진 속 서울의 하늘은 도시의 빛에 물들어 지평선 근처가 주황빛으로 밝다. 그린 도시 위에도 같은 빛무리를 크게, 옅게 얹어
+  // 사진의 하늘과 이어지게 한다(그려 둔 빛이지 조명이 아니다). 사진이 차지하는 방향에는 두지 않는다.
+  const haze: LightPoint[] = [];
+  // 사진의 하늘빛은 붉은 노을이 아니라 잿빛이 섞인 옅은 호박색이다. 채도를 낮췄다.
+  const HAZE_WARM = new THREE.Color("#B48A69");
+  const HAZE_DIM = new THREE.Color("#7E7570");
+  for (let i = 0; i < 160; i++) {
+    const a = rng() * Math.PI * 2;
+    const r = lerp(260, 820, Math.pow(rng(), 0.8));
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r;
+    // 빛무리는 가장자리까지 번지므로, 사진의 흐려지는 띠보다 더 바깥에만 둔다(사진에 겹치지 않게).
+    if (inPhoto(x, z, 0.2)) continue;
+    const dense = smoothstep(0.34, 0.66, valueNoise2(x * 0.008 + 5, z * 0.008 + 9, 77));
+    const size = lerp(90, 170, rng()) * (r / 500);
+    haze.push({
+      x,
+      // 빛점은 한 점의 깊이로 그려져, 크기의 절반보다 낮게 두면 그 앞의 땅에 아랫부분이 가로로 잘린다. 그만큼 띄운다.
+      y: CITY_Y + size * 0.52,
+      z,
+      size,
+      color: rng() < 0.6 ? HAZE_WARM : HAZE_DIM,
+      power: lerp(0.012, 0.028, rng()) * (0.4 + dense),
+    });
+  }
+  for (const c of CLUSTERS) {
+    if (inPhoto(c.x, c.z, 0.2)) continue;
+    haze.push({ x: c.x, y: CITY_Y + c.r * 0.85, z: c.z, size: c.r * 1.6, color: HAZE_WARM, power: 0.035 });
+  }
+
   // 사진의 가장자리(흐려지는 곳)까지만 그린 불빛을 둔다.
-  out.push(buildLightPoints(lights.filter((l) => !inPhoto(l.x, l.z, -0.07)), { twinkle: 0.22, soft: 0.3, seed: 11 }));
+  // 18차 보완: 사진은 멈춰 있는 한 장이라 그 옆의 불빛이 크게 깜빡이면 어긋나 보인다. 반짝임을 줄였다.
+  out.push(buildLightPoints(lights.filter((l) => !inPhoto(l.x, l.z, -0.07)), { twinkle: 0.13, soft: 0.3, seed: 11 }));
+  out.push(buildLightPoints(slope, { twinkle: 0.05, soft: 0.2, seed: 13 }));
+  out.push(buildLightPoints(haze, { soft: 0, seed: 17 }));
   return out;
 }
 
