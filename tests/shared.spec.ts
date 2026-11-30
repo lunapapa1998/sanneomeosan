@@ -1,33 +1,19 @@
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-
-// 18차: 운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다.
-test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
+import { assertTestApp, serviceClient, track, trackTraveler, serverTestsOnly } from "./server-helpers";
 
 /**
  * 여행자들이 함께 남기는 것(공동 콘텐츠)을 실제 서버로 점검한다.
- * 시험용 여행자와 시험용 관리자를 만들고, 끝나면 만든 게시물과 계정을 모두 지운다.
- * 서버 비밀 키가 .env.local 에 없으면 건너뛴다(다른 자동 점검은 서버에 접속하지 않는다).
+ * 시험용 여행자와 임시 관리자를 만들고, 끝나면(실패해도) 만든 게시물과 계정을 모두 지운다.
+ *
+ * 18차(운영 서버 보호): 시험용 환경 파일(E2E_SERVER_ENV)을 지정했을 때만 돈다. 그 파일의 Supabase 는 이 컴퓨터 안의 시험용이어야 한다.
+ * 운영 설정(.env.local)을 읽지 않는다. 운영에 임시 관리자나 게시물을 만드는 일이 없다(예전에는 운영에 만들었다, docs/AI_WORKLOG.md 166).
  */
-
-function env(name: string): string {
-  try {
-    const line = readFileSync(".env.local", "utf8")
-      .split(/\r?\n/)
-      .find((l) => l.startsWith(`${name}=`));
-    return line ? line.slice(name.length + 1).trim() : "";
-  } catch {
-    return "";
-  }
-}
-const url = env("NEXT_PUBLIC_SUPABASE_URL");
-const secret = env("SUPABASE_SECRET_KEY");
-const service = url && secret ? createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-
-test.skip(!service, "서버 비밀 키가 없어 건너뜀");
+serverTestsOnly();
 test.describe.configure({ mode: "serial" });
+
+/** 시험용 Supabase 의 관리 연결(검증을 통과했을 때만 만들어진다). */
+const db = () => serviceClient();
 
 async function open(browser: Browser, kind: string, name: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1100, height: 800 } });
@@ -37,35 +23,10 @@ async function open(browser: Browser, kind: string, name: string): Promise<Page>
   }, name);
   const page = await context.newPage();
   await page.goto(`/?quality=low&server=on&view=text&open=shared:${kind}`);
+  // 무엇을 건네기 전에(계정을 만들기 전에) 앱이 시험용 Supabase 를 보는지 확인한다.
+  await assertTestApp(page);
   return page;
 }
-
-/** 이 브라우저의 익명 여행자 번호. 끝난 뒤 지우는 데 쓴다. */
-async function travelerId(page: Page): Promise<string | null> {
-  return page.evaluate(() => {
-    const raw = window.localStorage.getItem("sanneomeosan:v1:auth");
-    try {
-      return raw ? (JSON.parse(raw).user?.id ?? null) : null;
-    } catch {
-      return null;
-    }
-  });
-}
-
-const users: string[] = [];
-test.afterAll(async () => {
-  if (!service) return;
-  for (const id of users) {
-    const posts = await service.from("travel_posts").select("id").eq("author_id", id);
-    for (const post of posts.data ?? []) {
-      const files = ((await service.storage.from("travel-media").list(post.id)).data ?? []).map((f) => `${post.id}/${f.name}`);
-      if (files.length) await service.storage.from("travel-media").remove(files);
-      await service.from("travel_posts").delete().eq("id", post.id);
-    }
-    await service.from("travel_admins").delete().eq("user_id", id);
-    await service.auth.admin.deleteUser(id);
-  }
-});
 
 test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 다른 여행자에게 보이며, 건넨 사람이 지울 수 있다", async ({ browser }) => {
   test.setTimeout(150_000);
@@ -84,8 +45,8 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   const mine = a.locator(".shared-card", { hasText: message });
   await expect(mine).toBeVisible();
   await expect(mine).toContainText("확인을 기다리는 중");
-  const aId = await travelerId(a);
-  if (aId) users.push(aId);
+  // 건네는 순간 익명 번호가 생긴다. 바로 정리 목록에 올린다.
+  await trackTraveler(a);
 
   // 2) 승인 전에는 여행자 B에게 보이지 않는다.
   const b = await open(browser, "lock", "점검둘");
@@ -96,14 +57,14 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   // 3) 시험용 관리자가 관리자 화면에서 승인한다.
   const email = `ui-${randomBytes(5).toString("hex")}@sanneomeosan.invalid`;
   const password = randomBytes(18).toString("base64url");
-  const created = await service!.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await db().auth.admin.createUser({ email, password, email_confirm: true });
   expect(created.error).toBeNull();
-  users.push(created.data.user!.id);
-  await service!.from("travel_admins").insert({ user_id: created.data.user!.id });
+  track(created.data.user!.id);
+  await db().from("travel_admins").insert({ user_id: created.data.user!.id });
 
   const adminContext = await browser.newContext({ viewport: { width: 1100, height: 800 } });
   const admin = await adminContext.newPage();
-  await admin.goto("/admin");
+  await admin.goto("/admin?server=on");
   await admin.getByLabel("아이디(이메일 형식)").fill(email);
   await admin.getByLabel("비밀번호").fill(password);
   await admin.getByRole("button", { name: "로그인" }).click();
@@ -120,8 +81,7 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   await seen.getByRole("button", { name: "신고하기" }).click();
   await seen.getByRole("button", { name: "남산과 관계없거나 불편한 내용이에요" }).click();
   await expect(seen).toContainText("신고를 받았어요");
-  const bId = await travelerId(b);
-  if (bId) users.push(bId);
+  await trackTraveler(b);
 
   // 5) 관리자에게 신고가 보이고, 공개를 멈추면 B에게서 사라진다.
   await admin.getByRole("button", { name: "새로 고침" }).click();
@@ -141,7 +101,7 @@ test("자물쇠: 건네면 확인 대기가 되고, 관리자가 승인하면 �
   await again.getByRole("button", { name: "지우기" }).click();
   await again.getByRole("button", { name: "지울게요" }).click();
   await expect(again).toHaveCount(0);
-  const left = await service!.from("travel_posts").select("id").eq("body", message);
+  const left = await db().from("travel_posts").select("id").eq("body", message);
   expect(left.data ?? []).toHaveLength(0);
 
   await a.context().close();
@@ -192,18 +152,17 @@ test("숲의 발견: 사진 한 장과 짧은 설명만으로(분류 없이) 건
   await expect(card.locator(".shared-kind")).toHaveCount(0);
   await expect(card).toContainText("확인을 기다리는 중");
   await expect(card).toContainText("까지 보여요");
-  const id = await travelerId(page);
-  if (id) users.push(id);
+  await trackTraveler(page);
 
   // 서버에 사진과 썸네일 두 파일만 저장되었고(소리는 없다), 사진은 줄어든 JPEG다.
-  const row = (await service!.from("travel_posts").select("id,photo_path,audio_path,category").eq("body", story).single()).data!;
-  const files = (await service!.storage.from("travel-media").list(row.id)).data ?? [];
+  const row = (await db().from("travel_posts").select("id,photo_path,audio_path,category").eq("body", story).single()).data!;
+  const files = (await db().storage.from("travel-media").list(row.id)).data ?? [];
   expect(files.map((f) => f.name).sort()).toEqual(["photo.jpg", "thumb.jpg"]);
   expect(row.audio_path).toBeNull();
   // "숲길"은 데이터베이스에 따로 값이 없어 other 로 저장된다.
   // 17차: 분류값 없이 저장된다(데이터베이스 SQL C69 실행 뒤에만 통과한다).
   expect(row.category).toBeNull();
-  const photo = await service!.storage.from("travel-media").download(row.photo_path);
+  const photo = await db().storage.from("travel-media").download(row.photo_path);
   const head = new Uint8Array(await photo.data!.arrayBuffer());
   expect([head[0], head[1]]).toEqual([0xff, 0xd8]);
   expect(head.length).toBeLessThan(1_500_000);
@@ -217,7 +176,7 @@ test("숲의 발견: 사진 한 장과 짧은 설명만으로(분류 없이) 건
   await card.getByRole("button", { name: "지우기" }).click();
   await card.getByRole("button", { name: "지울게요" }).click();
   await expect(card).toHaveCount(0);
-  expect(((await service!.storage.from("travel-media").list(row.id)).data ?? []).length).toBe(0);
-  expect((await service!.from("travel_posts").select("id").eq("id", row.id)).data ?? []).toHaveLength(0);
+  expect(((await db().storage.from("travel-media").list(row.id)).data ?? []).length).toBe(0);
+  expect((await db().from("travel_posts").select("id").eq("id", row.id)).data ?? []).toHaveLength(0);
   await page.context().close();
 });

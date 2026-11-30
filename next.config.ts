@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 18차(운영 서버 보호): 서버 점검용 앱은 시험용 환경 값으로 따로 띄운다(playwright.config.ts). 운영 설정으로 켜 둔
+  // 로컬 서버와 빌드 폴더가 겹치지 않게, 그때만 다른 폴더를 쓴다. 평소와 운영 배포에는 영향이 없다(값이 없으면 .next).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
   reactStrictMode: true,

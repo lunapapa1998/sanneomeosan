@@ -135,8 +135,7 @@ test("네 공간을 모두 다녀오면 말 걸기에서 새로 쓸 수 있는 �
 });
 
 test("의견을 보낸 뒤 본인이 지울 수 있고, 지우기 전에 한 번 더 묻는다(서버 응답은 점검용으로 흉내 냄)", async ({ page }) => {
-  test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
-  // 실제 서버에 보내지 않는다: 익명 번호(가짜)를 심고, 공동 콘텐츠의 서버 경로를 모두 가로챈다. 함께 걷기는 끈다.
+  // 서버에 연결하지 않는 모의 방식(?server=mock, 18차): 공동 콘텐츠의 서버 경로를 이 점검이 대신 답한다. 함께 걷기는 끈다.
   const id = "11111111-1111-4111-8111-111111111111";
   await tutorialDone(page);
   await seed(page, KEYS.profile, { nickname: "점검여행자", together: false });
@@ -151,13 +150,14 @@ test("의견을 보낸 뒤 본인이 지울 수 있고, 지우기 전에 한 번
   const calls: string[] = [];
   await page.route("**/api/travel/posts**", async (route) => {
     const req = route.request();
-    calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
+    // 모의 방식의 요청은 실제로 없는 주소(/__mock/…)로만 간다.
+    calls.push(`${req.method()} ${new URL(req.url()).pathname.replace("/__mock", "")}`);
     if (req.method() === "GET") return route.fulfill({ json: { posts: [] } });
     if (req.method() === "POST") return route.fulfill({ json: { post: { id, kind: "feedback", status: "pending" } } });
     if (req.method() === "DELETE") return route.fulfill({ json: { deleted: true } });
     return route.abort();
   });
-  await openSpace(page, "dullegil", "&spawn=squirrel&server=on");
+  await openSpace(page, "dullegil", "&spawn=squirrel&server=mock");
   await expect(call(page)).toBeVisible({ timeout: 15_000 });
   await call(page).click();
   const feedback = talk(page).getByRole("button", { name: "의견 전달하기" });

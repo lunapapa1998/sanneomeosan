@@ -88,7 +88,6 @@ test("야경 창은 실제 사진의 출처만 밝히고, 동작하지 않는 �
 });
 
 test("난간의 공개 자물쇠는 서버의 승인된 목록만 따르고, 목록에서 빠지면 함께 사라진다", async ({ page }) => {
-  test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
   // 서버 응답을 바꿔 끼운다(실제 서버에는 아무것도 보내지 않는다). 함께 걷기는 꺼서 실제 서버에 접속하지 않게 한다.
   const lock = (id: string, lockColor: string) => ({
     id, kind: "lock", nickname: "점검 여행자", body: `점검용 자물쇠 ${id}`, category: null, visitedOn: null, area: null, bookTitle: null, bookAuthor: null, quote: null,
@@ -97,7 +96,7 @@ test("난간의 공개 자물쇠는 서버의 승인된 목록만 따르고, 목
   let posts = [lock("b", "#5B9BE0"), lock("a", "#E8604F")];
   await page.route("**/api/travel/posts?kind=*", (route) => route.fulfill({ json: { posts: new URL(route.request().url()).searchParams.get("kind") === "lock" ? posts : [] } }));
   await seed(page, KEYS.profile, { nickname: "점검이", together: false });
-  await openSpace(page, "summit", "&spawn=locks&server=on");
+  await openSpace(page, "summit", "&spawn=locks&server=mock");
   await page.getByRole("button", { name: "사랑의 자물쇠 남기러 가기" }).click();
 
   await page.getByRole("button", { name: "함께 남긴 마음 2" }).click();

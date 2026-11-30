@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SoundPlayer } from "@/features/shared/Sound";
-import { getAdminAuth } from "@/lib/supabase";
+import { apiPath, getAdminAuth } from "@/lib/supabase";
 import { BRAND } from "@/lib/brand";
 import { categoryName, FEEDBACK_KEEP_AFTER_CONFIRM_DAYS, FEEDBACK_KEEP_UNCONFIRMED_DAYS, KIND_NAMES, TRAVEL_LIMITS, type TravelPost } from "@/lib/travel";
 
@@ -66,7 +66,7 @@ function megabytes(bytes: number): string {
 
 async function request<T>(path: string, token: string, init: RequestInit = {}): Promise<{ status: number; body: T | null }> {
   try {
-    const response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` }, cache: "no-store" });
+    const response = await fetch(apiPath(path), { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` }, cache: "no-store" });
     return { status: response.status, body: (await response.json().catch(() => null)) as T | null };
   } catch {
     return { status: 0, body: null };

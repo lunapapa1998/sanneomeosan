@@ -1,48 +1,36 @@
 // 공동 콘텐츠 서버를 실제로 검증한다(앱 서버 + Supabase).
 //
-//   node scripts/verify-server.mjs --env <시험용 환경 파일> [앱 주소, 기본 http://localhost:3000]
+//   node scripts/verify-server.mjs --env <시험용 환경 파일> [앱 주소, 기본 http://localhost:3100]
 //
 // 시험용 익명 여행자와 시험용 관리자를 만들어, 등록·검수·신고·삭제·만료 정리와
 // 접근 권한을 확인하고, 끝나면 만든 것을 모두 지운다. 실제 여행자의 게시물은 건드리지 않는다.
 // 결과는 "통과/실패" 목록으로 찍는다. 하나라도 실패하면 종료 코드 1.
 //
-// 17차 검토: 이 점검은 운영과 분리된 시험용 Supabase(예: Docker의 로컬 Supabase)에서 돌린다.
-// 환경 파일을 꼭 지정해야 하고, 운영 설정(.env.local)은 저절로 읽지 않는다. .env.local 을 지정하면 거절한다
-// (운영에서 꼭 돌려야 할 때만 --production-ok 를 함께 붙인다. 기획자의 승인이 있을 때만).
-// 앱 서버도 같은 시험용 Supabase 를 보도록 띄워야 한다(시험용 환경 변수로, .env.local 을 읽지 않게).
+// 18차(운영 서버 보호): 이 점검은 이 컴퓨터 안의 시험용 Supabase(Docker 의 로컬 Supabase)에서만 돈다.
+// - 환경 파일을 꼭 지정한다(--env). 운영 설정(.env.local)은 읽지 않고, 지정해도 거절한다. 운영에서 돌리는 우회 옵션은 없다.
+// - 파일 이름만 보지 않는다. 그 안의 Supabase 주소와 앱 주소가 모두 이 컴퓨터 안(localhost)이어야 한다
+//   (운영 값을 다른 이름의 파일에 옮겨 적어도 거절된다).
+// - 이 검증은 Supabase 연결을 만들거나 요청을 보내기 전에 끝난다. 실패하면 익명 가입도, 게시물 등록도, 관리자 계정 만들기도 시작하지 않는다.
+// - 앱 서버도 같은 시험용 Supabase 를 보도록 따로 띄워야 한다(기본 3100번. 운영 설정으로 켜 둔 3000번을 쓰지 않는다).
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import { envFileArg, requireTestEnv } from "./lib/test-env.mjs";
 
 const argv = process.argv.slice(2);
+if (argv.includes("--production-ok")) {
+  console.error("--production-ok 옵션은 없앴습니다(18차). 이 점검은 운영에서 돌리지 않습니다.");
+  process.exit(1);
+}
 const envAt = argv.indexOf("--env");
-const envFile = envAt >= 0 ? argv[envAt + 1] : null;
-const productionOk = argv.includes("--production-ok");
-const base = argv.find((a, i) => !a.startsWith("--") && (envAt < 0 || i !== envAt + 1)) ?? "http://localhost:3000";
-if (!envFile) {
-  console.error("시험용 환경 파일을 --env 로 지정해 주세요(운영 설정 .env.local 은 저절로 읽지 않습니다).");
-  process.exit(1);
-}
-if (basename(envFile) === ".env.local" && !productionOk) {
-  console.error(".env.local(운영 설정)으로는 돌리지 않습니다. 시험용 Supabase 의 환경 파일을 지정해 주세요.");
-  process.exit(1);
-}
-const envText = readFileSync(envFile, "utf8");
-function env(name) {
-  const line = envText.split(/\r?\n/).find((l) => l.startsWith(`${name}=`));
-  return line ? line.slice(name.length + 1).trim() : "";
-}
-const url = env("NEXT_PUBLIC_SUPABASE_URL");
-const publishable = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
-const secret = env("SUPABASE_SECRET_KEY");
-const cron = env("CRON_SECRET");
-if (!url || !publishable || !secret || !cron) {
-  console.error(`${envFile} 에 Supabase 주소, 공개 키, 비밀 키, CRON_SECRET 이 모두 있어야 합니다.`);
-  process.exit(1);
-}
+const base = argv.find((a, i) => !a.startsWith("--") && (envAt < 0 || i !== envAt + 1)) ?? "http://localhost:3100";
+// 여기서 통과하지 못하면 바로 끝난다(아래의 어떤 코드도 실행되지 않는다).
+const target = requireTestEnv({ envFile: envFileArg(argv), appUrl: base, required: ["CRON_SECRET"] });
+const url = target.url;
+const publishable = target.publishable;
+const secret = target.secret;
+const cron = target.values.CRON_SECRET;
 // 어디를 시험하는지 먼저 알린다(비밀 값은 찍지 않는다).
-console.log(`시험 대상: 앱 ${base}, Supabase ${new URL(url).host}`);
+console.log(`시험 대상: 앱 ${new URL(base).host}, Supabase ${new URL(url).host} (둘 다 이 컴퓨터 안)`);
 
 const service = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 const results = [];

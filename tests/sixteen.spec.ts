@@ -231,10 +231,9 @@ test("하늘의 계산: 한국천문연구원의 서울 일출·일몰과 같고
 });
 
 test("누워서 만나는 숲: 사진이 없으면 확정 안내를 보이고, 누운 자세는 그대로다 @all", async ({ page }) => {
-  test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
   await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
   await page.route(/supabase\.co/, (route) => route.abort());
-  await openSpace(page, "dullegil", "&spawn=bed&squirrel=home&server=on");
+  await openSpace(page, "dullegil", "&spawn=bed&squirrel=home&server=mock");
   await hold(page, "KeyW", 1550);
   await page.keyboard.press("KeyE");
   await page.getByRole("region", { name: "숲의 침대" }).getByRole("button", { name: /누워서 만나는 숲/ }).click();

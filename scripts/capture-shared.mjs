@@ -5,19 +5,19 @@
 // 관리자 화면에서 승인한 뒤, 객실 액자·엽서·숲의 침대의 소리 고르기를 찍고, 관리자 화면에서 지운다.
 // 사진은 화면에서 그린 그림이고 소리는 기계음이다. 실제 여행자의 글이나 남산의 사진·소리가 아니다.
 // 끝나면 시험용 여행자와 게시물이 서버에 남지 않는다.
-import { readFileSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { envFileArg, requireTestEnv } from "./lib/test-env.mjs";
 
-const BASE = "http://localhost:3000";
-const env = (name) => (readFileSync(".env.local", "utf8").split(/\r?\n/).find((l) => l.startsWith(`${name}=`)) ?? "").slice(name.length + 1).trim();
-const service = createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
-const login = Object.fromEntries(
-  readFileSync(".admin-login.txt", "utf8")
-    .split(/\r?\n/)
-    .filter((l) => l.includes(": "))
-    .map((l) => [l.split(": ")[0], l.split(": ").slice(1).join(": ")]),
-);
+// 18차(운영 서버 보호): 이 스크립트는 게시물을 실제로 건네고 관리자 화면에서 승인하므로, 이 컴퓨터 안의 시험용 Supabase 에서만 돈다.
+//   node scripts/capture-shared.mjs --env <시험용 환경 파일>      (앱은 시험용 환경으로 3100번에 띄워 둔다. 바꾸려면 BASE_URL)
+// 운영 설정(.env.local)과 관리자 로그인 파일(.admin-login.txt)은 읽지 않는다. 시험용 관리자의 아이디와 비밀번호는
+// 시험 환경 파일의 E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD 에 적는다. 없으면 시작하지 않는다.
+// 아래 검증은 브라우저를 열거나 계정을 만들기 전에 끝난다.
+const BASE = process.env.BASE_URL ?? "http://localhost:3100";
+const target = requireTestEnv({ envFile: envFileArg(process.argv.slice(2)), appUrl: BASE, required: ["E2E_ADMIN_EMAIL", "E2E_ADMIN_PASSWORD"] });
+const service = createClient(target.url, target.secret, { auth: { persistSession: false, autoRefreshToken: false } });
+const login = { 아이디: target.values.E2E_ADMIN_EMAIL, 비밀번호: target.values.E2E_ADMIN_PASSWORD };
 const SAMPLE = "기획 검토용 샘플";
 const shot = (page, name) => page.screenshot({ path: `docs/screenshots/${name}.jpg`, type: "jpeg", quality: 85 });
 

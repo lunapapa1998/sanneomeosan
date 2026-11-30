@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
-import { ensureSession, getSupabase, serverAvailable } from "@/lib/supabase";
+import { apiPath, ensureSession, getSupabase, MOCK_TOKEN, serverAvailable, serverMode } from "@/lib/supabase";
 import type { SharedKind, TravelPost } from "@/lib/travel";
 
 export class TravelFailure extends Error {
@@ -16,6 +16,8 @@ export class TravelFailure extends Error {
 /** 이미 받은 익명 번호가 있으면 그 증표를 꺼낸다. create 가 true 면 없을 때 새로 받는다(무언가를 건넬 때). */
 async function token(create: boolean): Promise<string | null> {
   if (!serverAvailable()) return null;
+  // 모의 방식(18차): 서버에 연결하지 않으므로 익명 번호를 받지 않는다. 도구가 끼워 주는 응답만 받는다.
+  if (serverMode() === "mock") return MOCK_TOKEN;
   if (create) return (await ensureSession())?.accessToken ?? null;
   try {
     const current = await getSupabase()?.auth.getSession();
@@ -31,7 +33,7 @@ async function call<T>(path: string, init: RequestInit, auth: "optional" | "requ
   if (auth === "required" && !bearer) throw new TravelFailure("offline");
   let response: Response;
   try {
-    response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, cache: "no-store" });
+    response = await fetch(apiPath(path), { ...init, headers: { ...(init.headers ?? {}), ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, cache: "no-store" });
   } catch {
     throw new TravelFailure("offline");
   }

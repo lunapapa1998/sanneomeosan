@@ -99,12 +99,12 @@ docs/, prompts/             기록
 |---|---|
 | `npm run dev` | 로컬 서버 (http://localhost:3000) |
 | `npm run typecheck`, `npm run lint`, `npm run build` | 검사와 빌드 |
-| `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용). **18차: 실제 서버를 쓰는 점검(함께 걷기·공동 콘텐츠 등)은 `E2E_SERVER=1` 일 때만 돈다. 운영 서버를 가리키는 로컬 서버에서는 켜지 않는다(운영에 시험 데이터를 만들지 않는다)** |
+| `npm run test:e2e` | 자동 점검 전체 (설치된 Chrome 사용). **18차: 자동화 브라우저는 앱의 연결 코드에서 운영 Supabase 접속이 막혀 있다(`src/lib/supabase.ts`, `src/lib/loopback.ts`). 서버를 쓰는 점검(함께 걷기·두 여행자·공동 콘텐츠)은 `E2E_SERVER_ENV=<시험용 환경 파일>` 을 지정했을 때만 돌고, 그 파일의 Supabase 주소가 이 컴퓨터 안(localhost)이어야 한다. 그때 앱을 시험용 값으로 3100번에 따로 띄운다. 화면만 보는 점검은 `?server=mock`(서버 없이, 응답은 점검이 끼워 줌)** |
 | `npm run capture` | 대표 화면을 `docs/screenshots/` 에 저장. 인자 없이 돌리면 폴더의 그림을 모두 지우고 다시 찍으므로(다른 도구로 찍은 9차의 캡처까지 지워진다), 전체를 다시 찍을 때는 `node scripts/capture.mjs "-"`, 일부만은 `node scripts/capture.mjs <이름의 일부>` |
 | `node scripts/copy-audit.mjs` | 확정 문구(`scripts/confirmed-copy.json`)가 화면에 글자 그대로 보이는지 대조. 결과는 `docs/screenshots/work/copy-audit.json` |
 | `node scripts/shot.mjs "<옵션>" <이름> [--phone] [--do "..."] [--sample-locks 개수]` | 한 장면만 찍기(`docs/screenshots/work/`). `--sample-locks` 는 서버 응답을 "기획 검토용 샘플" 자물쇠로 바꿔 끼워 난간의 모습을 본다(실제 서버에는 보내지 않음) |
 | `bash scripts/deploy-committed.sh` | **커밋된 상태만** 운영 주소로 배포 |
-| `node scripts/verify-server.mjs --env <시험용 환경 파일> [앱 주소]` | 공동 콘텐츠 서버 검증 87건(권한, 등록, 검수, 삭제, 7일 만료 정리, 의견의 보관·비공개). **운영과 분리된 시험용 Supabase에서만 돌린다(17차): 운영 설정(.env.local)은 저절로 읽지 않고 지정하면 거절한다.** 로컬 Supabase(Docker)를 띄우는 순서는 `docs/QA.md` 의 "17차 격리 환경 시험" |
+| `node scripts/verify-server.mjs --env <시험용 환경 파일> [앱 주소, 기본 http://localhost:3100]` | 공동 콘텐츠 서버 검증 87건(권한, 등록, 검수, 삭제, 7일 만료 정리, 의견의 보관·비공개). **운영과 분리된 시험용 Supabase에서만 돌린다: 환경 파일의 Supabase 주소와 앱 주소가 모두 이 컴퓨터 안이어야 하고, .env.local 은 거절, 우회 옵션 없음(18차).** `capture-shared.mjs`·`capture-together.mjs` 도 같은 `--env` 를 받는다(공동 콘텐츠 캡처는 시험용 관리자 E2E_ADMIN_EMAIL·E2E_ADMIN_PASSWORD 를 그 파일에). 로컬 Supabase(Docker)를 띄우는 순서는 `docs/QA.md` 의 "17차 격리 환경 시험" |
 | `node scripts/verify-sql-local.mjs` | 실행 전 SQL을 메모리 안의 시험용 PostgreSQL(PGlite)에서 검증(기존 마이그레이션 3개 → 예전 판 게시물 → 새 SQL 두 번). PGlite 는 임시로 `npm install --no-save --save-exact @electric-sql/pglite@0.5.16` 로 설치하고 끝나면 지운다 |
 | `node scripts/admin-account.mjs` | 관리자 계정 만들기·비밀번호 새로 정하기(`.admin-login.txt` 에 기록, 깃 제외) |
 

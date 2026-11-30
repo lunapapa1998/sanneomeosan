@@ -229,11 +229,10 @@ test("숲의 관찰소는 들머리 안내판의 맞은편에 있다(길을 사�
 });
 
 test("숲의 발견 버튼을 누르면 관찰소 앞으로 가서 숲의 발견이 열린다. 닫으면 관찰소 앞에 서 있다 @all", async ({ page }) => {
-  test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
   // 자동 점검은 서버에 닿지 않는다: 목록은 빈 목록으로 답하게 한다.
   await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
   await page.route(/supabase\.co/, (route) => route.abort());
-  await openSpace(page, "dullegil", "&squirrel=home&server=on");
+  await openSpace(page, "dullegil", "&squirrel=home&server=mock");
   await bar(page).getByRole("button", { name: "숲의 발견", exact: true }).click();
   await expect(page.getByText("오늘, 숲에서 무엇을 만났나요?", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "돌아가기" }).first().click();
@@ -247,10 +246,9 @@ test("숲의 발견 버튼을 누르면 관찰소 앞으로 가서 숲의 발견
 });
 
 test("숲의 발견을 남기는 양식: 사진 한 장, 분류 일곱, 발견 이야기(선택), 접어 둔 사진 등록 안내 @all", async ({ page }) => {
-  test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
   await page.route("**/api/travel/**", (route) => route.fulfill({ json: { posts: [] } }));
   await page.route(/supabase\.co/, (route) => route.abort());
-  await page.goto("/?quality=low&server=on&view=text&open=shared:forest");
+  await page.goto("/?quality=low&server=mock&view=text&open=shared:forest");
   await expect(page.getByRole("heading", { name: "숲의 관찰소" })).toBeVisible();
   await expect(page.getByText("아직 숲의 이야기가 도착하지 않았어요. 당신의 발견이 첫 이야기가 될 수 있어요.")).toBeVisible();
   await page.getByRole("button", { name: "발견 남기기" }).first().click();

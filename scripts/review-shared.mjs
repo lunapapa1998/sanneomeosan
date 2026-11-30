@@ -30,7 +30,7 @@ async function shoot(name, kind, options, act) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
   await page.route("**/api/travel/posts?kind=*", (route) => route.fulfill({ json: { posts: SAMPLES[new URL(route.request().url()).searchParams.get("kind")] ?? [] } }));
-  await page.goto(`http://localhost:3000/?view=text&server=on&open=shared:${kind}`);
+  await page.goto(`http://localhost:3000/?view=text&server=mock&open=shared:${kind}`);
   await page.locator(".shared-list, .shared-empty").first().waitFor();
   if (act) await act(page);
   await page.waitForTimeout(400);

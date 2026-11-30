@@ -17,7 +17,19 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "docs", "screenshots", "work");
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const args = process.argv.slice(2);
-const query = args[0] ?? "";
+// 18차(운영 서버 보호): 샘플 자물쇠는 서버에 연결하지 않는 모의 방식(?server=mock)으로 본다. 응답은 이 도구가 끼워 준다.
+// 예전에는 server=on 을 붙여야 해서, 화면만 찍는데도 자동화 브라우저가 운영에 익명 계정을 만들 수 있었다.
+const wantsSample = args.includes("--sample-locks");
+let query = args[0] ?? "";
+if (wantsSample) {
+  query = query.split("&").filter((part) => part && !part.startsWith("server=")).concat("server=mock").join("&");
+}
+if (/(^|&)server=on(&|$)/.test(query)) {
+  // 실제 서버 연결은 시험용 환경으로 따로 띄운 앱(이 컴퓨터 안)에서만 뜻이 있다. 앱의 연결 코드가 운영 Supabase 접속을 막고 있다.
+  const { requireLocalApp } = await import("./lib/test-env.mjs");
+  requireLocalApp(base);
+  console.log("알림: server=on 은 시험용 Supabase 를 보는 앱에서만 연결됩니다. 운영 설정의 로컬 서버에서는 서버 없이 뜹니다(화면만 볼 때는 server=mock).");
+}
 const name = args[1] ?? "shot";
 const phone = args.includes("--phone");
 const landscape = args.includes("--landscape");

@@ -1,54 +1,28 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-
-// 18차: 운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다.
-test.skip(!process.env.E2E_SERVER, "운영 서버에 시험 데이터를 만들지 않는다(18차 10절). 격리된 시험용 서버에 붙은 앱에서만 E2E_SERVER=1 로 돌린다");
+import { assertTestApp, trackTraveler, serverTestsOnly } from "./server-helpers";
 
 /**
  * 16차: 두 브라우저 세션(서로 다른 익명 여행자)이 같은 둘레길에서
  * 명상 자세가 서로에게 같게 보이는지, 남이 누운 침대에 겹쳐 눕지 않는지, 떠나면 자리가 풀리는지 본다.
- * together.spec 과 같은 방식으로 실제 서버의 실시간 연결에 잠깐 접속한다(?server=on). 저장하는 것은 없다.
- * 끝나면 점검이 만든 익명 여행자를 지운다(비밀 키가 있을 때만).
+ * 실시간 연결에 잠깐 접속한다(?server=on). 저장하는 것은 없다.
+ *
+ * 18차(운영 서버 보호): 시험용 환경 파일(E2E_SERVER_ENV)을 지정했을 때만 돈다(이 컴퓨터 안의 시험용 Supabase). 운영 설정(.env.local)을 읽지 않는다.
+ * 만든 계정은 번호를 확보하는 즉시 정리 목록에 올리고, 점검이 끝나면(실패해도) 지운다.
+ * 예전에는 화면이 뜬 직후 번호를 한 번만 읽어, 로그인이 늦으면 계정이 남았다(운영에 7개가 남은 원인, docs/AI_WORKLOG.md 165).
  */
-
-function env(name: string): string {
-  try {
-    const line = readFileSync(".env.local", "utf8")
-      .split(/\r?\n/)
-      .find((l) => l.startsWith(`${name}=`));
-    return line ? line.slice(name.length + 1).trim() : "";
-  } catch {
-    return "";
-  }
-}
-
-const made: string[] = [];
-async function remember(page: Page) {
-  const id = await page.evaluate(() => {
-    try {
-      return JSON.parse(window.localStorage.getItem("sanneomeosan:v1:auth") ?? "{}").user?.id ?? null;
-    } catch {
-      return null;
-    }
-  });
-  if (id) made.push(id);
-}
-test.afterAll(async () => {
-  const url = env("NEXT_PUBLIC_SUPABASE_URL");
-  const secret = env("SUPABASE_SECRET_KEY");
-  if (!url || !secret) return;
-  const service = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-  for (const id of made) await service.auth.admin.deleteUser(id);
-});
+serverTestsOnly();
 
 async function traveler(browser: Browser, name: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1100, height: 720 } });
   const page = await context.newPage();
   await page.goto("/?quality=low&server=on&squirrel=home");
+  // 계정을 만들기 전에(공간에 들어서기 전에) 앱이 시험용 Supabase 를 보는지 확인한다.
+  await assertTestApp(page);
   await page.getByLabel("여행자 이름").fill(name);
   await page.getByRole("button", { name: "남산으로 떠나기" }).click();
   await expect(page.locator(".hud-place-name")).toHaveText("남산둘레길");
+  // 익명 로그인이 끝나 번호가 저장되면 바로 정리 목록에 올린다.
+  await trackTraveler(page);
   return page;
 }
 
@@ -67,8 +41,6 @@ test("두 여행자: 명상 자세가 서로 같게 보이고, 남이 누운 침
   test.setTimeout(180_000);
   const a = await traveler(browser, "점검가");
   const b = await traveler(browser, "점검나");
-  await remember(a);
-  await remember(b);
   // 서로 보인다(함께 2명).
   await expect(a.locator(".hud-together")).toHaveText("함께 2명", { timeout: 30_000 });
   await expect(b.locator(".hud-together")).toHaveText("함께 2명", { timeout: 30_000 });
@@ -129,8 +101,6 @@ for (const [space, seat] of [
     test.setTimeout(150_000);
     const a = await traveler(browser, "동시가");
     const b = await traveler(browser, "동시나");
-    await remember(a);
-    await remember(b);
     if (space === "library") {
       for (const p of [a, b]) {
         await p.getByRole("button", { name: "장소 이동" }).click();

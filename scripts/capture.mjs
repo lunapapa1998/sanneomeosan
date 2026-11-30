@@ -105,17 +105,17 @@ const SHOTS = [
   ["16-observatory-pc", PC, "space=dullegil&spawn=watch&quality=high", "wait:500"],
   ["16-observatory-phone", PHONE, "space=dullegil&spawn=watch&quality=high", "wait:500"],
   // 공동 콘텐츠 화면은 서버에 닿지 않게 빈 목록으로 찍는다(실제 여행자의 자료가 아직 없을 때의 모습).
-  ["17-forest-discovery-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
-  ["17-forest-discovery-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1800", { offline: true }],
+  ["17-forest-discovery-phone", PHONE, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:1800", { offline: true }],
+  ["17-forest-discovery-pc", PC, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:1800", { offline: true }],
   // 13차: 사진 한 장, 종류 네 가지, 짧은 설명만 있는 양식. 사진을 고른 모습은 캡처용으로 만든 그림을 쓴다(실제 사진이 아니다. 서버로 보내지 않는다).
-  ["17-forest-compose-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
-  ["17-forest-compose-phone", PHONE_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
-  ["17-forest-compose-photo-pc", PC_TALL, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:1500,click:발견 남기기,wait:600,samplephoto,wait:1800,click:숲길,fill:발견 이야기 (선택)=기획 검토용 샘플 설명입니다.", { offline: true }],
+  ["17-forest-compose-pc", PC_TALL, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
+  ["17-forest-compose-phone", PHONE_TALL, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:1500,click:발견 남기기,wait:800", { offline: true }],
+  ["17-forest-compose-photo-pc", PC_TALL, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:1500,click:발견 남기기,wait:600,samplephoto,wait:1800,click:숲길,fill:발견 이야기 (선택)=기획 검토용 샘플 설명입니다.", { offline: true }],
   // 다른 여행자의 사진을 보는 모습은 실제 게시물이 없어 "기획 검토용 샘플"로 서버의 대답을 바꿔 끼워 찍는다(실제 서버에는 아무것도 보내지 않는다).
-  ["17-forest-browse-sample-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
-  ["17-forest-browse-sample-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200", { sampleForest: true }],
-  ["17-forest-photo-large-pc", PC, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
-  ["17-forest-photo-large-phone", PHONE, "space=dullegil&quality=high&server=on", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
+  ["17-forest-browse-sample-pc", PC, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:2200", { sampleForest: true }],
+  ["17-forest-browse-sample-phone", PHONE, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:2200", { sampleForest: true }],
+  ["17-forest-photo-large-pc", PC, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
+  ["17-forest-photo-large-phone", PHONE, "space=dullegil&quality=high&server=mock", "click:숲의 발견,wait:2200,click:사진 크게 보기,wait:900", { sampleForest: true }],
 
   // 14차: 둘레길 안내판의 확정 원고, 숲길의 작은 발견.
   ["19-sign-text-pc", PC, "space=dullegil&quality=high", "W:1500,A:500,wait:400,E,wait:800"],
@@ -169,7 +169,7 @@ const SHOTS = [
   ["26-library-focus-pc", PC, "space=library&quality=high", "click:집중하기,wait:3200"],
   ["26-library-focus-phone", PHONE, "space=library&quality=high", "click:집중하기,wait:3200"],
   ["25-library-read-phone", PHONE, "space=library&quality=high", "click:책 읽기,wait:3200"],
-  ["27-shared-bookmark-phone", PHONE, "space=library&quality=high&server=on", "click:여행자의 책갈피,wait:1800", { offline: true }],
+  ["27-shared-bookmark-phone", PHONE, "space=library&quality=high&server=mock", "click:여행자의 책갈피,wait:1800", { offline: true }],
 
   ["30-cablecar-pc", PC, "space=cablecar&quality=high", ""],
   ["30-cablecar-phone", PHONE, "space=cablecar&quality=high", ""],
@@ -184,7 +184,7 @@ const SHOTS = [
   ["36-cablecar-season-winter-pc", PC, "space=cablecar&spawn=board&quality=high", "click:겨울,wait:2200"],
   ["36-cablecar-season-spring-phone", PHONE, "space=cablecar&spawn=board&quality=high", "click:봄,wait:2200"],
   ["37-cablecar-sign-pc", PC, "space=cablecar&spawn=sign&quality=high", "E,wait:900"],
-  ["38-shared-postcard-phone", PHONE, "space=cablecar&quality=high&server=on", "click:사진 우체통,wait:1800", { offline: true }],
+  ["38-shared-postcard-phone", PHONE, "space=cablecar&quality=high&server=mock", "click:사진 우체통,wait:1800", { offline: true }],
 
   ["40-summit-pc", PC, "space=summit&quality=high", ""],
   ["40-summit-phone", PHONE, "space=summit&quality=high", ""],
@@ -200,7 +200,7 @@ const SHOTS = [
   ["42-summit-locks-pc", PC, "space=summit&spawn=locks&quality=high", "E,wait:2600,click:접기"],
   ["42-summit-locks-panel-pc", PC, "space=summit&spawn=locks&quality=high", "E,wait:2600"],
   ["42-summit-locks-panel-phone", PHONE, "space=summit&spawn=locks&quality=high", "E,wait:2600"],
-  ["43-shared-lock-phone", PHONE, "space=summit&quality=high&server=on", "click:우리가 남긴 마음,wait:1800", { offline: true }],
+  ["43-shared-lock-phone", PHONE, "space=summit&quality=high&server=mock", "click:우리가 남긴 마음,wait:1800", { offline: true }],
 
   // 남산탈출기: 여덟 화면의 이야기. 문장은 기획자의 원문, 사진은 기획자가 직접 찍은 것.
   ["50-escape-1-familiar-phone", PHONE, "open=escape", "wait:3200"],
@@ -278,7 +278,7 @@ const SHOTS = [
   ["16-bed-sky-phone", PHONE, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:하늘 바라보기,wait:3200"],
   ["16-bed-trees-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:나무 바라보기,wait:3200"],
   ["16-bed-eyes-phone", PHONE, "space=dullegil&spawn=bed&quality=high&squirrel=home", "W:1550,E,wait:1800,text:눈 감고 쉬기,wait:3800"],
-  ["16-bed-gallery-sample-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home&server=on", "W:1550,E,wait:1800,text:누워서 만나는 숲,wait:2500", { sampleForest: true }],
+  ["16-bed-gallery-sample-pc", PC, "space=dullegil&spawn=bed&quality=high&squirrel=home&server=mock", "W:1550,E,wait:1800,text:누워서 만나는 숲,wait:2500", { sampleForest: true }],
   ["16-cairn-squirrel-phone", PHONE, "space=dullegil&quality=high", "click:나의 돌탑,wait:9000,click:펼치기,click:돌 하나 올리기,wait:900"],
 
   ["90-webgl-fallback-pc", PC, "webgl=off", ""],
