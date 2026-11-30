@@ -65,17 +65,51 @@ export interface BoxSpec {
   color: string;
 }
 
+/**
+ * 책 한 권(18차 디자인 보완: 모양은 models.ts 가 빚는다).
+ * kind: stand 는 꽂아 둔 책(책등이 방을 본다), flat 은 눕혀 쌓은 책, face 는 표지가 방을 보게 뒤판에 기대 세운 책.
+ */
 export interface BookSpec {
+  /** 책의 한가운데. */
   x: number;
   y: number;
   z: number;
-  /** 책등 너비(선반 방향), 높이, 깊이. */
+  /** 자기 좌표의 x(선반 방향), y(위), z(방 쪽) 길이. 눕힌 책은 w 가 책의 키, h 가 두께다. */
   w: number;
   h: number;
   d: number;
   yaw: number;
+  /** 옆 책에 기댄 기울기(자기 z축 둘레, 0이면 똑바로 선다). */
+  lean: number;
+  /** 뒤로 젖힌 기울기(자기 x축 둘레). 표지가 보이게 세운 책만 쓴다. */
+  tilt: number;
+  /** 책등의 무늬를 더한 값: 1 청구기호 딱지, 2 위쪽 띠 한 줄, 4 위아래 띠, 8 넓은 제목 띠. */
+  trim: number;
+  kind: "stand" | "flat" | "face";
   color: string;
   shade: number;
+}
+
+/** 책을 받치는 북엔드. (x, z)는 세운 판의 가운데, y 는 선반 윗면. toward 는 밑판이 뻗는 쪽(자기 x축의 부호). */
+export interface BookendSpec {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  toward: number;
+}
+
+/** 의자 하나. (x, z)는 앉는 사람의 엉덩이 자리이고 heading 쪽을 바라본다. 앉는 자리(interactables)와 같은 곳이다. */
+export interface ChairSpec {
+  x: number;
+  z: number;
+  heading: number;
+}
+
+/** 열람 책상의 가운데. */
+export interface TableSpec {
+  x: number;
+  z: number;
 }
 
 /** 유리 한 장(창 벽 위의 사각형). 햇빛 조각을 계산할 때 쓴다. */
@@ -102,11 +136,16 @@ export interface PlantSpec {
 
 export interface LibraryWorld {
   runtime: SpaceRuntime;
-  /** 낮은 가구와 창틀. */
+  /** 창틀, 창가의 긴 책상, 안내대, 책상 위의 펼친 책과 연필. */
   boxes: BoxSpec[];
-  /** 키가 커서 카메라와 캐릭터 사이를 가릴 수 있는 것(벽 책장, 보, 사다리). */
+  /** 키가 커서 카메라와 캐릭터 사이를 가릴 수 있는 것(보, 사다리, 등의 줄). 벽 책장의 틀은 models.ts 가 빚는다. */
   tallBoxes: BoxSpec[];
+  /** 선반의 책, 책상과 책장 위에 쌓아 둔 책. */
   books: BookSpec[];
+  bookends: BookendSpec[];
+  /** 창가 열 개와 열람 책상 스물네 개, 모두 서른네 개의 의자. */
+  chairs: ChairSpec[];
+  tables: TableSpec[];
   panes: PaneSpec[];
   pendants: PendantSpec[];
   plants: PlantSpec[];
@@ -143,34 +182,14 @@ function pierCenter(i: number): number {
 }
 
 /**
- * 의자. 등받이를 좌판 뒤쪽으로 넉넉히 물려서, 앉은 캐릭터의 배낭과 겹치지 않게 했다.
- * (x, z)는 앉는 사람의 엉덩이 자리이고 heading 쪽을 바라본다.
+ * 여섯 명이 마주 앉는 열람 책상. 긴 쪽이 창과 나란하다.
+ * 18차: 책상과 의자의 모양은 models.ts 가 빚는다. 자리(의자 여섯 개의 위치와 방향)는 17차와 같다.
  */
-function addChair(list: BoxSpec[], x: number, z: number, heading: number): void {
-  const add = local(list, x, z, heading);
-  add(0, SEAT_HEIGHT - 0.03, -0.09, 0.46, 0.06, 0.62, P.wood);
-  for (const side of [-0.19, 0.19]) {
-    add(side, 0.2, 0.17, 0.05, 0.4, 0.05, P.woodDark);
-    add(side, 0.2, -0.36, 0.05, 0.4, 0.05, P.woodDark);
-    add(side * 1.06, 0.76, -0.44, 0.045, 0.66, 0.045, P.woodDark, -0.1);
-  }
-  add(0, 1.02, -0.468, 0.46, 0.13, 0.04, P.woodPale, -0.1);
-  add(0, 0.78, -0.444, 0.4, 0.06, 0.035, P.woodPale, -0.1);
-}
-
-/** 여섯 명이 마주 앉는 열람 책상. 긴 쪽이 창과 나란하다. */
-function addTable(list: BoxSpec[], x: number, z: number): void {
-  const add = local(list, x, z, 0);
-  add(0, DESK_TOP - 0.03, 0, 3.6, 0.06, 1.3, P.woodPale);
-  add(0, DESK_TOP - 0.11, 0, 3.3, 0.1, 1.0, P.wood);
-  for (const sx of [-1.62, 1.62]) {
-    for (const sz of [-0.5, 0.5]) add(sx, 0.35, sz, 0.09, 0.7, 0.09, P.woodDark);
-  }
-  // 마주 앉은 사람의 시선을 가려 주는 낮은 칸막이.
-  add(0, DESK_TOP + 0.1, 0, 3.2, 0.2, 0.04, P.woodDark);
+function addTable(tables: TableSpec[], chairs: ChairSpec[], x: number, z: number): void {
+  tables.push({ x, z });
   for (const sx of [-1.15, 0, 1.15]) {
-    addChair(list, x + sx, z + 0.98, Math.PI);
-    addChair(list, x + sx, z - 0.98, 0);
+    chairs.push({ x: x + sx, z: z + 0.98, heading: Math.PI });
+    chairs.push({ x: x + sx, z: z - 0.98, heading: 0 });
   }
 }
 
@@ -182,13 +201,42 @@ function addOpenBook(list: BoxSpec[], x: number, y: number, z: number, yaw: numb
   add(0.108, y + 0.026, 0, 0.205, 0.022, 0.27, P.paper, 0, -0.07);
 }
 
-/** 덮어서 쌓아 둔 책 몇 권. */
-function addBookStack(list: BoxSpec[], rng: () => number, x: number, y: number, z: number, count: number): void {
+function pickColor(rng: () => number): string {
+  return BOOK_COLORS[Math.floor(rng() * BOOK_COLORS.length)];
+}
+
+/** 책등의 무늬. 셋에 하나쯤은 민무늬이고, 도서관 책답게 청구기호 딱지를 붙인 책이 많다. */
+function pickTrim(rng: () => number): number {
+  const r = rng();
+  if (r < 0.32) return 0;
+  if (r < 0.52) return 1;
+  if (r < 0.63) return 2;
+  if (r < 0.75) return 4;
+  if (r < 0.86) return 8;
+  if (r < 0.95) return 1 | 4;
+  return 2 | 8;
+}
+
+/** 덮어서 쌓아 둔 책 몇 권. 책등(무늬가 있는 쪽)과 책장(종이색)이 보이게 눕힌다. */
+function addBookStack(books: BookSpec[], rng: () => number, x: number, y: number, z: number, count: number): void {
   let top = y;
   for (let i = 0; i < count; i++) {
-    const h = 0.045 + rng() * 0.035;
-    const add = local(list, x + (rng() - 0.5) * 0.03, z + (rng() - 0.5) * 0.03, (rng() - 0.5) * 0.5);
-    add(0, top + h / 2, 0, 0.22 + rng() * 0.05, h, 0.3 + rng() * 0.05, BOOK_COLORS[Math.floor(rng() * BOOK_COLORS.length)]);
+    const h = 0.04 + rng() * 0.035;
+    books.push({
+      x: x + (rng() - 0.5) * 0.03,
+      y: top + h / 2,
+      z: z + (rng() - 0.5) * 0.03,
+      w: 0.29 + rng() * 0.05,
+      h,
+      d: 0.21 + rng() * 0.05,
+      yaw: (rng() - 0.5) * 0.5,
+      lean: 0,
+      tilt: 0,
+      trim: pickTrim(rng) & 6,
+      kind: "flat",
+      color: pickColor(rng),
+      shade: 0.92 + rng() * 0.14,
+    });
     top += h;
   }
 }
@@ -207,53 +255,122 @@ interface ShelfRun {
   y: number;
   length: number;
   maxH: number;
+  /** 앞선에서 뒤판까지의 깊이. 책이 뒤판을 뚫지 않게 한다. */
+  depth: number;
+  /** 표지가 보이게 세워 둔 책을 둘지(벽 책장만). */
+  faceOut: boolean;
 }
 
-/** 선반 한 칸을 책으로 채운다. 같은 색이 몇 권씩 이어지고, 군데군데 비거나 눕힌 책이 있다. */
-function fillShelf(books: BookSpec[], rng: () => number, run: ShelfRun): void {
+/**
+ * 선반 한 칸을 책으로 채운다.
+ * 18차: 시리즈(같은 색·비슷한 키의 몇 권)마다 두께·키·깊이가 다르고, 책마다 조금씩 들쭉날쭉하다.
+ * 군데군데 빈자리가 있고, 그 빈자리 쪽으로 기댄 책, 눕혀 쌓은 책, 책을 받치는 북엔드, 표지가 보이게 세운 책이 섞인다.
+ */
+function fillShelf(books: BookSpec[], bookends: BookendSpec[], rng: () => number, run: ShelfRun): void {
   const yaw = Math.atan2(run.nx, run.nz);
-  const put = (t: number, y: number, w: number, h: number, d: number, inset: number, color: string, turn = 0) => {
-    const back = inset + d / 2;
+  // 책의 자기 x축이 선반이 뻗는 방향과 같으면 1, 반대면 -1. 기댄 책의 기울기 부호를 맞춘다.
+  const s = Math.cos(yaw) * run.ax - Math.sin(yaw) * run.az >= 0 ? 1 : -1;
+  const end = run.length - 0.03;
+  /** t: 선반 방향의 자리, cy: 책 가운데의 높이, back: 앞선에서 책 가운데까지의 깊이. */
+  const put = (t: number, cy: number, back: number, w: number, h: number, d: number, color: string, trim: number, kind: BookSpec["kind"], lean = 0, tilt = 0, turn = 0) => {
     books.push({
       x: run.x + run.ax * t - run.nx * back,
-      y: y + h / 2,
+      y: cy,
       z: run.z + run.az * t - run.nz * back,
       w,
       h,
       d,
       yaw: yaw + turn,
+      lean,
+      tilt,
+      trim,
+      kind,
       color,
-      shade: 0.9 + rng() * 0.2,
+      shade: 0.88 + rng() * 0.22,
     });
   };
-  let t = 0.05;
-  while (t < run.length - 0.12) {
+  let t = 0.03 + rng() * 0.06;
+  // 바로 앞에 선 책의 키(0이면 앞이 비어 있다).
+  let prevH = 0;
+  while (t < end - 0.08) {
     const roll = rng();
-    if (roll < 0.08) {
-      t += 0.16 + rng() * 0.38;
+    if (roll < 0.06) {
+      t += 0.1 + rng() * 0.28;
+      prevH = 0;
       continue;
     }
-    if (roll < 0.13 && run.length - t > 0.5) {
-      // 눕혀서 쌓은 책.
-      const count = 2 + Math.floor(rng() * 3);
+    if (roll < 0.12 && end - t > 0.42) {
+      // 눕혀서 쌓은 책. 아래가 크고 위로 갈수록 조금씩 어긋난다.
+      const count = 2 + Math.floor(rng() * 4);
+      const len = 0.24 + rng() * 0.1;
       let y = run.y;
-      for (let i = 0; i < count; i++) {
-        const h = 0.05 + rng() * 0.035;
-        put(t + 0.2, y, 0.3 + rng() * 0.06, h, 0.23 + rng() * 0.05, 0.03 + rng() * 0.03, BOOK_COLORS[Math.floor(rng() * BOOK_COLORS.length)], (rng() - 0.5) * 0.12);
+      for (let i = 0; i < count && y < run.y + run.maxH - 0.12; i++) {
+        const h = 0.03 + rng() * 0.045;
+        const d = Math.min(0.17 + rng() * 0.08, run.depth - 0.08);
+        put(t + len / 2 + (rng() - 0.5) * 0.03, y + h / 2, 0.02 + rng() * 0.03 + d / 2, len * (0.88 - i * 0.03 + rng() * 0.1), h, d, pickColor(rng), pickTrim(rng) & 6, "flat", 0, 0, (rng() - 0.5) * 0.1);
         y += h;
       }
-      t += 0.42;
+      t += len + 0.05 + rng() * 0.06;
+      prevH = 0;
       continue;
     }
-    const color = BOOK_COLORS[Math.floor(rng() * BOOK_COLORS.length)];
-    const series = 2 + Math.floor(rng() * 5);
-    const baseH = run.maxH * (0.66 + rng() * 0.3);
-    const inset = 0.03 + rng() * 0.05;
-    for (let i = 0; i < series; i++) {
-      const w = 0.085 + rng() * 0.11;
-      if (t + w > run.length - 0.04) break;
-      put(t + w / 2, run.y, w, baseH * (0.94 + rng() * 0.08), 0.25 + rng() * 0.06, inset + rng() * 0.012, color);
-      t += w + 0.007;
+    if (run.faceOut && roll < 0.145 && end - t > 0.42) {
+      // 표지가 보이게 세워 둔 책: 아래 뒷모서리를 딛고 윗모서리가 뒤판에 닿는다.
+      const w = 0.22 + rng() * 0.08;
+      const h = Math.min(run.maxH * 0.85, w * (1.25 + rng() * 0.2));
+      const d = 0.025 + rng() * 0.02;
+      const a = 0.08 + rng() * 0.06;
+      const pivot = run.depth - 0.01 - h * Math.sin(a);
+      put(t + 0.03 + w / 2, run.y + (h / 2) * Math.cos(a) + (d / 2) * Math.sin(a), pivot + (h / 2) * Math.sin(a) - (d / 2) * Math.cos(a), w, h, d, pickColor(rng), 0, "face", 0, -a);
+      t += w + 0.08 + rng() * 0.05;
+      prevH = 0;
+      continue;
+    }
+    // 시리즈: 같은 색과 무늬, 비슷한 키의 책 몇 권.
+    const color = pickColor(rng);
+    const trim = pickTrim(rng);
+    const baseH = run.maxH * (0.52 + rng() * 0.45);
+    const baseW = 0.04 + Math.pow(rng(), 1.6) * 0.12;
+    const baseD = Math.min(0.19 + rng() * 0.12, run.depth - 0.1);
+    const inset = 0.02 + rng() * 0.05;
+    const count = 2 + Math.floor(rng() * 6);
+    if (prevH === 0 && rng() < 0.2 && end - t > 0.5) {
+      // 빈자리 다음의 첫 책은 가끔 다음 책 쪽으로 기대 있다. 아래 오른쪽 모서리가 선반을 딛는다.
+      const h = baseH * (0.8 + rng() * 0.15);
+      const w = baseW * (0.9 + rng() * 0.3);
+      const a = 0.1 + rng() * 0.22;
+      const foot = t + w * Math.cos(a);
+      put(foot - (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a), run.y + (w / 2) * Math.sin(a) + (h / 2) * Math.cos(a), inset + baseD / 2, w, h, baseD, pickColor(rng), pickTrim(rng), "stand", -s * a);
+      t = foot + Math.min(h * Math.cos(a), baseH) * Math.tan(a) + 0.004;
+    }
+    for (let i = 0; i < count; i++) {
+      const w = baseW * (0.8 + rng() * 0.45);
+      if (t + w > end) break;
+      const h = Math.min(baseH * (0.93 + rng() * 0.1), run.maxH);
+      const d = baseD * (0.95 + rng() * 0.08);
+      put(t + w / 2, run.y + h / 2, inset + rng() * 0.012 + d / 2, w, h, d, color, trim, "stand");
+      t += w + 0.003 + rng() * 0.004;
+      prevH = h;
+    }
+    if (prevH === 0) continue;
+    const after = rng();
+    if (after < 0.22 && end - t > 0.3) {
+      // 마지막 책에 기대 선 책 한 권과 그 옆의 빈자리. 아래 왼쪽 모서리가 선반을 딛는다.
+      const h = prevH * (0.78 + rng() * 0.2);
+      const w = 0.04 + rng() * 0.08;
+      const a = 0.12 + rng() * 0.25;
+      const foot = t + Math.min(h * Math.cos(a), prevH) * Math.tan(a);
+      if (foot + w * Math.cos(a) < end) {
+        put(foot + (w / 2) * Math.cos(a) - (h / 2) * Math.sin(a), run.y + (w / 2) * Math.sin(a) + (h / 2) * Math.cos(a), inset + baseD / 2, w, h, baseD * 0.95, pickColor(rng), pickTrim(rng), "stand", s * a);
+        t = foot + w * Math.cos(a) + 0.08 + rng() * 0.2;
+        prevH = 0;
+      }
+    } else if (after < 0.34 && end - t > 0.25) {
+      // 책을 받치는 북엔드. 밑판은 책 밑으로 들어간다.
+      const back = inset + 0.065;
+      bookends.push({ x: run.x + run.ax * (t + 0.007) - run.nx * back, y: run.y, z: run.z + run.az * (t + 0.007) - run.nz * back, yaw, toward: -s });
+      t += 0.12 + rng() * 0.2;
+      prevH = 0;
     }
   }
 }
@@ -261,10 +378,10 @@ function fillShelf(books: BookSpec[], rng: () => number, run: ShelfRun): void {
 /** 걸을 수 있는 범위. 벽 책장과 창가 책상 앞에서 멈춘다. */
 const WALK = { x: 12.05, zMin: -6.95, zMax: 8.5 } as const;
 
-/** 벽 책장: 양쪽 벽을 따라 선다. */
-const WALL_SHELF = { depth: 0.5, z0: -6.6, bay: 2.5, bays: 6, tiers: 6, tierH: 0.7, base: 0.12, height: 4.4 } as const;
-/** 낮은 책장: 입구 쪽에 네 줄. 낮아서 카메라를 가리지 않는다. */
-const ISLAND = { xs: [-9, -4.8, 4.8, 9], z0: 4.3, length: 3.6, depth: 0.8, height: 1.34 } as const;
+/** 벽 책장: 양쪽 벽을 따라 선다. base 는 맨 아래 선반 판의 가운데 높이, tierH 는 판과 판 사이. */
+export const WALL_SHELF = { depth: 0.5, z0: -6.6, bay: 2.5, bays: 6, tiers: 6, tierH: 0.7, base: 0.12, height: 4.4 } as const;
+/** 낮은 책장: 입구 쪽에 네 줄. 낮아서 카메라를 가리지 않는다. 판은 0.1, 0.7 높이에 있고 양면에 책이 꽂힌다. */
+export const ISLAND = { xs: [-9, -4.8, 4.8, 9], z0: 4.3, length: 3.6, depth: 0.8, height: 1.34 } as const;
 const TABLES: [number, number][] = [
   [-7.2, -3],
   [-7.2, 1.2],
@@ -277,6 +394,9 @@ export function createLibraryWorld(): LibraryWorld {
   const boxes: BoxSpec[] = [];
   const tallBoxes: BoxSpec[] = [];
   const books: BookSpec[] = [];
+  const bookends: BookendSpec[] = [];
+  const chairs: ChairSpec[] = [];
+  const tables: TableSpec[] = [];
   const panes: PaneSpec[] = [];
   const colliders: CircleCollider[] = [];
   const room = local(boxes, 0, 0, 0);
@@ -325,48 +445,37 @@ export function createLibraryWorld(): LibraryWorld {
   for (let i = 0; i < GLAZING.bays; i++) {
     for (const side of [-1, 1]) {
       const x = bayCenter(i) + (side * BAY_WIDTH) / 4;
-      addChair(boxes, x, seatZ, Math.PI);
+      chairs.push({ x, z: seatZ, heading: Math.PI });
       // 앉을 수 있는 자리 앞은 비워 두고, 나머지 자리에는 누군가 읽다 둔 책을 놓는다.
       if (windowSeats.some((s) => Math.abs(s.x - x) < 0.1)) continue;
       const pick = rng();
       if (pick < 0.4) addOpenBook(boxes, x + (rng() - 0.5) * 0.2, DESK_TOP, counterZ + 0.02, (rng() - 0.5) * 0.3, BOOK_COLORS[Math.floor(rng() * 6)]);
-      else if (pick < 0.7) addBookStack(boxes, rng, x + 0.3, DESK_TOP, counterZ - 0.05, 2 + Math.floor(rng() * 3));
+      else if (pick < 0.7) addBookStack(books, rng, x + 0.3, DESK_TOP, counterZ - 0.05, 2 + Math.floor(rng() * 3));
     }
   }
   // 창가 자리마다 책 한 권을 펼쳐 둔다. 앉으면 바로 앞에 보인다.
   for (const s of windowSeats) {
     // 카메라가 캐릭터의 왼쪽 어깨 너머에 있으므로, 책은 몸에 가리지 않게 조금 왼쪽에 둔다.
     addOpenBook(boxes, s.x - 0.36, DESK_TOP, counterZ + 0.1, 0.1, "#A8604F");
-    addBookStack(boxes, rng, s.x + 0.56, DESK_TOP, counterZ - 0.08, 3);
+    addBookStack(books, rng, s.x + 0.56, DESK_TOP, counterZ - 0.08, 3);
     room(s.x - 0.72, DESK_TOP + 0.008, counterZ + 0.14, 0.014, 0.014, 0.19, "#D6B56C");
   }
 
   // ---------- 열람 책상 ----------
   for (const [x, z] of TABLES) {
-    addTable(boxes, x, z);
+    addTable(tables, chairs, x, z);
     addOpenBook(boxes, x - 1.1, DESK_TOP, z + 0.36, Math.PI + (rng() - 0.5) * 0.3, BOOK_COLORS[Math.floor(rng() * 6)]);
-    addBookStack(boxes, rng, x + 0.5, DESK_TOP, z - 0.34, 2 + Math.floor(rng() * 3));
-    addBookStack(boxes, rng, x + 1.3, DESK_TOP, z + 0.36, 2);
+    addBookStack(books, rng, x + 0.5, DESK_TOP, z - 0.34, 2 + Math.floor(rng() * 3));
+    addBookStack(books, rng, x + 1.3, DESK_TOP, z + 0.36, 2);
     for (const dx of [-1.35, -0.45, 0.45, 1.35]) colliders.push({ x: x + dx, z, r: 1.12 });
   }
 
   // ---------- 벽 책장 ----------
-  const shelfLength = WALL_SHELF.bay * WALL_SHELF.bays;
-  const shelfMidZ = WALL_SHELF.z0 + shelfLength / 2;
+  // 18차: 틀(옆판, 칸막이, 선반 판, 받침, 위 장식, 뒤판)은 models.ts 가 빚고, 여기서는 칸마다 책을 채운다.
   for (const side of [-1, 1]) {
-    const xc = side * (ROOM.halfW - WALL_SHELF.depth / 2);
-    for (let k = 0; k <= WALL_SHELF.bays; k++) {
-      tall(xc, WALL_SHELF.height / 2, WALL_SHELF.z0 + k * WALL_SHELF.bay, WALL_SHELF.depth, WALL_SHELF.height, 0.07, P.woodDark);
-    }
-    for (let i = 0; i <= WALL_SHELF.tiers; i++) {
-      tall(xc, WALL_SHELF.base + i * WALL_SHELF.tierH, shelfMidZ, WALL_SHELF.depth - 0.04, 0.05, shelfLength, P.wood);
-    }
-    tall(xc - side * 0.03, WALL_SHELF.height + 0.02, shelfMidZ, WALL_SHELF.depth + 0.06, 0.08, shelfLength + 0.14, P.woodDark);
-    tall(side * (ROOM.halfW - 0.03), WALL_SHELF.height / 2, shelfMidZ, 0.03, WALL_SHELF.height - 0.04, shelfLength, P.woodDeep);
-    tall(xc, 0.05, shelfMidZ, WALL_SHELF.depth - 0.06, 0.1, shelfLength, P.woodDeep);
     for (let k = 0; k < WALL_SHELF.bays; k++) {
       for (let i = 0; i < WALL_SHELF.tiers; i++) {
-        fillShelf(books, rng, {
+        fillShelf(books, bookends, rng, {
           x: side * (ROOM.halfW - WALL_SHELF.depth),
           z: WALL_SHELF.z0 + k * WALL_SHELF.bay + 0.04,
           ax: 0,
@@ -376,6 +485,8 @@ export function createLibraryWorld(): LibraryWorld {
           y: WALL_SHELF.base + i * WALL_SHELF.tierH + 0.025,
           length: WALL_SHELF.bay - 0.08,
           maxH: 0.6,
+          depth: WALL_SHELF.depth - 0.03,
+          faceOut: true,
         });
       }
     }
@@ -398,18 +509,12 @@ export function createLibraryWorld(): LibraryWorld {
   }
 
   // ---------- 낮은 책장 ----------
-  const islandMidZ = ISLAND.z0 + ISLAND.length / 2;
+  // 18차: 틀은 models.ts 가 빚는다(판은 0.1, 0.7 높이, 가운데에 뒤판). 여기서는 양면의 두 단에 책을 채운다.
   const plants: PlantSpec[] = [];
   ISLAND.xs.forEach((x, index) => {
-    room(x, ISLAND.height / 2, ISLAND.z0, ISLAND.depth, ISLAND.height, 0.06, P.woodDark);
-    room(x, ISLAND.height / 2, ISLAND.z0 + ISLAND.length, ISLAND.depth, ISLAND.height, 0.06, P.woodDark);
-    room(x, 0.1, islandMidZ, ISLAND.depth - 0.04, 0.05, ISLAND.length, P.wood);
-    room(x, 0.7, islandMidZ, ISLAND.depth - 0.04, 0.05, ISLAND.length, P.wood);
-    room(x, ISLAND.height - 0.03, islandMidZ, ISLAND.depth + 0.04, 0.06, ISLAND.length + 0.1, P.woodPale);
-    room(x, 0.7, islandMidZ, 0.04, ISLAND.height - 0.1, ISLAND.length, P.woodDeep);
     for (const face of [-1, 1]) {
       for (const y of [0.125, 0.725]) {
-        fillShelf(books, rng, {
+        fillShelf(books, bookends, rng, {
           x: x + face * (ISLAND.depth / 2),
           z: ISLAND.z0 + 0.05,
           ax: 0,
@@ -418,12 +523,14 @@ export function createLibraryWorld(): LibraryWorld {
           nz: 0,
           y,
           length: ISLAND.length - 0.1,
-          maxH: 0.52,
+          maxH: 0.5,
+          depth: ISLAND.depth / 2 - 0.03,
+          faceOut: false,
         });
       }
     }
     // 책장 위: 표지가 보이게 놓은 책과 작은 화분.
-    addBookStack(boxes, rng, x, ISLAND.height, ISLAND.z0 + 0.7 + rng() * 0.4, 2 + Math.floor(rng() * 2));
+    addBookStack(books, rng, x, ISLAND.height, ISLAND.z0 + 0.7 + rng() * 0.4, 2 + Math.floor(rng() * 2));
     if (index % 2 === 0) plants.push({ x, y: ISLAND.height, z: ISLAND.z0 + ISLAND.length - 0.6, scale: 0.55 });
     else addOpenBook(boxes, x, ISLAND.height, ISLAND.z0 + ISLAND.length - 0.8, Math.PI / 2, BOOK_COLORS[Math.floor(rng() * 6)]);
     for (let i = 0; i < 5; i++) colliders.push({ x, z: ISLAND.z0 + 0.3 + i * 0.75, r: 0.52 });
@@ -526,5 +633,5 @@ export function createLibraryWorld(): LibraryWorld {
     },
   };
 
-  return { runtime, boxes, tallBoxes, books, panes, pendants, plants };
+  return { runtime, boxes, tallBoxes, books, bookends, chairs, tables, panes, pendants, plants };
 }

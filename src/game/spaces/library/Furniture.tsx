@@ -3,24 +3,10 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { buildInstanced } from "@/game/core/instancing";
+import { faceted } from "@/game/core/shapes";
+import { buildBooks, buildFurniture, buildWallShelves } from "./models";
 import { seeThrough } from "./seeThrough";
 import { PALETTE as P, type BoxSpec, type LibraryWorld, type PlantSpec } from "./world";
-
-/** 책 한 권. 뒷면과 아랫면은 선반에 가려 보이지 않으므로 그리지 않는다(책이 천 권을 넘는다). */
-function bookGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(1, 1, 1);
-  const index = g.getIndex();
-  if (!index) return g;
-  const keep: number[] = [];
-  // BoxGeometry의 면 순서: +x, -x, +y, -y, +z, -z
-  for (const group of g.groups) {
-    if (group.materialIndex === 3 || group.materialIndex === 5) continue;
-    for (let i = group.start; i < group.start + group.count; i++) keep.push(index.getX(i));
-  }
-  g.setIndex(keep);
-  g.clearGroups();
-  return g;
-}
 
 interface Leaf {
   plant: PlantSpec;
@@ -38,8 +24,9 @@ const LEAVES: { at: [number, number, number]; size: [number, number, number] }[]
 
 /**
  * 책장, 책상, 의자, 책, 등, 화분.
- * 가구는 world가 계산해 둔 상자 목록을 인스턴스 메시로 한 번에 그린다.
- * 벽 책장처럼 키 큰 것은 캐릭터를 가릴 때 비쳐 보이는 재질(seeThrough)을 쓴다.
+ * 18차: 책장·책·열람 책상·의자는 models.ts 가 빚은 모양을 재질별로 한 덩어리씩 그린다(모서리를 깎은 판, 겹친 부품, 꼭짓점 색).
+ * 창틀, 창가의 긴 책상, 보, 사다리처럼 아직 상자인 것은 world 의 상자 목록을 인스턴스 메시로 그린다.
+ * 벽 책장과 책처럼 키 큰 것은 캐릭터를 가릴 때 비쳐 보이는 재질(seeThrough)을 쓴다(17차까지와 같다).
  */
 export function Furniture({ world }: { world: LibraryWorld }) {
   const meshes = useMemo(() => {
@@ -55,8 +42,21 @@ export function Furniture({ world }: { world: LibraryWorld }) {
       c.set(b.color);
     };
 
-    const bookMat = new THREE.MeshLambertMaterial({ flatShading: true });
+    // 낮은 가구(의자, 열람 책상, 낮은 책장): 예전처럼 비쳐 보이는 처리 없이.
+    const furniture = new THREE.Mesh(buildFurniture(world.chairs, world.tables), faceted());
+    furniture.castShadow = true;
+    furniture.receiveShadow = true;
+    // 벽 책장의 틀: 예전의 키 큰 상자처럼 비쳐 보인다.
+    const shelfMat = faceted();
+    seeThrough(shelfMat);
+    const shelves = new THREE.Mesh(buildWallShelves(), shelfMat);
+    shelves.castShadow = true;
+    shelves.receiveShadow = true;
+    // 책과 북엔드: 예전처럼 비쳐 보이고, 그림자는 받기만 한다(천여 권이 그림자 지도에 그려지지 않게).
+    const bookMat = faceted();
     seeThrough(bookMat);
+    const books = new THREE.Mesh(buildBooks(world.books, world.bookends), bookMat);
+    books.receiveShadow = true;
 
     // 등: 갓은 소나무색, 아래로 따뜻한 빛이 비친다.
     const shadeGeo = new THREE.ConeGeometry(0.5, 0.36, 8, 1);
@@ -77,21 +77,12 @@ export function Furniture({ world }: { world: LibraryWorld }) {
     const LEAF_A = new THREE.Color("#3F6B4F");
     const LEAF_B = new THREE.Color("#6F9A62");
 
-    return [
+    const list: THREE.Mesh[] = [
+      furniture,
+      shelves,
+      books,
       buildInstanced(boxGeo, solidMat, world.boxes, placeBox, { castShadow: true, receiveShadow: true }),
       buildInstanced(boxGeo, tallMat, world.tallBoxes, placeBox, { castShadow: true, receiveShadow: true }),
-      buildInstanced(
-        bookGeometry(),
-        bookMat,
-        world.books,
-        (b, _i, d, c) => {
-          d.position.set(b.x, b.y, b.z);
-          d.rotation.set(0, b.yaw, 0);
-          d.scale.set(b.w, b.h, b.d);
-          c.set(b.color).multiplyScalar(b.shade);
-        },
-        { receiveShadow: true },
-      ),
       buildInstanced(shadeGeo, shadeMat, world.pendants, (p, _i, d) => d.position.set(p.x, p.y, p.z), { castShadow: true, receiveShadow: true }),
       buildInstanced(glowGeo, glowMat, world.pendants, (p, _i, d) => d.position.set(p.x, p.y - 0.005, p.z)),
       buildInstanced(
@@ -118,6 +109,7 @@ export function Furniture({ world }: { world: LibraryWorld }) {
         { castShadow: true, receiveShadow: true },
       ),
     ];
+    return list;
   }, [world]);
 
   useEffect(() => {
@@ -126,7 +118,7 @@ export function Furniture({ world }: { world: LibraryWorld }) {
       for (const m of meshes) {
         m.geometry.dispose();
         (m.material as THREE.Material).dispose();
-        m.dispose();
+        if (m instanceof THREE.InstancedMesh) m.dispose();
       }
     };
   }, [meshes]);
