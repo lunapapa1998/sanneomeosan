@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bake, join, lathe, place, type Shade } from "./build";
+import { bake, bakeWith, join, lathe, mixColor, place, type Shade } from "./build";
 
 /**
  * 18차: 작은 여행자의 몸 조각. 모든 여행자가 같은 도형을 나눠 쓴다(한 번 만들어 두고 다시 쓴다).
@@ -27,8 +27,9 @@ const HEAD_SCALE: readonly [number, number, number] = [1.04, 0.97, 1];
 export const BODY = "#FDD2A8";
 /** 반바지: 시안의 올리브(고르는 옷이 아니다). */
 export const SHORTS = "#A68A4B";
-/** 머리카락: 시안의 갈색. */
-export const HAIR = "#A37053";
+/** 머리카락: 볼륨감 있는 풍성한 검은 머리(기획자 2차 결정). 순수 검정은 쓰지 않고 따뜻한 먹색, 정수리 앞쪽에 옅은 윤기 띠. */
+export const HAIR = "#3A3230";
+const HAIR_SHINE = "#6E5E57";
 /** 몸통(티셔츠·반바지)의 가로 배율: 시안의 "몸통 너비는 머리 너비의 약 0.5"에 가깝게 좁혔다. 팔의 자리와 티셔츠 글자 띠도 같은 배율을 쓴다. */
 export const TORSO_X = 0.8;
 /** 아이보리(확정 색). */
@@ -50,9 +51,7 @@ function tone(base: string, k: number, mixWith?: string, t = 0): string {
  * 밑창은 반바지 색에 아이보리를 섞은 옅은 색으로 둔다. 반바지 색(SHORTS)을 바꾸면 운동화도 함께 따라간다.
  */
 export const SHOE = "#A66E4A";
-const SHOE_TOE = tone(SHOE, 1.06);
 const SOLE = tone(SHOE, 1, IVORY, 0.5);
-const TREAD = tone(SHOE, 0.95, IVORY, 0.3);
 /** 몸의 제 빛(예전 Matte glow 0.16). */
 export const SKIN_GLOW = 0.16;
 
@@ -104,45 +103,106 @@ function buildHead(): THREE.BufferGeometry {
     pos.setXYZ(i, out.x, out.y, out.z);
   }
   // 목 쪽(아래)은 티셔츠 깃에 가려 그늘지고, 정수리는 볕을 받는다.
-  const head = bake(g, BODY, (p) => THREE.MathUtils.lerp(0.8, 1.02, smooth(p.y / HEAD_R, -0.98, -0.2)), SKIN_GLOW, true);
-  // 작은 귀 둘: 눈높이 옆, 머리카락 밖으로 살짝 나온다.
-  const ears = [-1, 1].map((side) => {
-    const at = headPoint(new THREE.Vector3(side, -0.08, 0.06).normalize());
-    return bake(place(new THREE.SphereGeometry(1, 20, 14), [at.x + side * 0.012, at.y, at.z], [0, 0, 0], [0.05, 0.068, 0.05]), BODY, (_q, n) => 0.9 + n.y * 0.06, SKIN_GLOW, true);
-  });
-  return join([head, ...ears]);
+  // 귀는 풍성한 옆머리에 덮여 보이지 않으므로 만들지 않는다(2026-12-03 2차 리디자인).
+  return bake(g, BODY, (p) => THREE.MathUtils.lerp(0.8, 1.02, smooth(p.y / HEAD_R, -0.98, -0.2)), SKIN_GLOW, true);
 }
 
 /**
  * 머리카락: 머리를 감싸는 둥근 단발(2026-12-03 리디자인). 이마 앞은 눈 위에서 곧게 자른 앞머리, 옆과 뒤는 턱 높이까지 둥글게.
  * 머리 겉면에서 조금 띄운 껍질에서 얼굴 자리를 비운 모양이라, 머리를 감싼 두께가 실루엣에 둥글게 보인다(양옆 똥머리는 없다).
  */
-const BANG_Y = 0.27;
-/** 머리카락이 덮는 정도(0~1). 경계를 좁은 폭으로 부드럽게 바꿔, 껍질이 머리 속으로 스며들며 끝난다(삼각형 단위로 들쭉날쭉하지 않게). */
-function hairCover(d: THREE.Vector3): number {
-  // 얼굴 자리(앞쪽, 앞머리 선 아래, 볼 바깥선 안)는 비운다. 앞머리 선은 곧게, 옆 가장자리는 볼을 따라 둥글게 내려간다.
-  const ring = Math.sqrt(Math.max(1e-6, 1 - d.y * d.y));
-  const faceSide = Math.abs(d.x) / ring;
-  const inFace = smooth(d.z, 0.02, 0.12) * (1 - smooth(d.y, BANG_Y - 0.012, BANG_Y + 0.012)) * (1 - smooth(faceSide, 0.76, 0.84));
-  // 아래 가장자리: 옆은 귀 아래, 뒤로 갈수록 조금 더 내려간다(둥근 단발).
-  const bottom = THREE.MathUtils.lerp(-0.3, -0.5, smooth(-d.z, -0.4, 0.6));
-  const above = smooth(d.y, bottom - 0.02, bottom + 0.02);
-  return above * (1 - inFace);
+/**
+ * 2026-12-03 2차 리디자인(기획자: "머리에 딱 붙는 단발 대신 볼륨감 있는 풍성한 검은 머리, 동물의 숲 참고").
+ * 특정 캐릭터를 본뜨지 않고, 둥글고 부드러운 큰 머리 덩어리라는 느낌만 가져왔다:
+ * - 머리보다 한참 크게 부푼 둥근 덩어리(정수리·관자놀이가 도톰하다). 가닥이나 결은 넣지 않는다.
+ * - 앞머리는 둥근 덩어리 셋이 이마로 내려온 모양(가운데가 가장 길다). 그 사이는 위로 둥글게 파인다.
+ * - 옆머리는 볼을 감싸 턱 높이까지, 뒤는 목덜미까지. 끝은 바깥으로 살짝 말린다.
+ * 머리 겉면에서 띄운 껍질이며, 덮지 않는 곳(얼굴)은 머리 속으로 스며들어 가장자리가 둥근 두께로 보인다.
+ */
+const BANG_LOBES = [-0.62, 0, 0.62] as const;
+/** 앞머리의 아래 가장자리(방향의 높이, turn = 정면에서 돌아간 각도). 덩어리 가운데에서 가장 낮고(0.2), 덩어리 사이는 위로 둥글게 파인다. */
+function bangEdge(turn: number): number {
+  let lobe = 0;
+  for (const c of BANG_LOBES) lobe = Math.max(lobe, Math.exp(-(((turn - c) / (c === 0 ? 0.3 : 0.26)) ** 2)) * (c === 0 ? 1 : 0.85));
+  return 0.36 - 0.16 * lobe;
 }
+/** 머리카락 가장자리의 높이(방향의 y). 앞은 앞머리, 옆은 볼을 감싸 턱 높이, 뒤는 목덜미. 얼굴 옆선에서 부드럽게 이어진다. */
+function hairEdge(turn: number): number {
+  const a = Math.abs(turn);
+  const bottom = THREE.MathUtils.lerp(-0.42, -0.6, smooth(a, 1.4, 2.6));
+  return THREE.MathUtils.lerp(bangEdge(turn), bottom, smooth(a, 0.74, 0.98));
+}
+/** 머리카락의 부푼 정도(머리 겉면 대비 배율). 정수리·관자놀이가 크게, 아래 끝은 바깥으로 살짝 말린다. */
+function hairLift(d: THREE.Vector3): number {
+  const top = 0.1 * smooth(d.y, -0.2, 0.75);
+  const temple = 0.07 * smooth(Math.abs(d.x), 0.35, 0.85) * Math.exp(-(((d.y - 0.05) / 0.5) ** 2));
+  const flip = 0.05 * Math.exp(-(((d.y + 0.4) / 0.14) ** 2)) * smooth(Math.abs(d.x) + Math.max(0, -d.z), 0.4, 0.9);
+  const bangs = 0.035 * smooth(d.z, 0.3, 0.8) * smooth(d.y, 0.12, 0.45);
+  return 1.1 + top + temple + flip + bangs;
+}
+/**
+ * 머리카락: 정수리에서 가장자리까지를 격자로 펼친 둥근 덩어리. 가장자리(앞머리 덩어리, 옆·뒤의 끝)가 격자의 한 줄이라
+ * 계단처럼 들쭉날쭉하지 않다. 가장자리에서 머리 겉면까지 둥글게 말려 들어가는 테두리가 두께를 보여 준다.
+ */
 function buildHair(): THREE.BufferGeometry {
-  const g = mergeVertices(new THREE.SphereGeometry(1, 128, 96).deleteAttribute("uv").deleteAttribute("normal"), 1e-5);
-  const pos = g.getAttribute("position") as THREE.BufferAttribute;
+  const AROUND = 288;
+  const DOWN = 72;
+  const RIM = 10;
+  const rows = DOWN + RIM;
+  const positions: number[] = [];
   const d = new THREE.Vector3();
   const out = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    d.fromBufferAttribute(pos, i).normalize();
-    const cover = hairCover(d);
-    // 정수리와 뒤통수는 도톰하게. 덮지 않는 곳은 머리 겉면보다 조금 안쪽(머리 속)으로 넣어 보이지 않게 한다.
-    const lift = THREE.MathUtils.lerp(0.97, 1.055 + 0.035 * smooth(d.y, -0.2, 0.7), cover);
-    headPoint(d, out).multiplyScalar(lift);
-    pos.setXYZ(i, out.x, out.y, out.z);
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= AROUND; i++) {
+      const turn = -Math.PI + (i / AROUND) * Math.PI * 2;
+      const phiEdge = Math.acos(THREE.MathUtils.clamp(hairEdge(turn), -1, 1));
+      let phi: number;
+      let lift: number;
+      if (j <= DOWN) {
+        // 덩어리의 겉면: 정수리(φ=0)에서 가장자리까지.
+        phi = (j / DOWN) * phiEdge;
+        d.set(Math.sin(phi) * Math.sin(turn), Math.cos(phi), Math.sin(phi) * Math.cos(turn));
+        lift = hairLift(d);
+      } else {
+        // 테두리: 가장자리에서 머리 겉면 쪽으로 둥글게 말려 들어간다(두께가 둥근 끝으로 보인다).
+        const s2 = (j - DOWN) / RIM;
+        const q = s2 * Math.PI * 0.5;
+        phi = phiEdge + 0.035 * Math.sin(q);
+        d.set(Math.sin(phiEdge) * Math.sin(turn), Math.cos(phiEdge), Math.sin(phiEdge) * Math.cos(turn));
+        const edgeLift = hairLift(d);
+        lift = THREE.MathUtils.lerp(0.985, edgeLift, Math.cos(q));
+        d.set(Math.sin(phi) * Math.sin(turn), Math.cos(phi), Math.sin(phi) * Math.cos(turn));
+      }
+      headPoint(d, out).multiplyScalar(lift);
+      positions.push(out.x, out.y, out.z);
+    }
   }
-  return bake(g, HAIR, (p, n) => 0.86 + Math.max(0, n.y) * 0.14 - smooth(-p.y, 0.0, 0.2) * 0.04, 0.05, true);
+  const index: number[] = [];
+  const row = AROUND + 1;
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < AROUND; i++) {
+      const a0 = j * row + i;
+      const b0 = a0 + row;
+      index.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(index);
+  // 이음매(-π 와 π)와 정수리의 같은 자리 꼭짓점을 모아 매끈한 면의 방향을 잰다.
+  const merged = mergeVertices(g, 1e-5);
+  merged.computeVertexNormals();
+  // 색: 부드러운 먹색. 정수리 앞쪽에 옅은 윤기 띠, 아래와 안쪽은 조금 더 어둡게.
+  return bakeWith(
+    merged,
+    (p, n, c) => {
+      const r = Math.hypot(p.x, p.y, p.z) || 1;
+      const band = Math.exp(-((((p.y / r) - 0.6) / 0.13) ** 2)) * smooth(p.z / r, -0.3, 0.5);
+      mixColor(c, HAIR, HAIR_SHINE, band * 0.85);
+      c.multiplyScalar(0.92 + Math.max(0, n.y) * 0.12 - Math.max(0, -n.y) * 0.1);
+    },
+    0.06,
+  );
 }
 
 /** 티셔츠 몸통의 옆선(아래에서 위로). 글자 띠(PRINT_Y 0.645 언저리)의 높이에서는 예전 모양 그대로 둔다(글자가 겉면에 붙도록). */
@@ -322,48 +382,36 @@ export const SHOE_HALF_WIDTH = 0.118;
 /** 발목(다리 끝)에서 밑창 바닥까지. */
 export const SHOE_DROP = 0.1;
 
-/** 운동화의 발바닥 윤곽(발끝이 넓고 뭉툭하며 뒤꿈치가 조금 좁은 둥근 꼴). x 는 폭, y 는 앞(+)뒤(-). */
-function soleShape(): THREE.Shape {
-  const shape = new THREE.Shape();
-  const count = 24;
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    // 뭉툭한 타원(지수 0.8): 앞코가 뾰족하지 않게. 뒤로 갈수록 폭이 줄어든다.
-    const half = s > 0 ? 0.11 : THREE.MathUtils.lerp(0.11, 0.094, -s);
-    const x = Math.sign(c) * Math.abs(c) ** 0.8 * half;
-    const y = SHOE_MID + Math.sign(s) * Math.abs(s) ** 0.8 * SHOE_HALF;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
-  }
-  shape.closePath();
-  return shape;
-}
-
-/** 운동화. 발목(다리 끝)이 기준점이고, 밑창의 바닥이 기준점에서 0.1 아래(땅)에 닿는다. */
+/**
+ * 운동화(2026-12-03 2차 리디자인: "신발 모양이 지저분하다"). 홈이 팬 밑창·앞코 고무·발목 테를 빼고,
+ * 둥근 갈색 덩어리 하나에 바닥 쪽만 조금 밝은 밑창 띠를 칠했다. 발목(다리 끝)이 기준점이고 바닥이 0.1 아래(땅)에 닿는다.
+ * 발끝·뒤꿈치·폭(SHOE_TOE_Z, SHOE_HEEL_Z, SHOE_HALF_WIDTH)은 걸음의 땅 닿기 계산에 쓰이므로 예전 치수에 맞췄다.
+ */
 function buildShoe(): THREE.BufferGeometry {
-  const sole = new THREE.ExtrudeGeometry(soleShape(), { depth: 0.018, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 });
-  // 바닥 그림은 xy 평면에 있고 z 로 솟는다. x 축으로 눕히면 그림의 y 가 앞(+z), 솟는 쪽이 아래(-y)가 된다.
-  // 두께는 위 0.009 ~ 아래 -0.027 이고, 바닥이 -0.1 에 오게 내린다.
-  sole.rotateX(Math.PI / 2);
-  sole.translate(0, -0.073, 0);
-  // 운동화 몸통: 밑창 위에 얹힌 둥근 신. 밑창 밖으로 삐져나오지 않게 아래를 조금 눌렀다.
-  const upper = place(new THREE.SphereGeometry(1, 20, 12), [0, -0.034, SHOE_MID], [0, 0, 0], [0.104, 0.064, 0.148]);
-  // 앞코 고무: 발끝을 감싸는 아이보리 띠.
-  const toe = place(new THREE.SphereGeometry(1, 14, 8), [0, -0.06, 0.118], [0.12, 0, 0], [0.095, 0.04, 0.086]);
-  // 발목 둘레: 다리가 들어가는 입구를 도톰하게.
-  const collar = place(new THREE.TorusGeometry(0.098, 0.018, 5, 20), [0, 0.012, -0.006], [Math.PI / 2 + 0.16, 0, 0]);
-  // 밑창의 홈(발바닥 무늬): 서 있을 때는 땅에 가리고, 앉아 발바닥이 앞을 볼 때만 보인다.
-  const tread = [-0.06, 0.0, 0.06, 0.12].map((z) => bake(place(new THREE.BoxGeometry(0.14, 0.004, 0.016), [0, -0.1, z]), TREAD, () => 1, 0.05));
-  // 18h: 밑창·몸통·앞코·발목 둘레 모두 반바지 색 계열(위의 SHOE, SHOE_TOE, SOLE, TREAD).
-  return join([
-    bake(sole, SOLE, (_q, n) => 0.9 + n.y * 0.08, 0.1),
-    bake(upper, SHOE, (_q, n) => 0.84 + n.y * 0.16, 0.06),
-    bake(toe, SHOE_TOE, (_q, n) => 0.92 + n.y * 0.06, 0.08),
-    bake(collar, SHOE, (_q, n) => 0.7 + n.y * 0.1, 0.05),
-    ...tread,
-  ]);
+  const g = mergeVertices(new THREE.SphereGeometry(1, 48, 32).deleteAttribute("uv").deleteAttribute("normal"), 1e-5);
+  const pos = g.getAttribute("position") as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    // 발끝은 둥글고 넓게, 뒤꿈치는 조금 좁게. 윗면은 발등 쪽이 조금 높다.
+    const front = smooth(v.z, -0.6, 0.6);
+    const x = v.x * SHOE_HALF_WIDTH * THREE.MathUtils.lerp(0.86, 1, front);
+    let y = -0.042 + v.y * 0.062 * (v.y > 0 ? THREE.MathUtils.lerp(1.05, 0.8, front) : 1);
+    // 바닥은 평평하게(땅에 닿는 면), 모서리는 둥글게.
+    y = Math.max(y, -SHOE_DROP + 0.004 * (1 - Math.abs(v.y)));
+    const z = SHOE_MID + v.z * (SHOE_HALF + 0.008);
+    pos.setXYZ(i, x, Math.max(y, -SHOE_DROP), z);
+  }
+  g.computeVertexNormals();
+  return bakeWith(
+    g,
+    (p, n, c) => {
+      // 바닥에서 1.6cm 높이까지는 밝은 밑창, 그 위는 갈색. 경계는 부드럽게.
+      mixColor(c, SHOE, SOLE, 1 - smooth(p.y, -SHOE_DROP + 0.012, -SHOE_DROP + 0.022));
+      c.multiplyScalar(0.86 + Math.max(0, n.y) * 0.14);
+    },
+    0.06,
+  );
 }
 
 function buildBody() {

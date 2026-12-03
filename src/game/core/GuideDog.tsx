@@ -131,8 +131,9 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
         <mesh geometry={geo.body} material={mat.coat} castShadow />
         <group ref={head} position={DOG.head}>
           <mesh geometry={geo.head} material={mat.coat} castShadow />
-          <group ref={eyes} position={[0, 0.025, 0]}>
-            <mesh geometry={geo.eyes} material={mat.eye} position={[0, -0.025, 0]} />
+          {/* 눈은 머리 중앙 높이(깜빡일 때 이 높이를 축으로 납작해진다). */}
+          <group ref={eyes}>
+            <mesh geometry={geo.eyes} material={mat.eye} />
           </group>
           <group ref={restFace} visible={false}>
             <mesh geometry={geo.eyesRest} material={mat.eye} />
