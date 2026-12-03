@@ -2,6 +2,8 @@
 
 **현재 상태: 2차 프로젝트 개발 종료(2026-12-01). 18차 후속까지 로컬에서 마치고 GitHub 반영, 저장소는 Public(https://github.com/lunapapa1998/sanneomeosan). C93(엽서 7일 전시) 기획자 확정, 구현과 일치. 시연 영상 59초(`Desktop/산넘어산_2차프로젝트_제출/`). 발표자료 최종본은 https://claude.ai/artifact/TbN7dgV6ieYrdaeWbnEzGS (기획자가 PPTX·PDF로 내보냄). 운영은 아직 9차(778299e): 사진첩 SQL 미실행, 운영 배포 안 함. 실제 휴대전화·두 기기 검수는 미검수. 운영 익명 계정 7개는 그대로.**
 
+**캐릭터 리디자인(2026-12-03): 밤주먹·안내견·여행자·작은 새 모두 기획자 확정, 머리 장식 보상 변경(남산 스탬프 → 왕돈까스, A96). 브랜치 `character-redesign` 에만 있고 main(운영 배포 대상 36a62ae)에는 아직 합치지 않았다. 기록 `docs/CHARACTER_REDESIGN.md`, 지시 `prompts/19_character_redesign.md`.**
+
 **다음 작업(모두 기획자 승인 뒤): 운영 사전 확인(`docs/QA.md` 28절의 쿼리) → 사진첩 SQL 실행 → 사후 확인 → `bash scripts/deploy-committed.sh` → 운영 주소 확인. 그 뒤 실제 휴대전화 검수.**
 
 기준 지시는 `prompts/18_seoullo_entry_and_design.md`(18차)와 `prompts/18b_name_correction.md`다. 저장소에는 같은 방향의 `prompts/18_seoullo_region_expansion.md`("18차 수정 확정본", 다른 계정이 20:36·20:51에 올림)도 있다. 그 문서가 "검수 후 확정"으로 남긴 것(지역 카드의 세부 문구와 준비 중 표시, 이야기를 본 여행자의 재진입, 구체적 배치·모델 변경)은 AI가 정한 B 항목으로 두고 기획자의 확인을 기다린다(C81~C87). 그 바탕은 17차, 16차, 15차, 14차, 13차, v3, v2, 10차이고, 서로 다르면 뒤의 것을 따른다.
