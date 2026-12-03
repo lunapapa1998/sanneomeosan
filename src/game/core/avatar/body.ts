@@ -124,21 +124,24 @@ const BANG_LOBES = [-0.62, 0, 0.62] as const;
 function bangEdge(turn: number): number {
   let lobe = 0;
   for (const c of BANG_LOBES) lobe = Math.max(lobe, Math.exp(-(((turn - c) / (c === 0 ? 0.3 : 0.26)) ** 2)) * (c === 0 ? 1 : 0.85));
-  return 0.36 - 0.16 * lobe;
+  // 3차(기획자: "조금 더 둥글고 짧게"): 앞머리도 조금 짧게(가장 낮은 곳 0.2 → 0.25).
+  return 0.4 - 0.15 * lobe;
 }
-/** 머리카락 가장자리의 높이(방향의 y). 앞은 앞머리, 옆은 볼을 감싸 턱 높이, 뒤는 목덜미. 얼굴 옆선에서 부드럽게 이어진다. */
+/** 머리카락 가장자리의 높이(방향의 y). 앞은 앞머리, 옆은 볼 위(예전 턱 높이에서 짧게), 뒤는 뒤통수 아래(예전 목덜미에서 짧게). 얼굴 옆선에서 부드럽게 이어진다. */
 function hairEdge(turn: number): number {
   const a = Math.abs(turn);
-  const bottom = THREE.MathUtils.lerp(-0.42, -0.6, smooth(a, 1.4, 2.6));
+  const bottom = THREE.MathUtils.lerp(-0.18, -0.38, smooth(a, 1.4, 2.6));
   return THREE.MathUtils.lerp(bangEdge(turn), bottom, smooth(a, 0.74, 0.98));
 }
-/** 머리카락의 부푼 정도(머리 겉면 대비 배율). 정수리·관자놀이가 크게, 아래 끝은 바깥으로 살짝 말린다. */
+/**
+ * 머리카락의 부푼 정도(머리 겉면 대비 배율). 3차(기획자: "조금 더 둥글고 짧게"): 거의 고르게 부풀려 바깥 윤곽이 공처럼 둥글다.
+ * 예전의 관자놀이 볼록함(0.07)과 아래 끝의 바깥 말림(버섯·종 모양을 만들던 것)을 줄이거나 없앴다. 정수리만 살짝 더 도톰하다.
+ */
 function hairLift(d: THREE.Vector3): number {
-  const top = 0.1 * smooth(d.y, -0.2, 0.75);
-  const temple = 0.07 * smooth(Math.abs(d.x), 0.35, 0.85) * Math.exp(-(((d.y - 0.05) / 0.5) ** 2));
-  const flip = 0.05 * Math.exp(-(((d.y + 0.4) / 0.14) ** 2)) * smooth(Math.abs(d.x) + Math.max(0, -d.z), 0.4, 0.9);
-  const bangs = 0.035 * smooth(d.z, 0.3, 0.8) * smooth(d.y, 0.12, 0.45);
-  return 1.1 + top + temple + flip + bangs;
+  const top = 0.05 * smooth(d.y, -0.1, 0.8);
+  const temple = 0.025 * smooth(Math.abs(d.x), 0.35, 0.85) * Math.exp(-(((d.y - 0.15) / 0.45) ** 2));
+  const bangs = 0.03 * smooth(d.z, 0.3, 0.8) * smooth(d.y, 0.15, 0.45);
+  return 1.13 + top + temple + bangs;
 }
 /**
  * 머리카락: 정수리에서 가장자리까지를 격자로 펼친 둥근 덩어리. 가장자리(앞머리 덩어리, 옆·뒤의 끝)가 격자의 한 줄이라
