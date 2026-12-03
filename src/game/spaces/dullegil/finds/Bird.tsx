@@ -65,6 +65,9 @@ export function Bird({ find, still }: { find: FindSpec; still: boolean }) {
   const wingR = useRef<THREE.Group>(null);
   const wingL = useRef<THREE.Group>(null);
   const mind = useRef<Mind>(newMind());
+  const eyes = useRef<THREE.Group>(null);
+  /** 2026-12-03 리디자인: 3~5초마다 눈을 깜빡인다(공통 움직임 규칙). */
+  const blinkAt = useRef({ next: 3, start: -10 });
 
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
@@ -162,7 +165,15 @@ export function Bird({ find, still }: { find: FindSpec; still: boolean }) {
     const fp = (t - m.flickAt) / FLICK;
     const flick = !still && fp >= 0 && fp < 1 ? Math.sin(Math.PI * fp) : 0;
 
-    const breath = still ? 0 : Math.sin(t * 4.4) * 0.016;
+    // 대기: 3.5% 남짓 들썩이는 숨쉬기(2026-12-03 리디자인 지시서의 3~5%).
+    const breath = still ? 0 : Math.sin(t * 4.4) * 0.035;
+    const bl = blinkAt.current;
+    if (!still && t > bl.next) {
+      bl.start = t;
+      bl.next = t + 3 + Math.random() * 2;
+    }
+    const sinceBlink = t - bl.start;
+    if (eyes.current) eyes.current.scale.y = sinceBlink >= 0 && sinceBlink < 0.16 ? Math.max(0.08, 1 - Math.sin((sinceBlink / 0.16) * Math.PI)) : 1;
     if (hop.current) {
       hop.current.position.y = lift;
       hop.current.rotation.y = m.yaw;
@@ -196,7 +207,10 @@ export function Bird({ find, still }: { find: FindSpec; still: boolean }) {
           </group>
           <group ref={head} position={[...BIRD.neck]}>
             <mesh geometry={geo.head} material={mat.feather} castShadow />
-            <mesh geometry={geo.eyes} material={mat.eye} />
+            {/* 눈은 몸 공 가운데 높이라, 이 묶음의 세로를 줄이면 그 높이를 축으로 감긴다. */}
+            <group ref={eyes}>
+              <mesh geometry={geo.eyes} material={mat.eye} />
+            </group>
           </group>
         </group>
       </group>
