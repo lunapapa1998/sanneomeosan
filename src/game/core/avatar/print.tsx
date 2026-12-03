@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { TORSO_X } from "./body";
 
 /**
  * 티셔츠의 글자(18차에 Avatar.tsx 에서 이 파일로 옮겼다. 글자·크기·자리·색은 그대로다).
@@ -149,10 +150,11 @@ const PRINT_Y = 0.645;
 export function ShirtPrint({ word, heart, outfit, name }: { word: string; heart: string; outfit: string; name: string }) {
   const love = useShirtPrint(word, heart, outfit);
   const tag = useNamePrint(name, outfit);
+  // 2026-12-03 리디자인: 몸통을 가로로 좁힌 만큼(TORSO_X) 글자 띠도 함께 좁혀 겉면에 붙게 한다.
   return (
-    <>
+    <group scale={[TORSO_X, 1, 1]}>
       {love && <PrintBand print={love} turn={0} size={PRINT_SIZE} maxArc={1.55} y={PRINT_Y} />}
       {tag && <PrintBand print={tag} turn={Math.PI} size={PRINT_SIZE} maxArc={2.45} y={PRINT_Y} />}
-    </>
+    </group>
   );
 }

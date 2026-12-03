@@ -20,9 +20,17 @@ export const HEAD_R = 0.46;
 /** 머리를 가로로 조금 넓히고 세로로 조금 눌렀다(예전 mesh 의 scale 과 같은 값). */
 const HEAD_SCALE: readonly [number, number, number] = [1.04, 0.97, 1];
 
-export const BODY = "#F6F1E6";
-/** 반바지. 네 가지 티셔츠 색 어디에나 어울리는 차분한 청색 하나만 쓴다(고르는 옷이 아니다). */
-export const SHORTS = "#56677A";
+/**
+ * 2026-12-03 캐릭터 리디자인(기획자 지시서, docs/CHARACTER_REDESIGN.md 5·8절): 얼굴·팔·다리는 시안의 살빛, 반바지는 올리브, 신발은 둥근 갈색.
+ * 티셔츠는 기획자 결정으로 화이트 그대로(시안의 크림색은 쓰지 않는다). 머리카락은 둥근 단발(양옆 똥머리 없음), 눈은 지금의 실눈 그대로, 코 없음, 입은 짧은 웃는 곡선.
+ */
+export const BODY = "#FDD2A8";
+/** 반바지: 시안의 올리브(고르는 옷이 아니다). */
+export const SHORTS = "#A68A4B";
+/** 머리카락: 시안의 갈색. */
+export const HAIR = "#A37053";
+/** 몸통(티셔츠·반바지)의 가로 배율: 시안의 "몸통 너비는 머리 너비의 약 0.5"에 가깝게 좁혔다. 팔의 자리와 티셔츠 글자 띠도 같은 배율을 쓴다. */
+export const TORSO_X = 0.8;
 /** 아이보리(확정 색). */
 export const IVORY = "#F4F0E7";
 
@@ -41,10 +49,10 @@ function tone(base: string, k: number, mixWith?: string, t = 0): string {
  * 반바지와 따로 놀았다. 이제 몸통은 반바지 색을 조금 어둡게, 앞코는 몸통과 같은 색을 조금 밝게,
  * 밑창은 반바지 색에 아이보리를 섞은 옅은 색으로 둔다. 반바지 색(SHORTS)을 바꾸면 운동화도 함께 따라간다.
  */
-export const SHOE = tone(SHORTS, 0.86);
-const SHOE_TOE = tone(SHORTS, 1.0);
-const SOLE = tone(SHORTS, 1, IVORY, 0.62);
-const TREAD = tone(SHORTS, 1, IVORY, 0.38);
+export const SHOE = "#A66E4A";
+const SHOE_TOE = tone(SHOE, 1.06);
+const SOLE = tone(SHOE, 1, IVORY, 0.5);
+const TREAD = tone(SHOE, 0.95, IVORY, 0.3);
 /** 몸의 제 빛(예전 Matte glow 0.16). */
 export const SKIN_GLOW = 0.16;
 
@@ -96,7 +104,45 @@ function buildHead(): THREE.BufferGeometry {
     pos.setXYZ(i, out.x, out.y, out.z);
   }
   // 목 쪽(아래)은 티셔츠 깃에 가려 그늘지고, 정수리는 볕을 받는다.
-  return bake(g, BODY, (p) => THREE.MathUtils.lerp(0.8, 1.02, smooth(p.y / HEAD_R, -0.98, -0.2)), SKIN_GLOW, true);
+  const head = bake(g, BODY, (p) => THREE.MathUtils.lerp(0.8, 1.02, smooth(p.y / HEAD_R, -0.98, -0.2)), SKIN_GLOW, true);
+  // 작은 귀 둘: 눈높이 옆, 머리카락 밖으로 살짝 나온다.
+  const ears = [-1, 1].map((side) => {
+    const at = headPoint(new THREE.Vector3(side, -0.08, 0.06).normalize());
+    return bake(place(new THREE.SphereGeometry(1, 20, 14), [at.x + side * 0.012, at.y, at.z], [0, 0, 0], [0.05, 0.068, 0.05]), BODY, (_q, n) => 0.9 + n.y * 0.06, SKIN_GLOW, true);
+  });
+  return join([head, ...ears]);
+}
+
+/**
+ * 머리카락: 머리를 감싸는 둥근 단발(2026-12-03 리디자인). 이마 앞은 눈 위에서 곧게 자른 앞머리, 옆과 뒤는 턱 높이까지 둥글게.
+ * 머리 겉면에서 조금 띄운 껍질에서 얼굴 자리를 비운 모양이라, 머리를 감싼 두께가 실루엣에 둥글게 보인다(양옆 똥머리는 없다).
+ */
+const BANG_Y = 0.27;
+/** 머리카락이 덮는 정도(0~1). 경계를 좁은 폭으로 부드럽게 바꿔, 껍질이 머리 속으로 스며들며 끝난다(삼각형 단위로 들쭉날쭉하지 않게). */
+function hairCover(d: THREE.Vector3): number {
+  // 얼굴 자리(앞쪽, 앞머리 선 아래, 볼 바깥선 안)는 비운다. 앞머리 선은 곧게, 옆 가장자리는 볼을 따라 둥글게 내려간다.
+  const ring = Math.sqrt(Math.max(1e-6, 1 - d.y * d.y));
+  const faceSide = Math.abs(d.x) / ring;
+  const inFace = smooth(d.z, 0.02, 0.12) * (1 - smooth(d.y, BANG_Y - 0.012, BANG_Y + 0.012)) * (1 - smooth(faceSide, 0.76, 0.84));
+  // 아래 가장자리: 옆은 귀 아래, 뒤로 갈수록 조금 더 내려간다(둥근 단발).
+  const bottom = THREE.MathUtils.lerp(-0.3, -0.5, smooth(-d.z, -0.4, 0.6));
+  const above = smooth(d.y, bottom - 0.02, bottom + 0.02);
+  return above * (1 - inFace);
+}
+function buildHair(): THREE.BufferGeometry {
+  const g = mergeVertices(new THREE.SphereGeometry(1, 128, 96).deleteAttribute("uv").deleteAttribute("normal"), 1e-5);
+  const pos = g.getAttribute("position") as THREE.BufferAttribute;
+  const d = new THREE.Vector3();
+  const out = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    d.fromBufferAttribute(pos, i).normalize();
+    const cover = hairCover(d);
+    // 정수리와 뒤통수는 도톰하게. 덮지 않는 곳은 머리 겉면보다 조금 안쪽(머리 속)으로 넣어 보이지 않게 한다.
+    const lift = THREE.MathUtils.lerp(0.97, 1.055 + 0.035 * smooth(d.y, -0.2, 0.7), cover);
+    headPoint(d, out).multiplyScalar(lift);
+    pos.setXYZ(i, out.x, out.y, out.z);
+  }
+  return bake(g, HAIR, (p, n) => 0.86 + Math.max(0, n.y) * 0.14 - smooth(-p.y, 0.0, 0.2) * 0.04, 0.05, true);
 }
 
 /** 티셔츠 몸통의 옆선(아래에서 위로). 글자 띠(PRINT_Y 0.645 언저리)의 높이에서는 예전 모양 그대로 둔다(글자가 겉면에 붙도록). */
@@ -135,7 +181,7 @@ function buildShirt(): THREE.BufferGeometry {
     const k = 1 + (Math.sin(a * 7 + 0.6) * 0.6 + Math.sin(a * 11 + 2.1) * 0.4) * 0.012 * w;
     pos.setXYZ(i, p.x * k, p.y, p.z * k);
   }
-  g.scale(1.1, 1, 0.95);
+  g.scale(1.1 * TORSO_X, 1, 0.95);
   const shade: Shade = (q, n) => {
     // 아래로 갈수록 조금 어둡고, 밑단의 아랫면은 그늘, 밑단 위의 접힌 선은 옅게 어둡다. 겨드랑이(옆구리 위쪽)도 그늘.
     let k = THREE.MathUtils.lerp(0.88, 1.03, smooth(q.y, 0.4, 0.9));
@@ -146,7 +192,7 @@ function buildShirt(): THREE.BufferGeometry {
   };
   const shirt = bake(g, "#ffffff", shade, 0.04, true);
   // 목둘레의 골지 깃: 머리가 앉는 자리를 둥글게 감싼다.
-  const collar = place(new THREE.TorusGeometry(0.19, 0.026, 6, 36), [0, 0.915, 0], [Math.PI / 2, 0, 0], [1.1, 0.95, 1]);
+  const collar = place(new THREE.TorusGeometry(0.19, 0.026, 6, 36), [0, 0.915, 0], [Math.PI / 2, 0, 0], [1.1 * Math.max(TORSO_X, 0.9), 0.95, 1]);
   const collarBaked = bake(collar, "#ffffff", (_q, n) => 0.9 + n.y * 0.06, 0.04);
   return join([shirt, collarBaked]);
 }
@@ -172,7 +218,7 @@ function buildHips(): THREE.BufferGeometry {
     ],
     28,
   );
-  hips.scale(1.08, 1, 0.92);
+  hips.scale(1.08 * Math.max(TORSO_X, 0.9), 1, 0.92);
   return bake(
     hips,
     SHORTS,
@@ -323,6 +369,7 @@ function buildShoe(): THREE.BufferGeometry {
 function buildBody() {
   return {
     head: buildHead(),
+    hair: buildHair(),
     shirt: buildShirt(),
     hips: buildHips(),
     sleeve: { [1]: buildSleeve(1), [-1]: buildSleeve(-1) } as Record<number, THREE.BufferGeometry>,

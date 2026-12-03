@@ -7,9 +7,9 @@ import { DEFAULT_HEART, type EyeStage, type HatId } from "@/lib/traveler";
 import { lerp } from "./math";
 import type { FloorPose } from "./types";
 import { avatarMaterial } from "./avatar/build";
-import { bodyParts, HEAD_Y, SHOE_DROP, SHOE_HALF_WIDTH, SHOE_HEEL_Z, SHOE_TOE_Z } from "./avatar/body";
+import { bodyParts, HEAD_Y, SHOE_DROP, SHOE_HALF_WIDTH, SHOE_HEEL_Z, SHOE_TOE_Z, TORSO_X } from "./avatar/body";
 import { Cane, type CaneColors } from "./avatar/Cane";
-import { Blush, Eyes } from "./avatar/face";
+import { Blush, Eyes, Mouth } from "./avatar/face";
 import { Hat } from "./avatar/hats";
 import { Pencil, PropItem } from "./avatar/props";
 import { ShirtPrint } from "./avatar/print";
@@ -112,6 +112,12 @@ function skinMaterial(): THREE.MeshLambertMaterial {
   if (!skinCache) skinCache = avatarMaterial("#ffffff");
   return skinCache;
 }
+let hairCache: THREE.MeshLambertMaterial | null = null;
+/** 머리카락(2026-12-03 리디자인): 머리를 감싼 껍질이라 아래 가장자리에서 안쪽 면이 보일 수 있어 양면으로 그린다. */
+function hairMaterial(): THREE.MeshLambertMaterial {
+  if (!hairCache) hairCache = avatarMaterial("#ffffff", { side: THREE.DoubleSide });
+  return hairCache;
+}
 /** 티셔츠(몸통·소매·깃)는 고른 색 하나에 접힌 곳의 그늘만 꼭짓점에 굽는다. 색마다 재질을 하나씩 나눠 쓴다. */
 function clothMaterial(color: string): THREE.MeshLambertMaterial {
   let m = clothCache.get(color);
@@ -179,6 +185,7 @@ export interface AvatarProps {
 export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEFAULT_HEART, word, name = "" }: AvatarProps) {
   const parts = useMemo(() => bodyParts(), []);
   const skin = useMemo(() => skinMaterial(), []);
+  const hairMat = useMemo(() => hairMaterial(), []);
   const cloth = useMemo(() => clothMaterial(outfit), [outfit]);
   const caneSwing = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -398,7 +405,9 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
         {/* 머리 */}
         <group ref={head} position={[0, HEAD_Y, 0]}>
           <mesh geometry={parts.head} material={skin} castShadow dispose={null} />
+          <mesh geometry={parts.hair} material={hairMat} castShadow dispose={null} />
           <Eyes ref={eyesRef} stage={eyes} />
+          <Mouth />
           <Blush />
           {hat && <Hat id={hat} />}
         </group>
@@ -408,7 +417,7 @@ export function Avatar({ outfit, motion, eyes = 0, hat = null, cane, heart = DEF
           { side: 1, arm: armL },
           { side: -1, arm: armR },
         ].map(({ side, arm }) => (
-          <group key={side} ref={arm} position={[0.37 * side, 0.8, 0]}>
+          <group key={side} ref={arm} position={[0.37 * TORSO_X * side + 0.03 * side, 0.8, 0]}>
             <mesh geometry={parts.sleeve[side]} material={cloth} castShadow dispose={null} />
             <mesh geometry={parts.arm[side]} material={skin} castShadow dispose={null} />
             {side === -1 && <Pencil ref={pencil} position={[-0.01, -0.345, -0.02]} rotation={[0.5, 0, 0.35]} />}

@@ -12,7 +12,8 @@ import { onHead } from "./body";
  * 큰 만화 눈, 코, 입은 넣지 않는다(05차 확정: 코·입·머리카락 생략).
  */
 
-const EYE = "#3B3D36";
+/** 2026-12-03 리디자인: 시안의 짙은 갈색(실눈 모양과 크기는 그대로, 기획자 결정). 입도 같은 색. */
+const EYE = "#63432F";
 /** 눈의 가운데: 정면에서 좌우로 0.34 라디안, 조금 아래(예전과 같은 자리). */
 const EYE_TURN = 0.34;
 const EYE_DROP = -0.05;
@@ -122,6 +123,36 @@ export const Eyes = forwardRef<THREE.Group, { stage: EyeStage }>(function Eyes({
   );
 });
 
+let mouthCache: THREE.BufferGeometry | null = null;
+/** 입(2026-12-03 리디자인): 눈 아래 가운데의 짧은 웃는 곡선. 머리 겉면을 따라 휜 가는 띠다. 코는 넣지 않는다(기획자 결정). */
+function mouthGeometry(): THREE.BufferGeometry {
+  if (mouthCache) return mouthCache;
+  const points: THREE.Vector2[] = [];
+  const triangles: number[] = [];
+  const steps = 16;
+  const r = 0.034;
+  const half = 0.0045;
+  for (let i = 0; i <= steps; i++) {
+    const a = THREE.MathUtils.lerp(-Math.PI * 0.82, -Math.PI * 0.18, i / steps);
+    for (const k of [-1, 1]) points.push(new THREE.Vector2(Math.cos(a) * (r + k * half), -0.072 + Math.sin(a) * (r + k * half) + r * 0.55));
+    if (i < steps) {
+      const b = i * 2;
+      triangles.push(b, b + 1, b + 3, b, b + 3, b + 2);
+    }
+  }
+  mouthCache = onFace(0, EYE_DROP, points, triangles, 0.003, new THREE.Color(EYE));
+  return mouthCache;
+}
+
+export function Mouth() {
+  const geometry = useMemo(() => mouthGeometry(), []);
+  return (
+    <mesh geometry={geometry} dispose={null}>
+      <meshBasicMaterial vertexColors side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
 let blushCache: { geometry: THREE.BufferGeometry; map: THREE.CanvasTexture } | null = null;
 /** 볼터치: 눈 아래 바깥쪽의 아주 옅은 분홍. 가장자리가 흐려지는 작은 그림 한 장을 둥근 볼에 붙인다. */
 function blush() {
@@ -171,7 +202,7 @@ export function Blush() {
   const { geometry, map } = useMemo(() => blush(), []);
   return (
     <mesh geometry={geometry} dispose={null} renderOrder={1}>
-      <meshLambertMaterial color="#F0A49A" emissive="#F0A49A" emissiveIntensity={0.16} map={map} transparent opacity={0.42} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+      <meshLambertMaterial color="#F7B486" emissive="#F7B486" emissiveIntensity={0.16} map={map} transparent opacity={0.6} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
     </mesh>
   );
 }

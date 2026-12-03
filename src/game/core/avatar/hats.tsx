@@ -208,10 +208,11 @@ function hatMaterial(): THREE.MeshLambertMaterial {
 
 /** 머리 위의 자리(머리 기준). 바게트는 비스듬히 얹고, 타워는 정수리에 세우고, 접시는 굽이 정수리에 닿게 놓는다. */
 const SEAT: Record<HatId, { position: [number, number, number]; rotation: [number, number, number]; scale: number }> = {
-  baguette: { position: [0.02, HEAD_R * 0.96, 0.02], rotation: [0, 0.5, 0.2], scale: 1.3 },
-  tower: { position: [0, HEAD_R * 0.97, 0], rotation: [0, 0, 0], scale: 1.25 },
+  // 2026-12-03 리디자인: 정수리의 머리카락 두께(약 0.04)만큼 올리고 조금 키워 머리카락 위에 얹힌다.
+  baguette: { position: [0.02, HEAD_R * 0.96 + 0.04, 0.02], rotation: [0, 0.5, 0.2], scale: 1.36 },
+  tower: { position: [0, HEAD_R * 0.97 + 0.04, 0], rotation: [0, 0, 0], scale: 1.31 },
   // 왕돈까스 접시는 앞쪽으로 조금 기울여(정수리를 따라 굴린 자리) 앞에서도 접시 위의 음식이 보이게 한다.
-  donkatsu: { position: [0, 0.419, 0.066], rotation: [0.16, 0.35, 0], scale: 1.18 },
+  donkatsu: { position: [0, 0.459, 0.07], rotation: [0.16, 0.35, 0], scale: 1.24 },
 };
 
 /** 머리 장식. 작고 둥근 미니어처로 만든다. 한 번에 하나만 쓴다. */

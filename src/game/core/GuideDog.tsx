@@ -26,7 +26,9 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
   const lowers = useRef<(THREE.Group | null)[]>([]);
   const tail = useRef<THREE.Group>(null);
   const tailTip = useRef<THREE.Group>(null);
-  const state = useRef({ ready: false, x: 0, z: 0, heading: 0, phase: 0, still: 0, glanceAt: 6, glanceStart: -10, gaze: 0 });
+  const eyes = useRef<THREE.Group>(null);
+  const restFace = useRef<THREE.Group>(null);
+  const state = useRef({ ready: false, x: 0, z: 0, heading: 0, phase: 0, still: 0, glanceAt: 6, glanceStart: -10, gaze: 0, blinkAt: 3, blinkStart: -10, resting: false, restAt: -10 });
   const geo = useMemo(() => dogGeometries(), []);
   const mat = useMemo(() => dogMaterials(), []);
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
@@ -75,11 +77,33 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
     s.gaze = lerp(s.gaze, glancing ? 1 : 0, damp(3.5, dt));
     if (trunk.current) {
       const bob = (1 - Math.cos(s.phase * 2)) * 0.006 * walk;
-      const breath = reducedMotion ? 0 : Math.sin(t * 2.1) * 0.006 * (1 - walk);
+      // 대기: 3% 남짓 들썩이는 숨쉬기(2026-12-03 리디자인 지시서).
+      const breath = reducedMotion ? 0 : Math.sin(t * 2.1) * 0.03 * (1 - walk);
       trunk.current.position.y = bob;
       trunk.current.scale.set(1 + breath, 1 + breath, 1);
     }
+    // 2026-12-03 리디자인: 쉬는 중(멈춘 지 3초 뒤)에는 시안 얼굴(감은 눈 + 혀), 걷는 중에는 눈 뜬 차분한 얼굴(입 다묾).
+    // 앉은 자세는 만들지 않는다(기획자 결정). 얼굴이 바뀔 때 고개를 기울이고 꼬리를 크게 흔든다.
+    const resting = s.still > 3 && !glancing;
+    if (resting !== s.resting) {
+      s.resting = resting;
+      s.restAt = t;
+    }
+    if (!reducedMotion && t > s.blinkAt) {
+      s.blinkStart = t;
+      s.blinkAt = t + 3 + Math.random() * 2;
+    }
+    const sinceBlink = t - s.blinkStart;
+    const blink = sinceBlink >= 0 && sinceBlink < 0.16 ? Math.sin((sinceBlink / 0.16) * Math.PI) : 0;
+    if (eyes.current) {
+      eyes.current.visible = !resting;
+      eyes.current.scale.y = Math.max(0.08, 1 - blink);
+    }
+    if (restFace.current) restFace.current.visible = resting;
+    const sinceRest = t - s.restAt;
+    const restTilt = !reducedMotion && sinceRest < 0.9 ? Math.sin((sinceRest / 0.9) * Math.PI) * 0.18 : 0;
     if (head.current) {
+      head.current.rotation.z = restTilt;
       // 걸을 때는 고개가 걸음에 맞춰 살짝 끄덕이고, 눈길을 줄 때는 방문자 쪽으로 고개를 들어 돌린다.
       head.current.rotation.x = Math.sin(s.phase * 2 + 0.6) * 0.035 * walk - 0.18 * s.gaze;
       head.current.rotation.y = -0.5 * s.gaze;
@@ -94,7 +118,7 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
     }
     if (tail.current) {
       // 느긋하게 흔드는 굵은 꼬리. 걸을 때 조금 더 흔든다.
-      const wag = reducedMotion ? 0 : Math.sin(t * 2.4) * (0.16 + 0.12 * walk);
+      const wag = reducedMotion ? 0 : Math.sin(t * (sinceRest < 1.2 ? 9 : 2.4)) * (0.16 + 0.12 * walk + (sinceRest < 1.2 ? 0.3 * (1 - sinceRest / 1.2) : 0));
       tail.current.rotation.z = wag;
       if (tailTip.current) tailTip.current.rotation.z = reducedMotion ? 0 : Math.sin(t * 2.4 - 0.8) * 0.2;
     }
@@ -105,19 +129,25 @@ export function GuideDog({ runtime }: { runtime: SpaceRuntime }) {
       <group ref={trunk}>
         {/* 몸통·목·하네스·손잡이 */}
         <mesh geometry={geo.body} material={mat.coat} castShadow />
-        <group ref={head} position={DOG.head} scale={1.12}>
+        <group ref={head} position={DOG.head}>
           <mesh geometry={geo.head} material={mat.coat} castShadow />
-          <mesh geometry={geo.eyes} material={mat.eye} />
+          <group ref={eyes} position={[0, 0.025, 0]}>
+            <mesh geometry={geo.eyes} material={mat.eye} position={[0, -0.025, 0]} />
+          </group>
+          <group ref={restFace} visible={false}>
+            <mesh geometry={geo.eyesRest} material={mat.eye} />
+            <mesh geometry={geo.mouthRest} material={mat.eye} position={DOG.mouth} />
+          </group>
           {([-1, 1] as const).map((side) => (
             <group key={side} ref={side < 0 ? earL : earR} position={[side * DOG.ear[0], DOG.ear[1], DOG.ear[2]]}>
               <mesh geometry={side < 0 ? geo.earL : geo.earR} material={mat.coat} />
             </group>
           ))}
         </group>
-        {/* 꼬리: 뒤로 늘어뜨리고 끝이 살짝 들린다. */}
-        <group ref={tail} position={DOG.tail} rotation={[-2.2, 0, 0]}>
+        {/* 꼬리: 풍성한 털 덩어리. 뒤로 비스듬히 들고 끝이 살짝 위로. */}
+        <group ref={tail} position={DOG.tail} rotation={[-0.85, 0, 0]}>
           <mesh geometry={geo.tailBase} material={mat.coat} />
-          <group ref={tailTip} position={[0, DOG.tailBase, 0]} rotation={[0.35, 0, 0]}>
+          <group ref={tailTip} position={[0, DOG.tailBase, 0]} rotation={[0.4, 0, 0]}>
             <mesh geometry={geo.tailTip} material={mat.coat} />
           </group>
         </group>
