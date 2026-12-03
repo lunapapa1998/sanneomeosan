@@ -261,12 +261,12 @@ const SHOTS = [
 
   ["80-traveler-white-phone", PHONE, "open=traveler", "wait:1500"],
   // 나의 여행자가 걷던 공간 위에 창으로 뜬 모습과, 고른 옷·장식·하트 색이 걷는 여행자에게 입혀진 모습(11-6 B).
-  ["86-traveler-over-space-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
-  ["86-traveler-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
-  ["86-traveler-applied-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "tower", heart: "#F2C94C" } }],
+  ["86-traveler-over-space-pc", PC, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
+  ["86-traveler-over-space-phone", PHONE, "space=dullegil&quality=high", "click:더보기,wait:400,click:나의 여행자,wait:1800", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
+  ["86-traveler-applied-pc", PC, "space=dullegil&quality=high", "S:800,wait:900", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
   ["80-traveler-full-phone", PHONE_TALL, "open=traveler", "wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: "donkatsu", heart: "#F2C94C" } }],
   ["81-traveler-sky-baguette-phone", PHONE, "open=traveler", "wait:1500", { seed: HUAM_ONLY, profile: { outfit: "sky", hat: "baguette" } }],
-  ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:앞뒤 살펴보기=3.1,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "lavender", hat: "tower" } }],
+  ["82-traveler-lavender-tower-back-phone", PHONE, "open=traveler", "fill:앞뒤 살펴보기=3.1,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "lavender", hat: "donkatsu" } }],
   ["83-traveler-forest-side-phone", PHONE, "open=traveler", "fill:앞뒤 살펴보기=1.57,click:걸어 보기,wait:1500", { seed: BOTH_STAMPED, profile: { outfit: "forest", hat: null } }],
   // 남산 왕돈까스: 스탬프 없이 남산의 네 공간을 모두 다녀온 여행자. 하트 색은 직접 고른 색.
   ["84-traveler-donkatsu-heart-phone", PHONE, "open=traveler", "wait:1500", { seed: VISITED_ALL, profile: { outfit: "white", hat: "donkatsu", heart: "#2F80ED" } }],

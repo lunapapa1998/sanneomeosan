@@ -5,9 +5,11 @@
  * 지역별 보상은 이 파일 한 곳에서 관리한다. 지역이나 계절 장식을 더할 때는 목록에 한 줄을 더하면 된다.
  * 열림 여부는 언제나 받은 스탬프와 다녀온 공간에서 계산한다. 경험치, 재화, 상점, 따로 저장하는 보관함은 없다.
  *
- * 두 가지 조건을 섞지 않는다(10차 지시서 14).
- * - 지역 스탬프: 일상에서 발견하고 기록해 받는다. 옷, 바게트, 남산타워, 눈 모양이 열린다.
- * - 온라인 남산의 방문: 남산의 네 공간을 모두 다녀오면 남산 왕돈까스가 열린다. 스탬프로 대신할 수 없다.
+ * 두 가지 조건(10차 지시서 14):
+ * - 지역 스탬프: 일상에서 발견하고 기록해 받는다. 옷, 바게트(후암동), 남산 왕돈까스(남산), 눈 모양이 열린다. 스탬프 하나에 머리 장식은 하나다.
+ * - 온라인 남산의 방문: 남산의 네 공간을 모두 다녀오면 남산 왕돈까스가 열린다.
+ * 2026-12-03 기획자 결정: 남산 스탬프의 머리 장식을 남산타워에서 남산 왕돈까스로 바꾸고, 네 공간 방문 보상도 왕돈까스로 둔다.
+ * 남산타워 장식은 뺐다. 그래서 왕돈까스는 두 길로 열린다. 방문으로 스탬프·옷·눈 모양이 열리지는 않는다(스탬프는 여전히 일상의 기록으로만).
  */
 
 /** 두 지역을 모두 열었을 때의 보상에 쓰는 표시. */
@@ -28,8 +30,8 @@ export const OUTFITS = [
 
 export const HATS = [
   { id: "baguette", name: "바게트", regionId: "huam", from: "후암동 스탬프", story: "바위위 by 따팡에서 영감을 받은 소품" },
-  { id: "tower", name: "남산타워", regionId: "namsan", from: "남산 스탬프", story: "남산 위의 타워를 작게 줄인 소품" },
-  { id: "donkatsu", name: "남산 왕돈까스", regionId: FOUR_SPACES, from: "남산의 네 공간을 모두 방문", story: "큼직한 돈까스에 양배추, 밥 한 덩어리, 옥수수콘, 청양고추 하나" },
+  // 2026-12-03: 남산 스탬프 또는 네 공간 방문, 둘 중 하나로 열린다(남산타워 장식 대신).
+  { id: "donkatsu", name: "남산 왕돈까스", regionId: ["namsan", FOUR_SPACES], from: "남산 스탬프 또는 남산의 네 공간을 모두 방문", story: "큼직한 돈까스에 양배추, 밥 한 덩어리, 옥수수콘, 청양고추 하나" },
 ] as const;
 
 /** 티셔츠의 하트 색. 여행자가 자유롭게 고르고, 이 기기에 저장한다. */
@@ -56,8 +58,10 @@ export interface Unlocks {
   visited: string[];
 }
 
-function opened(regionId: string | null, unlocks: Unlocks): boolean {
+/** 열림 조건. 목록이면 그중 하나만 맞아도 열린다(남산 왕돈까스: 남산 스탬프 또는 네 공간 방문). */
+function opened(regionId: string | readonly string[] | null, unlocks: Unlocks): boolean {
   if (regionId === null) return true;
+  if (typeof regionId !== "string") return regionId.some((one) => opened(one, unlocks));
   if (regionId === ALL_REGIONS) return REWARD_REGION_IDS.every((id) => unlocks.regionIds.includes(id));
   if (regionId === FOUR_SPACES) return NAMSAN_SPACE_IDS.every((id) => unlocks.visited.includes(id));
   return unlocks.regionIds.includes(regionId);

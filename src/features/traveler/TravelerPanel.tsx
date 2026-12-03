@@ -16,7 +16,7 @@ import { DEFAULT_HEART, HATS, OUTFITS, isHatOpen, isOutfitOpen, regionIdsOf, res
 const FIGURE_Y = -1.07;
 /** 여행자의 키(발끝~정수리)와 머리 장식이 그 위로 더하는 높이. 구도를 장식에 맞추는 데만 쓴다. */
 const FIGURE_HEIGHT = 1.8;
-const HAT_RISE: Record<string, number> = { tower: 0.64, donkatsu: 0.24, baguette: 0.14 };
+const HAT_RISE: Record<string, number> = { donkatsu: 0.24, baguette: 0.14 };
 
 /**
  * 18차: 미리보기의 바닥. 가장자리로 갈수록 배경색에 녹아드는 둥근 무대(딱딱한 원판 대신). 그림자를 받는다.
@@ -56,7 +56,7 @@ function Figure({ look, turn, walking, name }: { look: Look; turn: number; walki
     m.phase += dt * 7 * m.moving;
     if (group.current) group.current.rotation.y += (turn - group.current.rotation.y) * Math.min(1, dt * 8);
     // 18차 구도: 발끝부터 장식 꼭대기까지가 상자 높이의 약 80%를 채우도록 카메라를 당기고 물린다.
-    // 가로가 좁은 상자(휴대전화)에서는 어깨와 팔이 잘리지 않게 폭도 맞춘다. 가장 높은 장식(남산타워)도 위쪽에 닿지 않는다.
+    // 가로가 좁은 상자(휴대전화)에서는 어깨와 팔이 잘리지 않게 폭도 맞춘다. 가장 높은 장식(남산 왕돈까스 접시)도 위쪽에 닿지 않는다(남산타워 장식은 2026-12-03에 뺐다).
     const camera = state.camera as THREE.PerspectiveCamera;
     const tan = Math.tan((camera.fov * Math.PI) / 360);
     const distance = Math.max((top + 0.62) / (2 * tan), 1.75 / (2 * tan * camera.aspect));

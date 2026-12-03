@@ -55,50 +55,6 @@ function buildBaguette(): THREE.BufferGeometry {
   return join(parts);
 }
 
-/** 남산 서울타워: 초록 산(받침) 위에 흰 기둥, 창이 둘린 전망대 두 층, 붉고 흰 띠의 안테나, 꼭대기의 빨간 불. */
-function buildTower(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const rand = seeded(7);
-  // 남산: 낮고 울퉁불퉁한 초록 언덕. 아래쪽은 머리에 묻혀 떠 보이지 않는다.
-  const hill = bumpy(3, 20, 10, 0.09, [0.13, 0.058, 0.13]);
-  parts.push(bakeWith(hill, (p, n, out) => mixColor(out, "#41704A", "#79A86E", THREE.MathUtils.clamp(n.y * 0.8 + p.y * 4, 0, 1))));
-  // 언덕의 작은 나무들.
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + rand() * 0.5;
-    const r = 0.075 + rand() * 0.03;
-    const h = 0.03 + rand() * 0.015;
-    const y = 0.058 * Math.sqrt(Math.max(0, 1 - (r / 0.13) ** 2)) - 0.004;
-    const tree = place(new THREE.ConeGeometry(0.016 + rand() * 0.006, h, 6), [Math.cos(a) * r, y + h / 2, Math.sin(a) * r]);
-    parts.push(bake(tree, i % 2 ? "#2F5A3B" : "#3B6B45", (_q, n) => 0.85 + n.y * 0.25, 0));
-  }
-  const white = "#EFEBE1";
-  const solid = (geometry: THREE.BufferGeometry, color: string, glow = 0.06, dark = 0.18) => bake(geometry, color, (_q, n) => 0.94 + n.y * 0.06 - Math.max(0, -n.y) * dark, glow);
-  // 발치의 건물과 기둥.
-  parts.push(solid(place(new THREE.CylinderGeometry(0.042, 0.048, 0.03, 16), [0, 0.068, 0]), white));
-  parts.push(solid(place(new THREE.CylinderGeometry(0.021, 0.03, 0.17, 14), [0, 0.165, 0]), white));
-  // 아래 전망대: 받침 → 창 띠(창살) → 테두리.
-  parts.push(solid(place(new THREE.CylinderGeometry(0.07, 0.05, 0.02, 24), [0, 0.258, 0]), white, 0.06, 0.3));
-  parts.push(solid(place(new THREE.CylinderGeometry(0.066, 0.068, 0.032, 24), [0, 0.284, 0]), "#56708A", 0.12));
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    parts.push(solid(place(new THREE.BoxGeometry(0.006, 0.032, 0.006), [Math.cos(a) * 0.068, 0.284, Math.sin(a) * 0.068], [0, -a, 0]), white));
-  }
-  parts.push(solid(place(new THREE.CylinderGeometry(0.073, 0.072, 0.012, 24), [0, 0.305, 0]), white));
-  // 위 전망대: 조금 좁고, 가는 창 띠 하나.
-  parts.push(solid(place(new THREE.CylinderGeometry(0.056, 0.06, 0.028, 22), [0, 0.325, 0]), white));
-  parts.push(solid(place(new THREE.CylinderGeometry(0.0575, 0.0575, 0.009, 22), [0, 0.327, 0]), "#56708A", 0.12));
-  parts.push(solid(place(new THREE.ConeGeometry(0.058, 0.022, 22), [0, 0.35, 0]), white));
-  // 안테나: 위로 갈수록 가늘고, 붉은 띠와 흰 띠가 번갈아. 전체 키는 예전 장식과 비슷하게 둔다.
-  const bands = 4;
-  for (let i = 0; i < bands; i++) {
-    const y0 = 0.358 + i * 0.03;
-    const r0 = 0.011 - i * 0.0015;
-    parts.push(solid(place(new THREE.CylinderGeometry(r0 - 0.0015, r0, 0.03, 10), [0, y0 + 0.015, 0]), i % 2 ? white : "#D65A4A", 0.12));
-  }
-  parts.push(bake(place(new THREE.SphereGeometry(0.013, 12, 8), [0, 0.483, 0]), "#E0584A", () => 1, 0.5));
-  return join(parts);
-}
-
 /** 남산 왕돈까스 한 접시: 큼직한 돈까스와 소스, 채 썬 양배추, 밥 한 덩어리, 옥수수콘, 청양고추 하나(지시서의 구성 그대로). */
 function buildDonkatsu(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -194,7 +150,7 @@ const hatCache = new Map<HatId, THREE.BufferGeometry>();
 function hatGeometry(id: HatId): THREE.BufferGeometry {
   let g = hatCache.get(id);
   if (!g) {
-    g = id === "baguette" ? buildBaguette() : id === "donkatsu" ? buildDonkatsu() : buildTower();
+    g = id === "baguette" ? buildBaguette() : buildDonkatsu();
     hatCache.set(id, g);
   }
   return g;
@@ -206,11 +162,10 @@ function hatMaterial(): THREE.MeshLambertMaterial {
   return material;
 }
 
-/** 머리 위의 자리(머리 기준). 바게트는 비스듬히 얹고, 타워는 정수리에 세우고, 접시는 굽이 정수리에 닿게 놓는다. */
+/** 머리 위의 자리(머리 기준). 바게트는 비스듬히 얹고, 접시는 굽이 정수리에 닿게 놓는다(남산타워 장식은 2026-12-03에 뺐다). */
 const SEAT: Record<HatId, { position: [number, number, number]; rotation: [number, number, number]; scale: number }> = {
   // 2026-12-03 2차 리디자인: 풍성하게 부푼 머리카락(정수리에서 약 0.09)만큼 올리고 키워 머리카락 위에 얹힌다.
   baguette: { position: [0.02, HEAD_R * 0.96 + 0.085, 0.02], rotation: [0, 0.5, 0.2], scale: 1.42 },
-  tower: { position: [0, HEAD_R * 0.97 + 0.085, 0], rotation: [0, 0, 0], scale: 1.37 },
   // 왕돈까스 접시는 앞쪽으로 조금 기울여(정수리를 따라 굴린 자리) 앞에서도 접시 위의 음식이 보이게 한다.
   donkatsu: { position: [0, 0.505, 0.075], rotation: [0.16, 0.35, 0], scale: 1.3 },
 };

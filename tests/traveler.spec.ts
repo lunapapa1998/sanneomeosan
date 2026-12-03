@@ -3,7 +3,7 @@ import { KEYS, openSpace, readStore, seed, stampedJournal } from "./helpers";
 
 /**
  * 작은 여행자의 수집과 꾸미기.
- * 옷과 바게트·남산타워, 눈 모양은 받은 지역 스탬프로 열린다. 남산 왕돈까스는 남산의 네 공간을 모두 다녀와야 열린다.
+ * 옷과 바게트, 눈 모양은 받은 지역 스탬프로 열린다. 남산 왕돈까스는 남산 스탬프로도, 남산의 네 공간을 모두 다녀와도 열린다(2026-12-03 기획자 결정, 남산타워 장식은 뺌).
  * 하트 색만은 여행자가 자유롭게 고른다.
  */
 
@@ -19,7 +19,7 @@ test("처음 온 여행자에게는 흰색 티셔츠만 보이고, 아직 만나
   await expect(page.getByRole("radio", { name: /흰색/ })).toBeChecked();
   await expect(page.getByRole("radiogroup", { name: "티셔츠 색" }).getByRole("radio")).toHaveCount(1);
   // 열리지 않은 옷과 장식의 이름을 미리 보여 주지 않는다.
-  for (const name of ["스카이 블루", "포레스트 그린", "라벤더", "바게트", "남산타워", "왕돈까스"]) await expect(page.getByText(name)).toHaveCount(0);
+  for (const name of ["스카이 블루", "포레스트 그린", "라벤더", "바게트", "왕돈까스"]) await expect(page.getByText(name)).toHaveCount(0);
   // 몇 개가 남았는지는 세어 보이지 않는다(15차).
   await expect(page.getByText("아직 만나지 못한 옷과 장식이 있어요! 더 많은 장소를 둘러보고 스탬프를 모아 하나씩 만나보세요.")).toBeVisible();
   await expect(page.getByText(/옷과 장식이 \d+가지/)).toHaveCount(0);
@@ -49,19 +49,21 @@ test("남산 스탬프를 받으면 남산의 옷과 장식이 열리고, 고른
   await expect(page.getByRole("radio", { name: /스카이 블루/ })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: /라벤더/ })).toHaveCount(0);
   await page.getByRole("radio", { name: /포레스트 그린/ }).check({ force: true });
-  await page.getByRole("radio", { name: /남산타워/ }).check({ force: true });
+  // 남산 스탬프 하나에 머리 장식은 하나: 남산 왕돈까스(남산타워 장식은 없다).
+  await expect(page.getByRole("radio", { name: /남산타워/ })).toHaveCount(0);
+  await page.getByRole("radio", { name: /남산 왕돈까스/ }).check({ force: true });
   const saved = await readStore<Profile>(page, KEYS.profile);
-  expect(saved).toMatchObject({ outfit: "forest", hat: "tower" });
+  expect(saved).toMatchObject({ outfit: "forest", hat: "donkatsu" });
   await page.reload();
   await expect(page.getByRole("radio", { name: /포레스트 그린/ })).toBeChecked();
-  await expect(page.getByRole("radio", { name: /남산타워/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /남산 왕돈까스/ })).toBeChecked();
 });
 
 test("두 지역의 스탬프를 모두 받으면 라벤더가 열리고 눈이 동글동글해진다", async ({ page }) => {
   await seed(page, KEYS.journal, stampedJournal("namsan", "huam"));
   await page.goto("/?open=traveler");
   await expect(page.getByText("스탬프를 모을수록 호기심에 눈이 동그래져요.", { exact: false })).toBeVisible();
-  for (const name of ["스카이 블루", "포레스트 그린", "라벤더", "바게트", "남산타워"]) await expect(page.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
+  for (const name of ["스카이 블루", "포레스트 그린", "라벤더", "바게트", "남산 왕돈까스"]) await expect(page.getByRole("radio", { name: new RegExp(name) })).toBeEnabled();
   await page.getByRole("radio", { name: /라벤더/ }).check({ force: true });
   await expect(page.getByRole("radio", { name: /라벤더/ }).locator("..")).toContainText("I ♥ 서울");
   await page.getByRole("radio", { name: /바게트/ }).check({ force: true });
@@ -70,7 +72,7 @@ test("두 지역의 스탬프를 모두 받으면 라벤더가 열리고 눈이 
 
 test("열리지 않은 옷과 장식을 저장해 두었더라도 입혀 주지 않는다", async ({ page }) => {
   await seed(page, KEYS.journal, stampedJournal("huam"));
-  await seed(page, KEYS.profile, { nickname: "점검이", outfit: "lavender", hat: "tower" });
+  await seed(page, KEYS.profile, { nickname: "점검이", outfit: "lavender", hat: "donkatsu" });
   await page.goto("/?open=traveler");
   await expect(page.getByRole("radio", { name: /흰색/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /없음/ })).toBeChecked();
@@ -103,11 +105,11 @@ test("하트 색은 색 원이나 막대로 자유롭게 고르고, 이 기기�
   await expect(page.getByRole("radio", { name: /흰색/ })).toBeChecked();
 });
 
-test("남산 왕돈까스는 스탬프가 아니라 남산의 네 공간을 모두 다녀와야 열린다", async ({ page }) => {
-  // 남산 스탬프가 있고 세 공간만 다녀왔다.
-  await seed(page, KEYS.journal, { ...stampedJournal("namsan"), visited: ["dullegil", "library", "summit"] });
+test("남산 왕돈까스는 남산 스탬프가 없어도 남산의 네 공간을 모두 다녀오면 열린다", async ({ page }) => {
+  // 후암동 스탬프만 있고 세 공간만 다녀왔다: 아직 열리지 않는다.
+  await seed(page, KEYS.journal, { ...stampedJournal("huam"), visited: ["dullegil", "library", "summit"] });
   await page.goto("/?open=traveler");
-  await expect(page.getByRole("radio", { name: /남산타워/ })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /바게트/ })).toBeVisible();
   await expect(page.getByRole("radio", { name: /왕돈까스/ })).toHaveCount(0);
 
   // 마지막 공간에 들어가면 다녀온 곳으로 적힌다.
@@ -127,5 +129,5 @@ test("스탬프가 하나도 없어도 네 공간을 모두 다녀왔다면 왕�
   await seed(page, KEYS.journal, { schema: 2, records: [], stamps: [], visited: ["dullegil", "library", "summit", "cablecar"] });
   await page.goto("/?open=traveler");
   await expect(page.getByRole("radio", { name: /남산 왕돈까스/ })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /남산타워/ })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /바게트/ })).toHaveCount(0);
 });
